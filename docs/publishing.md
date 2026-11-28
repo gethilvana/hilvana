@@ -33,18 +33,30 @@ Los cinco paquetes se publican solos desde GitHub Actions cuando se sube una eti
 
 ## Cada versión
 
-1. Cambia `version` en los cinco `package.json` y en las dependencias internas (`"@hilvana/core": "0.2.0"`, etc.). Claude puede hacerlo.
+1. Cambia `version` en los cinco `package.json` y en las dependencias internas (`"@hilvana/core": "0.2.0"`, etc.), y también en `server.json` (las dos entradas) y en `packages/mcp/manifest.json`. Una prueba (`packages/mcp/test/distribution.test.ts`) falla si alguno queda atrás. Claude puede hacerlo.
 2. Une los cambios a `main`.
 3. Crea la etiqueta, desde GitHub (*Releases → Draft a new release → Choose a tag: v0.2.0*) o en la terminal:
    ```bash
    git tag v0.2.0 && git push origin v0.2.0
    ```
-4. El flujo *Release* compila, corre las pruebas y la política de licencias, verifica que la etiqueta coincida con las versiones y publica en orden.
+4. El flujo *Release* compila, corre las pruebas y la política de licencias, verifica que la etiqueta coincida con las versiones y publica en npm en orden.
+5. Después, el mismo flujo (trabajo `distribute`):
+   - arma la extensión de Claude Desktop (`hilvana-mcp-<versión>.mcpb`) con `scripts/build-mcpb.mjs`;
+   - la instala como lo haría Claude Desktop y la usa (`scripts/mcpb-smoke.mjs`: herramientas y un OCR sin conexión);
+   - la adjunta al release de GitHub con su `.sha256`;
+   - completa `server.json` con la versión y el SHA-256 y publica en el [registro oficial de MCP](https://registry.modelcontextprotocol.io) como `io.github.gethilvana/hilvana`.
 
-## Después de publicar
+   El registro se autentica con OIDC de GitHub Actions: no hay token ni secreto que configurar. Comprueba que el paquete de npm tenga `mcpName`, así que siempre va después de npm.
 
-- La configuración de Claude Desktop se simplifica (ya no hace falta clonar):
+## Instalar
+
+- **Claude Desktop, con la extensión:** descarga `hilvana-mcp-<versión>.mcpb` del release y ábrelo. Claude Desktop pide las carpetas que Hilvana puede usar y el idioma. La extensión trae todo, incluido el OCR, y usa el Node.js de Claude Desktop.
+- **Cualquier cliente MCP, con npx:**
   ```json
-  { "mcpServers": { "hilvana": { "command": "npx", "args": ["-y", "hilvana-mcp", "--root", "C:/Users/Gooni/OneDrive/Documentos/PDFs", "--lang", "es"] } } }
+  { "mcpServers": { "hilvana": { "command": "npx", "args": ["-y", "hilvana-mcp", "--lang", "es", "C:/Users/Gooni/OneDrive/Documentos/PDFs"] } } }
   ```
-- Siguiente paso de distribución: inscribir `hilvana-mcp` en el registro oficial de servidores MCP y en directorios comunitarios.
+  Las carpetas pueden ir sueltas (como arriba) o con `--root`.
+
+Para armar la extensión en tu equipo: `npm run build && node scripts/build-mcpb.mjs` (queda en `dist-mcpb/`).
+
+Directorios y textos para inscribir el servidor: [`docs/distribucion-mcp.md`](distribucion-mcp.md).

@@ -43,6 +43,19 @@ describe('hilvana-mcp binary', { timeout: 60_000 }, () => {
     await fs.rm(dir, { recursive: true, force: true });
   });
 
+  it('takes folders as bare arguments too, as MCP bundles and the registry pass them', async () => {
+    const a = await fs.mkdtemp(path.join(os.tmpdir(), 'hilvana-mcp-pos-'));
+    const b = await fs.mkdtemp(path.join(os.tmpdir(), 'hilvana-mcp-pos-'));
+    await fs.writeFile(path.join(b, 'y.pdf'), await makePdf(1));
+    const client = new Client({ name: 'test', version: '0' });
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [BIN, '--lang', 'en', a, b], env: { ...process.env, HILVANA_ROOTS: '' } as Record<string, string>, stderr: 'pipe' }));
+    const list = async (folder?: string) => JSON.parse(((await client.callTool({ name: 'pdf_list', arguments: folder ? { folder } : {} })) as { content: { text: string }[] }).content[0]!.text);
+    expect((await list()).files).toEqual([]);
+    expect((await list(b)).files.map((f: { name: string }) => f.name)).toEqual(['y.pdf']);
+    await client.close();
+    for (const d of [a, b]) await fs.rm(d, { recursive: true, force: true });
+  });
+
   it('reads saved recipes from --recipes, and fails clearly when that folder does not exist', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'hilvana-mcp-bin-'));
     const shelf = await fs.mkdtemp(path.join(os.tmpdir(), 'hilvana-recetas-bin-'));

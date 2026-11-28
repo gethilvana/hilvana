@@ -1,0 +1,51 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gethilvana/hilvana",
+  "title": "Hilvana",
+  "description": "Private, local PDF workflows: merge, sign, OCR, redact, compress, KDP checks. Files stay on device.",
+  "repository": {
+    "url": "https://github.com/gethilvana/hilvana",
+    "source": "github",
+    "subfolder": "packages/mcp"
+  },
+  "version": "0.16.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "hilvana-mcp",
+      "version": "0.16.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "valueHint": "folder",
+          "description": "A folder the server may read and write. Nothing outside the given folders is reachable.",
+          "format": "filepath",
+          "isRequired": true,
+          "isRepeated": true
+        },
+        {
+          "type": "named",
+          "name": "--lang",
+          "description": "Language of messages: es (default) or en.",
+          "choices": [
+            "es",
+            "en"
+          ]
+        }
+      ]
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/gethilvana/hilvana/releases/download/v0.16.0/hilvana-mcp-0.16.0.mcpb",
+      "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

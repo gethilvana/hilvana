@@ -50,7 +50,8 @@ Detalle en el análisis de mercados de entrada (documento del proyecto, v1.0). J
 - Decisión D25: crecer con la voz de Jorge y con alianzas, sin anuncios
 - Decisión D26: sin página para abogados por ahora; cuando llegue, vivirá en jorgegrajales.dev
 - [x] Decisión D27: herramienta «Preparar para KDP» en la web, con la revisión en vivo (0.15.0)
-- [ ] Decisión D28: distribución del servidor MCP: registro oficial de MCP (`server.json`), paquete `.mcpb` para Claude Desktop y directorios
+- [x] Decisión D28: distribución del servidor MCP: registro oficial de MCP (`server.json`) y extensión `.mcpb` para Claude Desktop, publicados por el flujo de versión (0.16.0)
+- [ ] Decisión D28: inscripciones manuales en directorios (extensiones de Claude Desktop, Glama, awesome-mcp-servers, mcp.so, MCP Market; `docs/distribucion-mcp.md`)
 
 ## Motor de Word · Pendientes de la auditoría del 24 de noviembre
 
