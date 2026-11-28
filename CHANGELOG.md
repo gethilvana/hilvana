@@ -1,5 +1,14 @@
 # Changelog
 
+## Sin publicar · Unreleased
+
+- **Integrated agent, server side** (`packages/worker`, not published; `docs/agente-integrado.md`, section 10):
+  - `POST /api/plan` on the web's own domain turns a request into a plan with Workers AI. It uses gpt-oss-120b until 80 % of the monthly cap, then gpt-oss-20b, and pauses at the cap. If 120b fails or takes longer than 20 s, it tries 20b once.
+  - The monthly total spent lives in a Durable Object and is the only state kept. Without a working counter, the model is never called.
+  - Same-origin check, 5 plans per minute per address, size limits, prompt version check, and only planner fields forwarded. Nothing is logged.
+  - Off by default (`AGENT_ENABLED`). The `"test"` mode answers only requests with a secret key, and `scripts/agent-smoke.mjs` checks a live deployment with the harness.
+- **@hilvana/recipes**: `@hilvana/recipes/planner` subpath export with only the planner contract and schema, small enough for the Worker.
+
 ## 0.13.0 · 2026-11-28
 
 - **@hilvana/recipes**: the planner contract of the integrated agent (`docs/agente-integrado.md`), so the web agent and the agent harness share one implementation:

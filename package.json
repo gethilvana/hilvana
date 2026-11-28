@@ -10,7 +10,8 @@
     "packages/recipes",
     "packages/cli",
     "packages/mcp",
-    "packages/web"
+    "packages/web",
+    "packages/worker"
   ],
   "engines": {
     "node": ">=20"
@@ -19,7 +20,7 @@
     "build": "tsc -b packages/core packages/office packages/recipes packages/cli packages/mcp",
     "clean": "tsc -b --clean packages/core packages/office packages/recipes packages/cli packages/mcp",
     "test": "vitest run",
-    "typecheck": "tsc -b packages/core packages/office packages/recipes packages/cli packages/mcp --pretty",
+    "typecheck": "tsc -b packages/core packages/office packages/recipes packages/cli packages/mcp packages/worker --pretty",
     "licenses": "node scripts/check-licenses.mjs",
     "build:web": "npm run build -w @hilvana/web",
     "bench": "node bench/corpus.mjs && node bench/scans.mjs && node bench/run.mjs"
