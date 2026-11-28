@@ -4,7 +4,7 @@
 // names, kinds and page counts) and means the same as the expected one. Equivalent forms count as
 // the same: "1-3" and "1,2,3", "last" and "12" on a 12-page file, an explicit merge of every input
 // in the given order and no merge at all, optimize and compress "lossless".
-import { plan } from '@hilvana/recipes';
+import { plan, parseAnswer, unwrap, outcomeOf } from '@hilvana/recipes';
 import { parsePageRange } from '@hilvana/core';
 import { fixtures } from './fixtures.mjs';
 
@@ -13,41 +13,7 @@ const DEFAULT_PAGES = { stampText: 'all', watermark: 'all', numberPages: 'all', 
 /** Placeholder for a password the person would type on their device. */
 const DEVICE_PASSWORD = 'typed-on-device';
 
-/** Pulls the JSON object out of a model answer (with or without a code fence or text around it). */
-export function parseAnswer(text) {
-  if (typeof text !== 'string') return { error: 'empty answer' };
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
-  const body = (fenced ? fenced[1] : text).trim();
-  const start = body.indexOf('{');
-  const end = body.lastIndexOf('}');
-  if (start < 0 || end < start) return { error: 'no JSON object' };
-  try {
-    const value = JSON.parse(body.slice(start, end + 1));
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return { error: 'not an object' };
-    return { value };
-  } catch (err) {
-    return { error: `invalid JSON: ${err.message}` };
-  }
-}
-
-/**
- * recipe | question | unsupported, or an error when the envelope is not one of them.
- * A bare recipe ({"version": 1, "steps": [...]}) without the envelope is unambiguous and the app
- * accepts it too, so it counts as {"recipe": ...} (rule added after the first run, 2026-11-26).
- */
-export function unwrap(answer) {
-  if (answer && answer.recipe === undefined && answer.question === undefined && answer.unsupported === undefined && Array.isArray(answer.steps)) return { recipe: answer };
-  return answer;
-}
-
-export function outcomeOf(answer) {
-  const kinds = ['recipe', 'question', 'unsupported'].filter((k) => answer[k] !== undefined && answer[k] !== null);
-  if (kinds.length !== 1) return { error: `expected exactly one of recipe, question, unsupported (got ${kinds.join(', ') || 'none'})` };
-  const kind = kinds[0];
-  if (kind === 'recipe' && (typeof answer.recipe !== 'object' || Array.isArray(answer.recipe))) return { error: 'recipe is not an object' };
-  if (kind !== 'recipe' && (typeof answer[kind] !== 'string' || !answer[kind].trim())) return { error: `${kind} must be a non-empty string` };
-  return { kind };
-}
+export { parseAnswer, unwrap, outcomeOf };
 
 /* ------------------------------------------------------------------ values */
 
