@@ -1,6 +1,6 @@
 # Agente integrado en la web · Diseño
 
-Estado: **propuesta**, 26 de noviembre de 2026. Implementa la decisión D9b del PRD (sección 9.4) con los resultados de [agent-benchmark.md](agent-benchmark.md). Las decisiones que quedan abiertas están al final (D19 a D22).
+Estado: **aprobado**, 28 de noviembre de 2026 (propuesta del 26). Implementa la decisión D9b del PRD (sección 9.4) con los resultados de [agent-benchmark.md](agent-benchmark.md). Las decisiones D19 a D22 están al final.
 
 *Integrated web agent: design proposal. The person describes a task in words; a model turns it into a recipe from names, kinds and page counts only; the recipe is shown and runs in the browser.*
 
@@ -53,7 +53,7 @@ sequenceDiagram
 | Idioma y versión del prompt | Contraseñas (las de entrada y las del resultado se escriben en el equipo) |
 | En el reintento: los mensajes de error de `plan()` | Identificadores de persona, cookies, analítica |
 
-Los **nombres de archivo** pueden traer datos personales ("extracto Juan Pérez.pdf"). El modelo los necesita para pedidos como "en orden cronológico" o "primero el anexo". La sección 8 deja la decisión abierta (D19).
+Los **nombres de archivo** pueden traer datos personales ("extracto Juan Pérez.pdf"). El modelo los necesita para pedidos como "en orden cronológico" o "primero el anexo". Por eso viajan por defecto, con un interruptor "ocultar nombres" que los cambia por alias (`archivo-1.pdf`), y así lo dice la página de privacidad (D19).
 
 En el **Worker**, la observabilidad queda apagada, como hoy (`observability.enabled: false`). El código no registra cuerpos de petición, y el presupuesto solo guarda totales del mes (sección 4).
 
@@ -69,7 +69,7 @@ En **Workers AI**, Cloudflare no retiene el contenido ni entrena con él (PRD, s
 
 - **El presupuesto** vive en un Durable Object con un contador por mes. Cada respuesta de Workers AI trae los tokens usados; el Worker los convierte a dólares con los precios de `models.json` y los suma. El tope inicial es USD 10 (D9b). Cloudflare no ofrece un tope duro de gasto para Workers AI, solo alertas, así que este contador es la única protección real.
 - **Si el contador falla**, el Worker no llama al modelo. Ante la duda, se pausa; nunca gasta sin poder contar.
-- **Tiempo de espera:** 20 s con 120b; si se vence, un intento con 20b. Groq (escenario B) queda como respaldo de disponibilidad, para cuando se active su cuenta con retención cero (D22).
+- **Tiempo de espera:** 20 s con 120b; si se vence, un intento con 20b. Groq (escenario B) se activa solo si Workers AI falla en la práctica, con retención cero (D22).
 - **Capacidad con el tope de USD 10:** unos 8.300 planes al mes con 120b, sumando la capa gratis de unos 68 planes diarios. Supuesto: unos 3.800 tokens de entrada y 350 de salida por plan, como midió el arnés.
 
 ## 5. Cuota por persona sin rastrear a nadie
@@ -82,7 +82,7 @@ El PRD fija 30 planes gratis al mes por persona (sección 12), pero la web no ti
 | **Límite por IP** (Rate Limiting de Cloudflare, por ejemplo 10 planes por hora) | Un abuso concentrado desde una conexión | Cloudflare ve la IP en cualquier caso; no se guarda nada |
 | **Contador en el navegador** (30 al mes, en el almacenamiento local) | Muestra a cada persona su cupo | Ninguno; es fácil de saltar, pero el tope global sigue mandando |
 
-Propuesta: usar las tres. El cupo de 30 es una guía honesta, no un candado; el candado real es el tope global. Una alternativa más fuerte sería Turnstile, el reto anti-bots de Cloudflare, pero exige cargar un script de terceros y rompe la política de seguridad de la web. Queda descartada mientras exista otra opción (D20).
+Decisión (D20): usar las tres. El cupo de 30 es una guía honesta, no un candado; el candado real es el tope global. Una alternativa más fuerte sería Turnstile, el reto anti-bots de Cloudflare, pero exige cargar un script de terceros y rompe la política de seguridad de la web. Queda descartada mientras exista otra opción.
 
 ## 6. Un solo contrato para el arnés y el producto
 
@@ -107,11 +107,11 @@ Reglas:
 5. **Privacidad:** actualizar `PRIVACY.md` y la página de la web con lo que viaja, el proveedor, la retención y los modelos.
 6. **Lanzamiento detrás de un interruptor:** primero en la URL de vista previa, luego en producción.
 
-## 8. Decisiones abiertas
+## 8. Decisiones (28 de noviembre de 2026)
 
-| # | Decisión | Opciones | Propuesta |
+| # | Decisión | Opciones consideradas | Decidido |
 |---|---|---|---|
-| D19 | Nombres de archivo | Enviar los nombres reales · enviar alias (`archivo-1.pdf`) y perder pedidos como "en orden cronológico" · nombres reales con un interruptor "ocultar nombres" | Nombres reales por defecto, con el interruptor, y dicho en la página de privacidad |
+| D19 | Nombres de archivo | Enviar los nombres reales · enviar alias (`archivo-1.pdf`) y perder pedidos como "en orden cronológico" · nombres reales con un interruptor "ocultar nombres" | Nombres reales por defecto, con el interruptor "ocultar nombres", y dicho en la página de privacidad |
 | D20 | Cuota por persona | Las tres capas de la sección 5 · agregar Turnstile (script de terceros) · cuentas | Las tres capas, sin Turnstile |
 | D21 | Umbral del enrutador | Pasar a 20b al 80 % del tope · solo 120b, pausa al tope · solo 20b | 80 % |
 | D22 | Groq como respaldo | Activarlo desde el inicio, con retención cero · después, si Workers AI falla en la práctica | Después: un proveedor menos al lanzar |
