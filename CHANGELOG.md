@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0 · 2026-11-28
+
+- **hilvana-mcp, distribution** (decision D28, [docs/distribucion-mcp.md](docs/distribucion-mcp.md)):
+  - **Claude Desktop extension** (`hilvana-mcp-<version>.mcpb`, MCPB manifest 0.4). Claude Desktop asks which folders Hilvana may use. The extension carries everything, the OCR engine and models included, has no native modules (one bundle for macOS, Windows and Linux) and runs on Claude Desktop's Node.js. Built by `scripts/build-mcpb.mjs` from the same tarballs npm publishes. `scripts/mcpb-smoke.mjs` installs it as Claude Desktop does and runs OCR offline.
+  - **Official MCP registry** as `io.github.gethilvana/hilvana` (`server.json`, `mcpName` in the package). It lists both the npm package and the `.mcpb`.
+  - The release workflow attaches the `.mcpb` and its SHA-256 to the GitHub release and publishes to the registry with GitHub OIDC. No tokens are stored. `mcp-publisher` is pinned and its Sigstore signature is verified.
+  - Folders can be passed as bare arguments (`hilvana-mcp --lang es ~/PDFs ~/Libros`), as bundles and the registry pass them. `--root` still works.
+- `PRIVACY.md` covers the extension.
+
 ## 0.15.0 · 2026-11-28
 
 - **Web**: new **Prepare for KDP** tool (`#/kdp`, decision D27). It checks a book interior (PDF or Word) against Amazon KDP's print requirements while you choose binding, trim size, ink and bleed, shows each finding with its pages, and downloads the fixed interior, checked again. Defaults to 8.5 × 11" paperback without bleed, black on white. Runs on the device like every tool; no request leaves the page.

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json",
+  "manifest_version": "0.4",
+  "name": "hilvana",
+  "display_name": "Hilvana",
+  "version": "0.16.0",
+  "description": "Private, local PDF workflows: merge, sign, OCR, redact, compress and check KDP books. Your files never leave your computer.",
+  "long_description": "Hilvana lets Claude work with your PDF and Word files without sending them anywhere. Claude sees the structure of a document (pages, size, whether it is scanned or protected), never its content, and proposes a recipe: a short list of steps such as merge, number pages, compress, redact, recognize text or prepare an Amazon KDP interior. Hilvana runs the recipe on your computer, checks the result, and asks before any step that removes information.\n\nOnly the folders you choose are reachable. Open source (MIT) by Jorge Grajales.",
+  "author": {
+    "name": "Jorge Grajales",
+    "url": "https://jorgegrajales.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gethilvana/hilvana"
+  },
+  "homepage": "https://github.com/gethilvana/hilvana#readme",
+  "documentation": "https://github.com/gethilvana/hilvana/tree/main/packages/mcp#readme",
+  "support": "https://github.com/gethilvana/hilvana/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/node_modules/hilvana-mcp/dist/main.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/node_modules/hilvana-mcp/dist/main.js",
+        "--lang",
+        "${user_config.lang}",
+        "${user_config.folders}"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "pdf_list",
+      "description": "List the PDF and Word files in the allowed folders."
+    },
+    {
+      "name": "pdf_inspect",
+      "description": "Describe a document's structure (pages, size, protection, metadata fields set), never its content."
+    },
+    {
+      "name": "kdp_check",
+      "description": "Check a book interior against Amazon KDP's print requirements."
+    },
+    {
+      "name": "word_to_pdf",
+      "description": "Convert a Word document to PDF with selectable text."
+    },
+    {
+      "name": "recipe_plan",
+      "description": "Validate a recipe and describe what it will do, before running it."
+    },
+    {
+      "name": "recipe_run",
+      "description": "Run a recipe on the device and verify the result; destructive steps need confirmation."
+    },
+    {
+      "name": "recipe_list",
+      "description": "List saved recipes, when a recipes folder exists."
+    }
+  ],
+  "keywords": [
+    "pdf",
+    "privacy",
+    "local",
+    "ocr",
+    "redact",
+    "compress",
+    "kdp",
+    "word"
+  ],
+  "license": "MIT",
+  "privacy_policies": [
+    "https://github.com/gethilvana/hilvana/blob/main/PRIVACY.md"
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  },
+  "user_config": {
+    "folders": {
+      "type": "directory",
+      "title": "Folders Hilvana may use",
+      "description": "Hilvana can read and write files only inside these folders. Results are saved next to the originals.",
+      "multiple": true,
+      "required": true
+    },
+    "lang": {
+      "type": "string",
+      "title": "Language of messages (es or en)",
+      "description": "es: Spanish. en: English.",
+      "default": "es",
+      "required": false
+    }
+  }
+}

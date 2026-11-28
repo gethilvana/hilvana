@@ -10,6 +10,7 @@ const HELP = `hilvana-mcp ${VERSION}: MCP server for private, local PDF workflow
 
 Usage:
   hilvana-mcp --root <folder> [--root <folder> ...] [--recipes <folder>] [--lang es|en] [--engine auto|native|libreoffice]
+  hilvana-mcp <folder> [<folder> ...] [options]
 
 Only files inside the given folders can be read or written.
 You can also set HILVANA_ROOTS (separated by "${path.delimiter}").
@@ -19,7 +20,9 @@ or ${DEFAULT_RECIPES_FOLDER} when it exists. That folder is only read, and only 
 `;
 
 async function main() {
-  const { values } = parseArgs({
+  const { values, positionals } = parseArgs({
+    // Folders can also be given bare, as MCP bundles (.mcpb) and the MCP registry pass them.
+    allowPositionals: true,
     options: {
       root: { type: 'string', multiple: true },
       lang: { type: 'string' },
@@ -32,7 +35,7 @@ async function main() {
   if (values.help) return void process.stdout.write(HELP);
   if (values.version) return void process.stdout.write(VERSION + '\n');
 
-  const roots = [...(values.root ?? []), ...(process.env.HILVANA_ROOTS?.split(path.delimiter).filter(Boolean) ?? [])];
+  const roots = [...(values.root ?? []), ...positionals, ...(process.env.HILVANA_ROOTS?.split(path.delimiter).filter(Boolean) ?? [])];
   if (roots.length === 0) {
     process.stderr.write('hilvana-mcp: no folder authorized. Pass --root <folder> or set HILVANA_ROOTS.\n');
     process.exit(2);
