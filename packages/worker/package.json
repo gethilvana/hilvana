@@ -1,0 +1,11 @@
+{
+  "name": "@hilvana/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Worker for pdf.jorgegrajales.dev: serves the web app and the integrated agent's /api/plan. Not published.",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@hilvana/recipes": "0.13.0"
+  }
+}

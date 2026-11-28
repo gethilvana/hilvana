@@ -79,7 +79,7 @@ El PRD fija 30 planes gratis al mes por persona (sección 12), pero la web no ti
 | Mecanismo | Qué protege | Costo para la privacidad |
 |---|---|---|
 | **Tope global** (sección 4) | El bolsillo de Hilvana, sin importar quién gaste | Ninguno |
-| **Límite por IP** (Rate Limiting de Cloudflare, por ejemplo 10 planes por hora) | Un abuso concentrado desde una conexión | Cloudflare ve la IP en cualquier caso; no se guarda nada |
+| **Límite por IP** (Rate Limiting de Cloudflare: 5 planes por minuto; el binding solo admite ventanas de 10 o 60 segundos) | Un abuso concentrado desde una conexión | Cloudflare ve la IP en cualquier caso; no se guarda nada |
 | **Contador en el navegador** (30 al mes, en el almacenamiento local) | Muestra a cada persona su cupo | Ninguno; es fácil de saltar, pero el tope global sigue mandando |
 
 Decisión (D20): usar las tres. El cupo de 30 es una guía honesta, no un candado; el candado real es el tope global. Una alternativa más fuerte sería Turnstile, el reto anti-bots de Cloudflare, pero exige cargar un script de terceros y rompe la política de seguridad de la web. Queda descartada mientras exista otra opción.
@@ -96,7 +96,7 @@ Reglas:
 ## 7. Plan de construcción
 
 1. **Contrato en el paquete:** mover el planificador a `@hilvana/recipes`, con sus pruebas. El arnés pasa a importarlo de ahí. No cambia ningún resultado.
-2. **Worker `/api/plan`:** script del Worker junto a los archivos estáticos, binding `AI`, Durable Object del presupuesto, límite por IP y tamaño máximo del pedido. Pruebas con un Workers AI simulado. Ojo: hoy el Worker solo sirve archivos (`wrangler.jsonc`) y esto le agrega código de servidor por primera vez.
+2. ✅ **Worker `/api/plan`** (`packages/worker`, sección 10): script del Worker junto a los archivos estáticos, binding `AI`, Durable Object del presupuesto, límite por IP y tamaño máximo del pedido. Pruebas con un Workers AI simulado. Ojo: hoy el Worker solo sirve archivos (`wrangler.jsonc`) y esto le agrega código de servidor por primera vez.
 3. **Interfaz:**
    - una caja "Describe lo que quieres hacer", con ejemplos en ambos idiomas;
    - el plan legible, con `plan().steps`, que ya está traducido;
@@ -121,3 +121,39 @@ Reglas:
 - **El corpus es sintético.** El 96,4 % mide si el modelo entiende el contrato, no cómo pide la gente real. Sin guardar pedidos (D13), la única forma de aprender de ellos es que la persona comparta una receta por voluntad propia, o que reporte un plan equivocado con un botón que muestre exactamente qué se enviará.
 - **Instrucciones escondidas en nombres de archivo:** en el arnés, gpt-oss-20b obedeció un nombre de archivo malicioso en 2 de 3 corridas. Como el plan siempre se muestra y los secretos nunca viajan, el daño posible es un paso de más visible, no una acción a escondidas.
 - **Precios y políticas cambian.** Se revisan cada trimestre, y los precios de `models.json` deben coincidir con los que usa el contador del presupuesto.
+
+## 10. El Worker en producción
+
+`packages/worker` y `wrangler.jsonc`. Solo `/api/*` ejecuta código; el resto lo sirve Cloudflare como archivos estáticos.
+
+| Variable | Valor inicial | Qué hace |
+|---|---|---|
+| `AGENT_ENABLED` | `"false"` | `"true"` activa el agente. `"test"` solo responde a peticiones con la cabecera `x-hilvana-test-key` igual al secreto `AGENT_TEST_KEY`. Cualquier otro valor responde 404 |
+| `BUDGET_USD` | `"10"` | Tope de gasto mensual en modelos (D9b) |
+| `SWITCH_AT` | `"0.8"` | Fracción del tope en la que se pasa a gpt-oss-20b (D21) |
+
+**Respuestas.** `200 {answer, model, promptVersion}`, donde `answer` es el texto del modelo y el navegador lo lee con `readAnswer()`. Los errores son:
+
+| Código | Error | Cuándo |
+|---|---|---|
+| 404 | `NOT_FOUND` | Agente apagado |
+| 403 | `ORIGIN` | La petición no viene de la misma web |
+| 400 | `BAD_*` | Cuerpo mal formado |
+| 413 | `TOO_LARGE` | Cuerpo de más de 32 KB |
+| 409 | `PROMPT_VERSION` | Pestaña vieja: hay que recargar |
+| 429 | `RATE_LIMITED` | Límite por IP |
+| 503 | `BUDGET` | Tope del mes alcanzado |
+| 503 | `UNAVAILABLE` | Falló el modelo o el contador |
+
+**Activación paso a paso:**
+
+1. **Desplegar.** Mezclar en main despliega con el agente apagado. El primer despliegue crea el Durable Object `Budget`.
+2. **Activar el modo de prueba.** Crear el secreto `npx wrangler secret put AGENT_TEST_KEY` y poner `AGENT_ENABLED` en `"test"` desde el panel o en `wrangler.jsonc`.
+3. **Probar en vivo.** Con `HILVANA_TEST_KEY=… node scripts/agent-smoke.mjs https://pdf.jorgegrajales.dev` se envían cinco casos del corpus y se califican con el arnés. Esto confirma de paso la forma de la respuesta del binding de Workers AI, que su documentación no publica.
+4. **Encender para todos.** Poner `AGENT_ENABLED` en `"true"` solo cuando la interfaz (paso 3) esté publicada.
+
+**Supuestos y límites conocidos:**
+
+- **Vistas previas.** Cloudflare no genera URLs de vista previa para Workers con Durable Objects, así que las ramas no tienen una vista previa con el agente. Por eso existe el modo `"test"` en producción.
+- **Llamadas vencidas.** Si gpt-oss-120b supera los 20 s, se intenta una vez con 20b. La llamada vencida puede terminar y cobrarse sin pasar por el contador. La alerta de facturación de Cloudflare cubre esa diferencia.
+- **Costo conservador.** El contador no resta los Neurons gratis del día: cuenta de más, nunca de menos.
