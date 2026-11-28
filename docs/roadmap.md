@@ -50,7 +50,8 @@ Detalle y verificación en [`docs/qa/auditoria-2026-11-24.md`](qa/auditoria-2026
 - [ ] P2 · Reordenamiento bidireccional completo y párrafos `w:bidi`
 - [ ] P2 · Hipervínculos como enlaces y títulos como marcadores
 - [ ] P2 · Altura y sombreado de celdas combinadas verticalmente
-- [ ] P1 · Compresión: el benchmark con Ghostscript como referencia (decisión D15) muestra que Hilvana reduce mucho menos (mediana 94,5 % del original frente a 52,4 %); revisar el nivel equilibrado
+- [x] P1 · Compresión de escaneos: MozJPEG en el equipo; en escaneos Hilvana queda por debajo de Ghostscript sin perder OCR (`docs/compression.md`, 0.14.0)
+- [ ] Compresión, lo que falta frente a Ghostscript en el corpus de pdf.js (mediana 83,0 % contra 52,4 %): CCITT/JBIG2 en blanco y negro, JPEG 2000, imágenes pequeñas, recorte de fuentes incrustadas
 - [ ] P3 · Conflictos de bordes en tablas, EMF/WMF nativos, anchos en porcentaje, rellenos de tabulación, EXIF espejado
 
 ## Fase 3 · Uso pagado (semanas 15–18)

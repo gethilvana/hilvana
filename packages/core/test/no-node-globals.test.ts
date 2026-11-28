@@ -45,6 +45,10 @@ beforeAll(async () => {
     for (const f of await readdir(dir)) if (f.endsWith('.woff')) fontFiles.set(`${family}/${f}`, (await nodeFontLoader(family, f))!);
   }
   textFonts = await fallbackTextFonts(memoryFonts);
+  // MozJPEG loads lazily on first use. The test runner's own module loader needs Buffer, which a
+  // browser's does not, so load it now (Node: reads the .wasm file; browsers fetch it).
+  const { encodeJpegBest } = await import('../src/jpeg.js');
+  expect((await encodeJpegBest(new Uint8Array(16 * 16 * 3), 16, 16, 3, 75)).encoder).toBe('mozjpeg');
 
   // Then the Node globals go away, as in a browser.
   for (const k of GLOBALS) {

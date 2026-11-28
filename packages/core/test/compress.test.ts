@@ -135,3 +135,82 @@ describe('compress', { timeout: 60_000 }, () => {
     expect(text).toContain('Texto que debe sobrevivir');
   });
 });
+
+/** A gray (one-channel) scan-like JPEG: white page with dark text-like strokes and a little noise. */
+async function grayScanJpeg(w: number, h: number): Promise<Uint8Array> {
+  const data = new Uint8Array(w * h);
+  let seed = 7;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff - 0.5) * 30;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const ink = (y % 40 < 6 && x % 23 < 15) || (x % 300 < 3 && y > 200) ? 30 : 238;
+      const g = Math.max(0, Math.min(255, ink + rand()));
+      data[y * w + x] = g;
+    }
+  }
+  const { encodeJpegBest } = await import('../src/jpeg.js');
+  return (await encodeJpegBest(data, w, h, 1, 92)).data;
+}
+
+async function imageObjects(bytes: Uint8Array) {
+  const doc = await PDFDocument.load(bytes);
+  const out: { colorSpace: string; filter: string; size: number; components?: number }[] = [];
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFRawStream) || obj.dict.get(PDFName.of('Subtype')) !== PDFName.of('Image')) continue;
+    // Components from the JPEG's SOF marker.
+    let components: number | undefined;
+    const c = obj.contents;
+    for (let i = 0; i < c.length - 9; i++) if (c[i] === 0xff && (c[i + 1] === 0xc0 || c[i + 1] === 0xc2)) { components = c[i + 9]; break; }
+    out.push({ colorSpace: String(obj.dict.get(PDFName.of('ColorSpace'))), filter: String(obj.dict.get(PDFName.of('Filter'))), size: c.length, components });
+  }
+  return out;
+}
+
+describe('compress with MozJPEG', { timeout: 60_000 }, () => {
+  async function grayScanPdf(): Promise<Uint8Array> {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([612, 792]);
+    // pdf-lib writes gray JPEGs as DeviceGray.
+    page.drawImage(await doc.embedJpg(await grayScanJpeg(2550, 3300)), { x: 0, y: 0, width: 612, height: 792 });
+    return doc.save();
+  }
+
+  it('keeps gray scans gray, with one-channel JPEGs', async () => {
+    const { bytes } = await compress(await grayScanPdf(), { level: 'balanced' });
+    const [img] = await imageObjects(bytes);
+    expect(img).toMatchObject({ colorSpace: '/DeviceGray', filter: '/DCTDecode', components: 1 });
+  });
+
+  it('writes much smaller JPEGs than the jpeg-js fallback, which still works', async () => {
+    const { useJpegJs } = await import('../src/jpeg.js');
+    const src = await pdfWithPhoto(540);
+    const moz = await compress(src, { level: 'balanced' });
+    useJpegJs(true);
+    try {
+      const fallback = await compress(src, { level: 'balanced' });
+      expect(fallback.report.images.recompressed).toBe(1);
+      expect(moz.bytes.byteLength).toBeLessThan(fallback.bytes.byteLength * 0.8);
+      const gray = await compress(await grayScanPdf(), { level: 'balanced' });
+      // jpeg-js can only write color JPEGs, so the color space follows.
+      expect((await imageObjects(gray.bytes))[0]).toMatchObject({ colorSpace: '/DeviceRGB', components: 3 });
+    } finally {
+      useJpegJs(false);
+    }
+  });
+
+  it('recompresses JPEGs that a producer deflated once more', async () => {
+    const { zlibSync } = await import('fflate');
+    const doc = await PDFDocument.create();
+    const photo = photoJpeg(2400, 1600);
+    const ref = doc.context.register(doc.context.stream(zlibSync(photo), {
+      Type: 'XObject', Subtype: 'Image', Width: 2400, Height: 1600, ColorSpace: 'DeviceRGB', BitsPerComponent: 8,
+      Filter: ['FlateDecode', 'DCTDecode'],
+    }));
+    const page = doc.addPage([612, 792]);
+    page.node.setXObject(PDFName.of('Im1'), ref);
+    const ops = await import('pdf-lib');
+    page.pushOperators(ops.pushGraphicsState(), ops.concatTransformationMatrix(540, 0, 0, 360, 36, 300), ops.drawObject('Im1'), ops.popGraphicsState());
+    const { report } = await compress(await doc.save(), { level: 'balanced' });
+    expect(report.images.recompressed).toBe(1);
+  });
+});

@@ -19,21 +19,39 @@ Sin `level`, el paso `compress` apunta automáticamente a `goals.maxBytes`. · W
 1. **Nunca rasteriza texto ni vectores.** Solo cambian los píxeles de las imágenes. El texto sigue siendo seleccionable y buscable. · Text and vectors are never rasterized.
 2. **Mide a qué tamaño se dibuja cada imagen** recorriendo los flujos de contenido de cada página (incluidos los formularios XObject), y la reduce a la resolución del nivel *a ese tamaño*. Una foto de 2.550 px que se muestra a 2 pulgadas queda en 300 px, no en 1.125. · Each image is resampled for the size it is actually displayed at.
 3. **Elige la codificación por imagen:** las fuentes JPEG siguen en JPEG; para las demás compara JPEG contra compresión sin pérdida y se queda con la sin pérdida (bordes nítidos en capturas, gráficas y logos) salvo que JPEG sea mucho más pequeño. · Lossless wins unless JPEG is much smaller.
-4. **Respeta la transparencia:** la máscara suave (SMask) se redimensiona junto con su imagen.
-5. **Limpieza sin pérdida:** comprime flujos sin comprimir, elimina objetos huérfanos y usa flujos de objetos.
-6. **Nunca entrega un archivo más grande:** si nada ayuda, devuelve el original.
-7. **Con objetivo de tamaño**, prueba primero sin pérdida y luego busca (búsqueda binaria en 8 ajustes, de 150 a 72 ppp) el ajuste más suave que lo cumpla. Si ninguno alcanza, devuelve el más pequeño posible y lo dice.
+4. **Codifica con MozJPEG** (WebAssembly, en el equipo): tablas de Huffman optimizadas, barrido progresivo, cuantización ajustada y color 4:2:0. Con la misma calidad nominal escribe archivos de un tercio del tamaño que el codificador anterior (jpeg-js), que queda como respaldo si WebAssembly no carga. Las imágenes en gris siguen en gris, con un solo canal. · Encoded with MozJPEG on the device; jpeg-js is the fallback.
+5. **Acepta JPEG envueltos en Flate**, que algunos programas generan.
+6. **Respeta la transparencia:** la máscara suave (SMask) se redimensiona junto con su imagen.
+7. **Limpieza sin pérdida:** comprime flujos sin comprimir, elimina objetos huérfanos y usa flujos de objetos.
+8. **Nunca entrega un archivo más grande:** si nada ayuda, devuelve el original.
+9. **Con objetivo de tamaño**, prueba primero sin pérdida y luego busca (búsqueda binaria en 8 ajustes, de 150 a 72 ppp) el ajuste más suave que lo cumpla. Por debajo de 100 ppp la calidad JPEG vuelve a subir, porque a baja resolución son los artefactos los que vuelven ilegible la letra pequeña. Si ninguno alcanza, devuelve el más pequeño posible y lo dice.
 
 | Nivel · Level | Imágenes · Images | JPEG |
 |---|---|---|
 | `lossless` | sin cambios · untouched | — |
 | `balanced` (por defecto) | 150 ppp | calidad 75 |
 | `strong` | 110 ppp | calidad 60 |
-| `max` | 72 ppp | calidad 45 |
+| `max` | 72 ppp | calidad 70 |
 
 Se omiten, sin tocarlas: imágenes CMYK, indexadas, de 16 bits, máscaras de imagen, JPEG 2000 y JBIG2. · CMYK, indexed, 16-bit, image masks, JPEG 2000 and JBIG2 images are left as they are.
 
-## Benchmark
+## Legibilidad · Readability
+
+La prueba que importa para un expediente: comprimir escaneos y volver a leerlos con OCR. Resultados completos y actualizados en [benchmark.md](benchmark.md) ("Compresión de escaneos"). En escaneos limpios a 300 ppp:
+
+| Nivel | Tamaño frente al original | Palabras leídas por OCR (F1) |
+|---|---|---|
+| Original | 100 % | 94,1 % |
+| `balanced` | 18,0 % | 94,5 % |
+| `strong` | 9,7 % | 90,6 % |
+| `max` | — | baja mucho: a 72 ppp la letra pequeña deja de leerse |
+
+**Recomendación para radicar:** `balanced`, o un objetivo de tamaño (`--target 20MB`). Si el expediente lleva OCR, aplícalo **antes** de comprimir: la capa de texto no se toca al comprimir, así que la búsqueda sigue funcionando aunque la imagen pierda detalle. `max` es para archivos que solo se van a mirar, no a leer con lupa.
+
+**Lo que todavía no se recomprime** (y explica la brecha frente a Ghostscript en el corpus de pdf.js, mediana 83,0 % contra 52,4 %): imágenes CCITT y JBIG2 en blanco y negro, JPEG 2000, imágenes menores de 16 KB, y fuentes incrustadas completas sin recortar. Están en la hoja de ruta.
+
+## Benchmark anterior (jpeg-js, antes de la versión 0.14)
+
 
 Corpus de prueba: fotos reales (scikit-image) escaneadas a 300 ppp con grano de sensor, una captura de pantalla, un logo con transparencia, una miniatura de una foto grande y PDFs solo de texto (comprimido y sin comprimir). SSIM compara cada página renderizada a 72 ppp contra el original (1,000 = idéntico; se reporta la peor página). "Texto" compara el texto extraído con `pdftotext`. Todos los resultados pasan `qpdf --check`.
 

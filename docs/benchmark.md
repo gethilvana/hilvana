@@ -46,7 +46,7 @@ El resultado completo, documento por documento, queda en `bench/results/latest.j
 ## Resultados · Results
 
 <!-- results:start -->
-Última ejecución: 2026-11-26 · Hilvana 0.11.0 · Node v22.23.5 · Intel(R) Xeon(R) Processor @ 2.10GHz
+Última ejecución: 2026-11-28 · Hilvana 0.13.0 · Node v22.23.5 · Intel(R) Xeon(R) Processor @ 2.10GHz
 
 ### OCR en español (12 documentos sintéticos por condición)
 
@@ -87,11 +87,23 @@ Palabras: F1 de las palabras leídas frente al texto exacto, sin importar el ord
 | tachar | 186 de 194 | — | 8 | 0 | 6 ms |
 | comprimir | 193 de 194 | 191 de 193 | 1 | 0 | 2 ms |
 
+### Compresión de escaneos (12 documentos por condición) · lo que envía un abogado
+
+Tamaño del resultado frente al original, y F1 de las palabras al volver a leer el resultado con OCR (el original da la referencia). Ghostscript con /ebook no reduce las imágenes de 200 ppp porque su umbral es 1,5 veces la resolución de destino.
+
+| Condición | Equilibrado: tamaño | Equilibrado: OCR | Fuerte: tamaño | Fuerte: OCR | OCR del original | Ghostscript (/ebook): tamaño |
+|---|---|---|---|---|---|---|
+| limpio-300 | 18.0 % | 94.5 % | 9.7 % | 90.6 % | 94.1 % | 26.2 % |
+| movil-200 | 54.1 % | 94.3 % | 28.4 % | 91.2 % | 94.1 % | 101.4 % |
+| torcido-200 | 33.1 % | 93.7 % | 14.6 % | 90.1 % | 95.1 % | 100.7 % |
+| byn-200 | 72.9 % | 93.7 % | 60.4 % | 91.3 % | 93.5 % | 106.7 % |
+| baja-150 | 91.3 % | 93.4 % | 51.0 % | 91.7 % | 93.0 % | 102.8 % |
+
 ### Compresión (15 PDF reales con imágenes y más de 100 KB, nivel equilibrado)
 
 | | Hilvana | qpdf (sin pérdida) | Ghostscript (/ebook, 150 ppp) |
 |---|---|---|---|
-| Tamaño mediano del resultado | 94.5 % del original | 96.4 % del original | 52.4 % del original |
+| Tamaño mediano del resultado | 83.0 % del original | 96.4 % del original | 52.4 % del original |
 | Archivos más pequeños | 14 de 15 | — | 14 de 15 |
 | Texto intacto | 15 de 15 | — | 13 de 15 |
 
