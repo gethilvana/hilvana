@@ -139,6 +139,14 @@ jobs:
             "$archive"
           tar xzf "$archive" mcp-publisher
           rm -f "$archive" "$archive.sigstore.json"
+      - name: Wait until npm serves this version (the registry checks it there)
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          for i in $(seq 1 30); do
+            [ "$(npm view "hilvana-mcp@$V" mcpName 2>/dev/null)" = "$(jq -r .name server.json)" ] && exit 0
+            echo "hilvana-mcp@$V not on npm yet ($i/30)"; sleep 20
+          done
+          echo "::error::hilvana-mcp@$V did not appear on npm in 10 minutes"; exit 1
       - name: Publish to the MCP registry
         run: |
           ./mcp-publisher validate
