@@ -5,7 +5,7 @@
 import * as core from '@hilvana/core';
 import { HilvanaError } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, placeWords, recognize, wordToPdf, type FontLoader, type OcrAssets } from '@hilvana/office';
-import { Recipe, describeStep, kdpGoals, kindOf, run, runBatch, RecipeError, t, type InputFile, type KdpHints, type Lang, type WordConverter } from '@hilvana/recipes';
+import { Recipe, describeStep, kdpGoals, kindOf, run, runBatch, RecipeError, t, wordWarning, type InputFile, type KdpHints, type Lang, type WordConverter } from '@hilvana/recipes';
 import type { FromWorker, KdpCheck, ToWorker, Output } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -88,7 +88,7 @@ async function handle(msg: ToWorker): Promise<void> {
           const res = await convertOnce(file.bytes);
           const info = await core.inspect(res.pdf);
           const preview = res.pdf.slice();
-          return post({ type: 'added', id: msg.id, kind, info, preview, warnings: res.warnings.map((w) => t(msg.lang, `word.${w}`)) }, [preview.buffer]);
+          return post({ type: 'added', id: msg.id, kind, info, preview, warnings: res.warnings.map((w) => wordWarning(msg.lang, w, res.missingChars)) }, [preview.buffer]);
         }
         return post({ type: 'added', id: msg.id, kind });
       } catch (err) {

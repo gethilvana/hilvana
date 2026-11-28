@@ -6,10 +6,23 @@ import type { RunStyle } from './model.js';
  * Open fonts that are metric-compatible with the common Office fonts, so line breaks and
  * page counts stay close to Word's. All are SIL OFL 1.1, distributed through Fontsource.
  */
-export type Family = 'carlito' | 'caladea' | 'arimo' | 'tinos' | 'cousine' | 'noto-sans-symbols-2';
+export type Family = 'carlito' | 'caladea' | 'arimo' | 'tinos' | 'cousine' | 'noto-sans-symbols-2' | 'noto-sans-math';
 
-/** Last-resort fonts for symbols no text font has (✓ ✗ ☐ ★ ● → …). */
-const SYMBOL_FILES = ['noto-sans-symbols-2-symbols-400-normal.woff', 'noto-sans-symbols-2-math-400-normal.woff'];
+/** Last-resort fonts for symbols no text font has (✓ ✗ ☐ ★ ● → ≥ ≠ ∞ …), in fallback order. */
+const SYMBOL_FILES: [Family, string][] = [
+  ['noto-sans-symbols-2', 'noto-sans-symbols-2-symbols-400-normal.woff'],
+  ['noto-sans-symbols-2', 'noto-sans-symbols-2-math-400-normal.woff'],
+  // Comparison and other math operators (≥ ≤ ≠ ≈ ± ∑): the text fonts' Fontsource subsets leave them out.
+  ['noto-sans-math', 'noto-sans-math-latin-400-normal.woff'],
+];
+
+/**
+ * Noto Sans Math also has glyphs for scripts it cannot shape (Arabic, Hebrew): it only stands in for
+ * mathematical symbols, so those scripts still count as missing (and "auto" can switch to LibreOffice).
+ */
+const MATH_ONLY = (c: number) =>
+  (c >= 0x2190 && c <= 0x23ff) || (c >= 0x27c0 && c <= 0x27ff) || (c >= 0x2900 && c <= 0x2bff) || (c >= 0x1d400 && c <= 0x1d7ff) || c === 0xb1 || c === 0xd7 || c === 0xf7;
+const usableFrom = (family: Family) => (family === 'noto-sans-math' ? MATH_ONLY : () => true);
 
 const SUBSETS = ['latin', 'latin-ext', 'greek', 'greek-ext', 'cyrillic', 'cyrillic-ext', 'vietnamese', 'hebrew'];
 
@@ -52,6 +65,8 @@ async function readFontFile(family: Family, file: string): Promise<Uint8Array | 
 interface Face {
   pdf: PDFFont;
   kit: { hasGlyphForCodePoint(cp: number): boolean; ascent: number; descent: number; lineGap: number; unitsPerEm: number };
+  /** Characters this face may draw, when it is a fallback for some of its glyphs only. */
+  only?: (cp: number) => boolean;
 }
 
 export interface Metrics {
@@ -68,7 +83,9 @@ export interface Segment {
 /** Embeds only the font files and glyphs a document needs, with per-character fallback across subsets. */
 export class FontManager {
   private faces = new Map<string, Face[]>();
-  missingGlyphs = false;
+  /** Characters no embedded font could draw; they print as "?". */
+  readonly missingChars = new Set<number>();
+  get missingGlyphs(): boolean { return this.missingChars.size > 0; }
 
   constructor(private doc: PDFDocument, private loader: FontLoader) {
     doc.registerFontkit(fontkit);
@@ -106,17 +123,18 @@ export class FontManager {
         covers.forEach((c) => pending.delete(c));
       }
       if (faces.length === 0) throw new Error(`No font files found for ${family}. Is @fontsource/${family} installed?`);
-      for (const file of SYMBOL_FILES) {
+      for (const [symbolFamily, file] of SYMBOL_FILES) {
         if (pending.size === 0) break;
-        const bytes = await this.loader('noto-sans-symbols-2', file);
+        const bytes = await this.loader(symbolFamily, file);
         if (!bytes) continue;
         const kit = fontkit.create(bytes as never) as unknown as Face['kit'];
-        const covers = [...pending].filter((c) => kit.hasGlyphForCodePoint(c));
+        const usable = usableFrom(symbolFamily);
+        const covers = [...pending].filter((c) => usable(c) && kit.hasGlyphForCodePoint(c));
         if (covers.length === 0) continue;
-        faces.push({ pdf: await this.doc.embedFont(bytes, { subset: true }), kit });
+        faces.push({ pdf: await this.doc.embedFont(bytes, { subset: true }), kit, ...(symbolFamily === 'noto-sans-math' ? { only: usable } : {}) });
         covers.forEach((c) => pending.delete(c));
       }
-      if (pending.size > 0) this.missingGlyphs = true;
+      pending.forEach((c) => this.missingChars.add(c));
       this.faces.set(k, faces);
     }
   }
@@ -138,7 +156,7 @@ export class FontManager {
     const out: Segment[] = [];
     for (const ch of text) {
       const cp = ch.codePointAt(0)!;
-      let face = faces.find((f) => f.kit.hasGlyphForCodePoint(cp));
+      let face = faces.find((f) => (!f.only || f.only(cp)) && f.kit.hasGlyphForCodePoint(cp));
       let c = ch;
       if (!face) {
         face = faces[0]!;
@@ -162,8 +180,9 @@ export async function fallbackTextFonts(loader: FontLoader = nodeFontLoader): Pr
     const bytes = await loader('carlito', `carlito-${subset}-400-normal.woff`);
     if (bytes) out.push(bytes);
   }
-  for (const file of SYMBOL_FILES) {
-    const bytes = await loader('noto-sans-symbols-2', file);
+  // Not the math font: stamping has no per-script limit, and it would draw Arabic or Hebrew unshaped.
+  for (const [symbolFamily, file] of SYMBOL_FILES.filter(([f]) => f !== 'noto-sans-math')) {
+    const bytes = await loader(symbolFamily, file);
     if (bytes) out.push(bytes);
   }
   return out;

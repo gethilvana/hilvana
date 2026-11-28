@@ -2,14 +2,14 @@ import * as core from '@hilvana/core';
 import { HilvanaError, parsePageRange } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, isDocx, makeSearchable, wordToPdf, type OcrAssets, type PageWords } from '@hilvana/office';
 import { DESTRUCTIVE_OPS, FINAL_OPS, Recipe, type Goals, type Step } from './schema.js';
-import { describeStep, formatBytes, kdpBook, localDate, t, type Lang } from './i18n.js';
+import { describeStep, formatBytes, kdpBook, localDate, t, wordWarning, type Lang } from './i18n.js';
 
 export type FileKind = 'pdf' | 'word' | 'image' | 'certificate' | 'other';
 
 const CERTIFICATE_NAME = /\.(p12|pfx)$/i;
 
 /** Turns a .docx into PDF bytes. Surfaces choose the engine; the default is the built-in one. */
-export type WordConverter = (docx: Uint8Array) => Promise<{ pdf: Uint8Array; pageCount: number; warnings: string[]; engine?: string }>;
+export type WordConverter = (docx: Uint8Array) => Promise<{ pdf: Uint8Array; pageCount: number; warnings: string[]; engine?: string; missingChars?: string[] }>;
 
 export interface EngineOptions {
   lang?: Lang;
@@ -221,7 +221,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
       if (kinds.get(name) === 'word') {
         const res = await convertOnce(convert, byName.get(name)!.bytes);
         pageCounts.set(name, res.pageCount);
-        for (const w of res.warnings) warnings.push(`${name}: ${t(lang, `word.${w}`)}`);
+        for (const w of res.warnings) warnings.push(`${name}: ${wordWarning(lang, w, res.missingChars)}`);
       } else {
         const info = await core.inspect(byName.get(name)!.bytes);
         pageCounts.set(name, info.pageCount);
@@ -576,7 +576,13 @@ async function apply(
 ): Promise<Uint8Array> {
   const need = () => doc as Uint8Array;
   switch (step.op) {
-    case 'merge': return core.merge(step.files ? step.files.map((n) => ctx.byName.get(n)!) : ctx.pdfs.map((f) => f.bytes));
+    case 'merge': {
+      const parts = step.files ? step.files.map((n) => ctx.byName.get(n)!) : ctx.pdfs.map((f) => f.bytes);
+      // One PDF has nothing to join: keep it as it is, so later steps see (and report on) the file given,
+      // its bookmarks, metadata and structure included, instead of a silently rewritten copy.
+      if (parts.length === 1 && isPdf(parts[0]!)) return parts[0]!;
+      return core.merge(parts);
+    }
     case 'unlock': return (await core.removeProtection(ctx.pdfs[0]!.bytes)).bytes; // inputs arrive unlocked
     case 'fromImages': return core.imagesToPdf(step.files ? step.files.map((n) => ctx.byName.get(n)!) : ctx.images.map((f) => f.bytes), { pageSize: step.pageSize });
     case 'select': return core.selectPages(need(), step.pages);
@@ -653,7 +659,7 @@ async function apply(
       if (moved.length) ctx.notes.push(t(lang, 'note.kdpMoved', { list: formatPages(moved.map((f) => f.page)) }));
       if (report.added) ctx.notes.push(t(lang, report.added === 1 ? 'note.kdpAdded1' : 'note.kdpAdded', { count: report.added }));
       const removed = [report.annotationsRemoved ? t(lang, 'kdp.removed.annotations', { count: report.annotationsRemoved }) : '', report.bookmarksRemoved ? t(lang, 'kdp.removed.bookmarks') : '', report.metadataRemoved ? t(lang, 'kdp.removed.metadata') : ''].filter(Boolean);
-      if (removed.length) ctx.notes.push(t(lang, 'note.kdpRemoved', { what: removed.join(', ') }));
+      if (removed.length) ctx.notes.push(t(lang, 'note.kdpRemoved', { what: removed.length > 1 ? `${removed.slice(0, -1).join(', ')}${t(lang, 'list.and')}${removed.at(-1)}` : removed[0] }));
       return bytes;
     }
     case 'compress': {
@@ -661,14 +667,8 @@ async function apply(
       const target = step.targetBytes ?? (step.level ? undefined : ctx.goals?.maxBytes);
       const { bytes, report } = await core.compress(need(), { level: step.level, targetBytes: target });
       const { lang } = ctx;
-      // Sizes are told against the file the person gave, not against the copy the earlier steps rewrote:
-      // rewriting alone can make a PDF smaller, and "nothing changed" would then read as wrong.
-      const original = ctx.pdfs.length === 1 && !ctx.images.length ? ctx.pdfs[0]!.bytes.byteLength : report.before;
-      if (report.level === 'none') {
-        ctx.notes.push(bytes.byteLength < original * 0.98
-          ? t(lang, 'note.compressRewrite', { before: formatBytes(original), after: formatBytes(bytes.byteLength) })
-          : t(lang, 'note.compressNone'));
-      } else ctx.notes.push(t(lang, 'note.compress', { before: formatBytes(original), after: formatBytes(bytes.byteLength), level: t(lang, `level.${report.level}`), images: report.images.recompressed }));
+      if (report.level === 'none') ctx.notes.push(t(lang, 'note.compressNone'));
+      else ctx.notes.push(t(lang, 'note.compress', { before: formatBytes(report.before), after: formatBytes(report.after), level: t(lang, `level.${report.level}`), images: report.images.recompressed }));
       if (report.targetMet === false) ctx.notes.push(t(lang, 'note.targetMissed', { target: formatBytes(target!), after: formatBytes(bytes.byteLength) }));
       return bytes;
     }
@@ -687,3 +687,5 @@ export function verify(goals: Goals | undefined, bytes: Uint8Array, info: core.P
   if (goals.noMetadata) add('noMetadata', true, !info.hasMetadata, !info.hasMetadata, null);
   return out;
 }
+
+const isPdf = (b: Uint8Array) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46; // %PDF

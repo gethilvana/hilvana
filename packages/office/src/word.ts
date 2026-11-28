@@ -21,6 +21,8 @@ export interface WordToPdfResult {
   /** Things the native engine simplified or skipped, as stable codes. */
   warnings: WordWarning[];
   engine: 'native' | 'libreoffice';
+  /** With MISSING_GLYPHS: the characters that printed as "?" (at most 20). */
+  missingChars?: string[];
 }
 
 export interface WordToPdfOptions {
@@ -42,6 +44,7 @@ export async function wordToPdf(docx: Uint8Array, opts: WordToPdfOptions = {}): 
   const pageCount = engine.render();
   const warnings = new Set<WordWarning>([...(model.warnings as WordWarning[]), ...(engine.warnings as Set<WordWarning>)]);
   if (fonts.missingGlyphs) warnings.add('MISSING_GLYPHS');
-  return { pdf: await doc.save({ useObjectStreams: true }), pageCount, warnings: [...warnings], engine: 'native' };
+  const missingChars = [...fonts.missingChars].slice(0, 20).map((c) => String.fromCodePoint(c));
+  return { pdf: await doc.save({ useObjectStreams: true }), pageCount, warnings: [...warnings], engine: 'native', ...(missingChars.length ? { missingChars } : {}) };
 }
 

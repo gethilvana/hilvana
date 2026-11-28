@@ -71,6 +71,15 @@ describe('wordToPdf (native engine)', () => {
     expect((await pdfText(ok.pdf)).join(' ')).toContain('Ελληνικά и кириллица');
     const emoji = await wordToPdf(await simpleDoc(new Paragraph({ children: [new TextRun('Listo ✅')] })));
     expect(emoji.warnings).toContain('MISSING_GLYPHS');
+    expect(emoji.missingChars).toEqual(['✅']);
+  });
+
+  it('draws math operators (≥ ≤ ≠ ≈ ±) with the math fallback font, as text', async () => {
+    const res = await wordToPdf(await simpleDoc(new Paragraph({ children: [new TextRun('Valoración ≥4/5, error ≤ 2 % ± 0,5, x ≠ y ≈ z')] })));
+    expect(res.warnings).not.toContain('MISSING_GLYPHS');
+    expect(res.missingChars).toBeUndefined();
+    // Text extraction may add a space where the font changes; the characters themselves must be there.
+    expect((await pdfText(res.pdf)).join(' ').replace(/\s+/g, '')).toContain('≥4/5,error≤2%±0,5,x≠y≈z');
   });
 
   it('produces an empty-but-valid page for an empty document', async () => {

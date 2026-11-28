@@ -18,16 +18,15 @@ async function photo(): Promise<Uint8Array> {
 }
 
 describe('compress step', { timeout: 60_000 }, () => {
-  it('tells sizes against the file given, also when only rewriting the PDF made it smaller', async () => {
-    // A text-only PDF carrying an unreferenced 200 KB stream: rewriting drops it, and there is no image to compress.
+  it('compresses the file given, not a rewritten copy: one PDF goes through the implicit merge unchanged', async () => {
+    // A text-only PDF carrying an unreferenced stream: compressing drops it, and there is no image to compress.
     const doc = await PDFDocument.create();
     doc.addPage([612, 792]).drawText('Cronograma', { x: 50, y: 700 });
     doc.context.register(doc.context.flateStream(new Uint8Array(200_000).map((_, i) => (i * 7919) % 251), {}));
     const bytes = await doc.save({ useObjectStreams: false });
     const res = await run({ version: 1, steps: [{ op: 'compress', level: 'balanced' }] }, [{ name: 'cronograma.pdf', bytes }]);
     expect(res.byteLength).toBeLessThan(bytes.byteLength * 0.9);
-    expect(res.notes).toEqual([expect.stringMatching(/^Compresión: .+ → .+\. Las imágenes ya estaban optimizadas/)]);
-    expect(res.notes[0]).toContain((bytes.byteLength / 1024).toFixed(1));
+    expect(res.notes).toEqual([expect.stringMatching(new RegExp(`^Compresión: ${(bytes.byteLength / 1024).toFixed(1)} KB → `))]);
   });
 
   it('describes itself, and aims for goals.maxBytes when no level is given', async () => {

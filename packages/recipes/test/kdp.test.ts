@@ -1,6 +1,6 @@
 /** Amazon KDP in recipes: the kdpPrepare step and the kdp goal. */
 import { describe, expect, it } from 'vitest';
-import { PDFDocument, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, rgb } from 'pdf-lib';
 import { plan, run } from '@hilvana/recipes';
 
 async function book(pages: number, w = 612, h = 792) {
@@ -17,6 +17,17 @@ describe('KDP in recipes', () => {
     expect(p.destructiveSteps).toEqual([1]);
     expect(p.predictedPages).toEqual([25, 26]);
     expect(p.steps[1]).toMatch(/Preparar el interior para KDP \(tapa blanda 8.5x11" sin sangrado\)/);
+  });
+
+  it('says it removed the bookmarks and metadata of the file given', async () => {
+    const doc = await PDFDocument.load(await book(24));
+    doc.setProducer('Canva');
+    const item = doc.context.obj({ Title: 'Capítulo 1', Dest: [doc.getPage(0).ref, PDFName.of('Fit')] });
+    const outlines = doc.context.obj({ Type: 'Outlines', First: doc.context.register(item), Count: 1 });
+    doc.catalog.set(PDFName.of('Outlines'), doc.context.register(outlines));
+    const res = await run({ version: 1, steps: [prepare] }, [{ name: 'muestra.pdf', bytes: await doc.save() }], { confirmed: true, lang: 'es' });
+    expect(res.notes).toContain('Se quitaron los marcadores y los metadatos.');
+    expect(res.allGoalsMet).toBe(true);
   });
 
   it('refuses formats KDP does not offer, before running', async () => {

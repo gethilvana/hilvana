@@ -2,7 +2,13 @@
 
 ## 0.16.1 · 2026-11-28
 
-- **@hilvana/recipes**: the compression note compares against the file you gave. When the images were already optimized but rewriting the PDF made it smaller, it now says so ("Compression: 524.0 KB → 389.5 KB. The images were already optimized…") instead of "could not make the file smaller". Found while testing the Claude Desktop extension.
+Found while testing the Claude Desktop extension on Windows with real files.
+
+- **@hilvana/recipes**: a recipe with one PDF no longer rewrites it in its implicit merge. Later steps see the file you gave, which fixes two notes:
+  - Compression reported "could not make the file smaller" on a file that went from 524 KB to 390 KB. The saving had come from the rewrite, before compression ran.
+  - `kdpPrepare` removed the bookmarks and metadata without saying so. The note now says "Se quitaron los marcadores y los metadatos."
+- **@hilvana/office**: math symbols (≥ ≤ ≠ ≈ ± ∑ →…) are now drawn with Noto Sans Math (OFL-1.1). It is a fallback limited to mathematical symbols, embedded only with the glyphs used. Before, they printed as "?".
+- **Word warnings name the characters** that printed as "?", for example «✅» (U+2705), instead of "for example, emoji". New: `missingChars` in `wordToPdf` results and `wordWarning()` in `@hilvana/recipes`.
 
 ## 0.16.0 · 2026-11-28
 

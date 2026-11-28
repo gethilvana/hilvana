@@ -8,7 +8,7 @@ import * as core from '@hilvana/core';
 import { UnsafeOutputError, safeWrite } from './safewrite.js';
 import { HilvanaError } from '@hilvana/core';
 import { convertWord, fallbackTextFonts, isDocx, makeSearchable, type WordEngine } from '@hilvana/office';
-import { RecipeError, kdpGoals, localDate, plan, planBatch, recipeJsonSchema, run, runBatch, t, type Lang, type WordConverter } from '@hilvana/recipes';
+import { RecipeError, kdpGoals, localDate, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type Lang, type WordConverter } from '@hilvana/recipes';
 
 // Read from the package itself (dist/ sits next to package.json), so it never drifts from the release.
 const VERSION: string = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
@@ -282,8 +282,8 @@ async function warnIfSigned(file: string, bytes: Uint8Array, lang: Lang) {
   if (info && info.signatures > 0) process.stderr.write(`⚠ ${t(lang, 'SIGNED_INPUT', { name: path.basename(file) })}\n`);
 }
 
-function printWarnings(name: string, warnings: string[], lang: Lang) {
-  for (const w of warnings) process.stdout.write(`  ⚠ ${name}: ${t(lang, `word.${w}`)}\n`);
+function printWarnings(name: string, warnings: string[], lang: Lang, missingChars?: string[]) {
+  for (const w of warnings) process.stdout.write(`  ⚠ ${name}: ${wordWarning(lang, w, missingChars)}\n`);
 }
 
 const SINGLE = ['pages', 'rotate', 'sign', 'stamp', 'watermark', 'number', 'strip', 'unlock', 'compress'];
@@ -405,7 +405,7 @@ async function main(argv: string[]) {
       const parsed = path.parse(input);
       await write(v.output ?? path.join(parsed.dir, `${parsed.name}.pdf`), res.pdf, [input], v.force, lang);
       if (res.engine) process.stdout.write(`  ${lang === 'es' ? 'Motor' : 'Engine'}: ${res.engine === 'native' ? 'Hilvana' : 'LibreOffice'}\n`);
-      printWarnings(path.basename(input), res.warnings, lang);
+      printWarnings(path.basename(input), res.warnings, lang, res.missingChars);
       return;
     }
     case 'merge': {
@@ -416,7 +416,7 @@ async function main(argv: string[]) {
         const bytes = await read(p);
         if (isDocx(bytes)) {
           const res = await convert(bytes);
-          printWarnings(path.basename(p), res.warnings, lang);
+          printWarnings(path.basename(p), res.warnings, lang, res.missingChars);
           parts.push(res.pdf);
         } else {
           const open = await openPdf(p, bytes, v, lang);
