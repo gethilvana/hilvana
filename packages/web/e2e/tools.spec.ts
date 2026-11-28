@@ -184,3 +184,32 @@ test('keeps compatible files when switching tools', async ({ page }) => {
   await page.getByRole('link', { name: 'Imágenes a PDF' }).click();
   await expect(page.locator('.file')).toHaveCount(0);
 });
+
+test('compresses photos with MozJPEG in the browser (progressive JPEG, far smaller)', async ({ page }) => {
+  const jpeg = (await import('jpeg-js')).default;
+  const { PDFDocument, PDFRawStream } = await import('pdf-lib');
+  const w = 2000, h = 1400;
+  const data = new Uint8Array(w * h * 4);
+  let seed = 3;
+  for (let i = 0; i < w * h; i++) {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    const n = (seed / 0x7fffffff - 0.5) * 30;
+    data[i * 4] = 128 + 90 * Math.sin(i / 7000) + n; data[i * 4 + 1] = 120 + n; data[i * 4 + 2] = 90 + 60 * Math.cos(i / 5000) + n; data[i * 4 + 3] = 255;
+  }
+  const doc = await PDFDocument.create();
+  const img = await doc.embedJpg(new Uint8Array(jpeg.encode({ data, width: w, height: h }, 92).data));
+  doc.addPage([612, 792]).drawImage(img, { x: 36, y: 300, width: 540, height: 378 });
+  const src = await doc.save();
+
+  const net = await open(page, 'compress');
+  await page.locator('.drop input[type=file]').setInputFiles({ name: 'foto-expediente.pdf', mimeType: 'application/pdf', buffer: Buffer.from(src) });
+  await page.getByLabel('Nivel').selectOption('balanced');
+  await runTool(page);
+  const out = await download(page);
+  expect(out.bytes.length).toBeLessThan(src.length * 0.25);
+  const images = [...out.pdf.context.enumerateIndirectObjects()].map(([, o]) => o).filter((o) => o instanceof PDFRawStream && String(o.dict.get(PDFName.of('Subtype'))) === '/Image') as InstanceType<typeof PDFRawStream>[];
+  const c = images[0]!.contents;
+  // SOF2 (0xFFC2) marks a progressive JPEG: MozJPEG's output, not the jpeg-js fallback's.
+  expect(c.some((b, i) => b === 0xff && c[i + 1] === 0xc2)).toBe(true);
+  expect(net.external()).toEqual([]);
+});

@@ -5,20 +5,29 @@ import {
 import { unzlibSync, zlibSync } from 'fflate';
 import jpeg from 'jpeg-js';
 import { dropSignatures, load, type PdfBytes } from './operations.js';
+import { encodeJpeg, encodeJpegBest } from './jpeg.js';
+
+export { encodeJpeg };
 
 export type CompressionLevel = 'lossless' | 'balanced' | 'strong' | 'max';
 
-/** Target resolution and JPEG quality per level. Lossless never touches image pixels. */
+/**
+ * Target resolution and JPEG quality per level. Lossless never touches image pixels.
+ * Qualities are tuned for MozJPEG so scanned text stays readable: on Spanish scans at 300 dpi, OCR
+ * word F1 is 99.0 % (balanced), 98.3 % (strong) and 76 % (max) against 98.8 % for the original
+ * (bench/run.mjs, "compress" task). Max gives up small print for size.
+ */
 const LEVELS: Record<Exclude<CompressionLevel, 'lossless'>, { dpi: number; quality: number }> = {
   balanced: { dpi: 150, quality: 75 },
   strong: { dpi: 110, quality: 60 },
-  max: { dpi: 72, quality: 45 },
+  max: { dpi: 72, quality: 70 },
 };
 
-/** Finer settings used when aiming for a target size, from gentlest to strongest. */
+/** Finer settings used when aiming for a target size, from gentlest to strongest. Below 100 dpi the
+ * quality rises again: at low resolution, JPEG artifacts are what make small print unreadable. */
 const LADDER = [
   { dpi: 150, quality: 75 }, { dpi: 135, quality: 70 }, { dpi: 120, quality: 65 }, { dpi: 110, quality: 60 },
-  { dpi: 100, quality: 55 }, { dpi: 90, quality: 52 }, { dpi: 80, quality: 48 }, { dpi: 72, quality: 45 },
+  { dpi: 100, quality: 60 }, { dpi: 90, quality: 64 }, { dpi: 80, quality: 67 }, { dpi: 72, quality: 70 },
 ];
 
 const levelOf = (s: { dpi: number }): CompressionLevel => (s.dpi >= 140 ? 'balanced' : s.dpi >= 100 ? 'strong' : 'max');
@@ -96,7 +105,7 @@ async function compressAt(input: PdfBytes, settings: { dpi: number; quality: num
       if (!(obj instanceof PDFRawStream) || obj.dict.get(PDFName.of('Subtype')) !== PDFName.of('Image')) continue;
       if (smasks.has(ref.toString())) continue; // handled with its parent image
       images.found++;
-      const outcome = recompressImage(doc, ref, obj, settings, usage.get(ref.toString()) ?? { w: fallback, h: fallback });
+      const outcome = await recompressImage(doc, ref, obj, settings, usage.get(ref.toString()) ?? { w: fallback, h: fallback });
       if (outcome === 'skipped') images.skipped++;
       else {
         images.recompressed++;
@@ -342,17 +351,6 @@ function looksLikePhoto(px: Uint8Array, channels: number): boolean {
   return false;
 }
 
-function toRgba(px: Uint8Array, channels: number): Uint8Array {
-  const n = px.length / channels;
-  const out = new Uint8Array(n * 4);
-  for (let i = 0; i < n; i++) {
-    if (channels === 1) { const g = px[i]!; out[i * 4] = g; out[i * 4 + 1] = g; out[i * 4 + 2] = g; }
-    else { out[i * 4] = px[i * 3]!; out[i * 4 + 1] = px[i * 3 + 1]!; out[i * 4 + 2] = px[i * 3 + 2]!; }
-    out[i * 4 + 3] = 255;
-  }
-  return out;
-}
-
 function fromRgba(rgba: Uint8Array, channels: number): Uint8Array {
   const n = rgba.length / 4;
   const out = new Uint8Array(n * channels);
@@ -363,13 +361,13 @@ function fromRgba(rgba: Uint8Array, channels: number): Uint8Array {
   return out;
 }
 
-function recompressImage(
+async function recompressImage(
   doc: PDFDocument,
   ref: PDFRef,
   img: PDFRawStream,
   target: { dpi: number; quality: number },
   displayed: { w: number; h: number },
-): 'skipped' | 'recompressed' | 'downsampled' {
+): Promise<'skipped' | 'recompressed' | 'downsampled'> {
   const d = img.dict;
   const W = d.lookupMaybe(PDFName.of('Width'), PDFNumber)?.asNumber() ?? 0;
   const H = d.lookupMaybe(PDFName.of('Height'), PDFNumber)?.asNumber() ?? 0;
@@ -379,14 +377,16 @@ function recompressImage(
   if (d.get(PDFName.of('ImageMask')) || d.get(PDFName.of('Decode')) || d.get(PDFName.of('Mask'))) return 'skipped';
   const ch = components(doc, d.get(PDFName.of('ColorSpace')));
   if (!ch || bpc !== 8) return 'skipped';
-  const isJpeg = f.length === 1 && f[0] === '/DCTDecode';
+  // A JPEG, possibly wrapped in Flate (some producers deflate JPEG data once more).
+  const isJpeg = f[f.length - 1] === '/DCTDecode' && (f.length === 1 || (f.length === 2 && f[0] === '/FlateDecode'));
   if (!isJpeg && !(f.length === 0 || (f.length === 1 && f[0] === '/FlateDecode'))) return 'skipped';
 
   // Decode to raw samples.
   let px: Uint8Array | undefined;
   if (isJpeg) {
     try {
-      const decoded = jpeg.decode(img.contents, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 1024, maxResolutionInMP: 200 });
+      const jpegBytes = f.length === 2 ? unzlibSync(img.contents) : img.contents;
+      const decoded = jpeg.decode(jpegBytes, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 1024, maxResolutionInMP: 200 });
       if (decoded.width !== W || decoded.height !== H) return 'skipped';
       px = fromRgba(decoded.data, ch);
     } catch {
@@ -425,20 +425,21 @@ function recompressImage(
   const sameSize = nw === W && nh === H;
   // JPEG sources stay JPEG. Otherwise compare: lossless keeps text and edges crisp (screenshots,
   // charts, logos), so it wins unless JPEG is much smaller, which happens with real photos.
-  const jpegData = isJpeg || looksLikePhoto(resized, ch)
-    ? encodeJpeg(toRgba(resized, ch), nw, nh, target.quality)
+  const jpegOut = isJpeg || looksLikePhoto(resized, ch)
+    ? await encodeJpegBest(resized, nw, nh, ch as 1 | 3, target.quality)
     : undefined;
-  const flateData = !isJpeg && !(sameSize && jpegData === undefined) ? zlibSync(resized, { level: 9 }) : undefined;
-  if (!jpegData && !flateData) return 'skipped';
-  const useJpeg = !!jpegData && (!flateData || flateData.length > jpegData.length * 1.5);
+  const flateData = !isJpeg && !(sameSize && jpegOut === undefined) ? zlibSync(resized, { level: 9 }) : undefined;
+  if (!jpegOut && !flateData) return 'skipped';
+  const useJpeg = !!jpegOut && (!flateData || flateData.length > jpegOut.data.length * 1.5);
 
   let encoded: Uint8Array;
   let filter: string;
   let colorSpace: PDFObject = d.get(PDFName.of('ColorSpace'))!;
   if (useJpeg) {
-    encoded = jpegData!;
+    encoded = jpegOut!.data;
     filter = 'DCTDecode';
-    if (ch === 1) colorSpace = PDFName.of('DeviceRGB'); // the encoder writes 3-channel JPEGs
+    // The fallback encoder writes 3-channel JPEGs even for gray images.
+    if (jpegOut!.components !== ch) colorSpace = PDFName.of('DeviceRGB');
   } else {
     encoded = flateData!;
     filter = 'FlateDecode';
@@ -497,20 +498,5 @@ export function removeUnreachable(doc: PDFDocument) {
   }
   for (const [ref] of ctx.enumerateIndirectObjects()) {
     if (!seen.has(ref.toString())) ctx.delete(ref);
-  }
-}
-
-/**
- * jpeg-js returns a Node Buffer whenever a CommonJS `module` exists, which bundlers define in browsers
- * too, where Buffer does not exist (D22). Lend it the one method it calls, only for this synchronous call.
- */
-export function encodeJpeg(rgba: Uint8Array, width: number, height: number, quality: number): Uint8Array {
-  const g = globalThis as { Buffer?: unknown };
-  const lend = typeof g.Buffer === 'undefined';
-  if (lend) g.Buffer = { from: (bytes: ArrayLike<number>) => Uint8Array.from(bytes) };
-  try {
-    return new Uint8Array(jpeg.encode({ data: rgba, width, height }, quality).data);
-  } finally {
-    if (lend) delete g.Buffer;
   }
 }

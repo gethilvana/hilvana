@@ -360,6 +360,49 @@ if (want('pdf') || want('compress')) {
   }
 }
 
+/* ------------------------------------------------------------------ compressing scans */
+
+// What a lawyer sends: scanned pages that must stay readable. Each synthetic scan is compressed at
+// the balanced and strong levels (and with Ghostscript /ebook), then read again with OCR: the word
+// F1 against the exact text shows whether the smaller file is still legible.
+if (want('compress') && truth.length) {
+  const byCond = [];
+  for (const cond of readdirSync(path.join(out, 'scans')).sort()) {
+    const acc = { cond, orig: 0, balanced: 0, strong: 0, gs: 0, f1: { orig: [], balanced: [], strong: [] } };
+    for (const doc of truth) {
+      const src = new Uint8Array(readFileSync(path.join(out, 'scans', cond, `${doc.id}.pdf`)));
+      acc.orig += src.length;
+      for (const level of ['orig', 'balanced', 'strong']) {
+        const bytes = level === 'orig' ? src : (await core.compress(src, { level })).bytes;
+        if (level !== 'orig') acc[level] += bytes.length;
+        const { bytes: ocr } = await makeSearchable(bytes, { lang: 'spa' });
+        acc.f1[level].push(ocrScore((await pdfText(ocr)).text, doc.text, false).words);
+      }
+      if (has('gs')) {
+        const tmp = mkdtempSync(path.join(tmpdir(), 'hb-gs-'));
+        const o = path.join(tmp, 'o.pdf');
+        try {
+          execFileSync('gs', ['-sDEVICE=pdfwrite', '-dPDFSETTINGS=/ebook', '-dCompatibilityLevel=1.6', '-dNOPAUSE', '-dBATCH', '-dQUIET', '-dSAFER', `-sOutputFile=${o}`, path.join(out, 'scans', cond, `${doc.id}.pdf`)], { stdio: 'ignore', timeout: 120_000 });
+          acc.gs += readFileSync(o).length;
+        } catch { acc.gs = NaN; }
+        rmSync(tmp, { recursive: true, force: true });
+      } else acc.gs = NaN;
+      process.stdout.write(`\rEscaneos comprimidos ${cond} ${acc.f1.orig.length}/${truth.length}   `);
+    }
+    byCond.push({
+      cond,
+      balanced: acc.balanced / acc.orig,
+      strong: acc.strong / acc.orig,
+      gs: acc.gs / acc.orig,
+      f1Orig: mean(acc.f1.orig),
+      f1Balanced: mean(acc.f1.balanced),
+      f1Strong: mean(acc.f1.strong),
+    });
+  }
+  console.log();
+  results.tasks.compressScans = { docs: truth.length, byCond };
+}
+
 /* ------------------------------------------------------------------ write */
 
 mkdirSync(path.join(root, 'results'), { recursive: true });
@@ -392,6 +435,12 @@ if (R.word) {
 if (R.pdf) {
   lines.push(`### PDF reales (${R.pdf.docs} archivos de prueba de pdf.js, muestra fija)`, '', `${R.pdf.unreadable} archivos no se pudieron abrir y se rechazaron con un mensaje.`, '', '| Operación | Correctos | Texto intacto | Rechazados con explicación | Fallos | Tiempo mediano |', '|---|---|---|---|---|---|');
   for (const [op, o] of Object.entries(R.pdf.ops)) lines.push(`| ${op} | ${o.ok} de ${o.tried} | ${op === 'tachar' ? '—' : `${o.textKept} de ${o.ok}`} | ${o.refused} | ${o.failed} | ${secs(o.ms)} |`);
+  lines.push('');
+}
+if (R.compressScans) {
+  const ORDER = ['limpio-300', 'movil-200', 'torcido-200', 'byn-200', 'baja-150'];
+  lines.push(`### Compresión de escaneos (${R.compressScans.docs} documentos por condición) · lo que envía un abogado`, '', 'Tamaño del resultado frente al original, y F1 de las palabras al volver a leer el resultado con OCR (el original da la referencia). Ghostscript con /ebook no reduce las imágenes de 200 ppp porque su umbral es 1,5 veces la resolución de destino.', '', '| Condición | Equilibrado: tamaño | Equilibrado: OCR | Fuerte: tamaño | Fuerte: OCR | OCR del original | Ghostscript (/ebook): tamaño |', '|---|---|---|---|---|---|---|');
+  for (const c of [...R.compressScans.byCond].sort((a, b) => ORDER.indexOf(a.cond) - ORDER.indexOf(b.cond))) lines.push(`| ${c.cond} | ${pct(c.balanced)} | ${pct(c.f1Balanced)} | ${pct(c.strong)} | ${pct(c.f1Strong)} | ${pct(c.f1Orig)} | ${pct(c.gs)} |`);
   lines.push('');
 }
 if (R.compress) {

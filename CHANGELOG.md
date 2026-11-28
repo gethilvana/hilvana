@@ -1,6 +1,14 @@
 # Changelog
 
-## Sin publicar · Unreleased
+## 0.14.0 · 2026-11-28
+
+- **@hilvana/core**: compression encodes JPEG with **MozJPEG** (WebAssembly, `@jsquash/jpeg`, Apache-2.0), on the device in Node and in the browser. jpeg-js stays as the fallback.
+  - Scanned documents now come out far smaller with the same readability. Spanish scans at the balanced level: clean 300 dpi at 18.0 % of the original (was 38 %), phone 200 dpi at 54.1 % (was 100 %), skewed 200 dpi at 33.1 % (was 71 %). OCR word F1 after compressing stays at the original's level: 94.5 % against 94.1 %. Ghostscript `/ebook`: 26.2 %, 101.4 % and 100.7 %.
+  - Gray images stay gray, with one-channel JPEGs, instead of becoming color.
+  - JPEGs wrapped in Flate (`[/FlateDecode /DCTDecode]`) are now recompressed.
+  - The `max` level and the low end of the target-size ladder use higher JPEG quality, so small print stays as readable as before while files are a third smaller.
+  - pdf.js corpus median: 83.0 % of the original (was 94.5 %; Ghostscript 52.4 %).
+- **Benchmark**: new "Compresión de escaneos" task. It compresses the synthetic scans and reads them again with OCR, so size and legibility are measured together.
 
 - **Integrated agent, server side** (`packages/worker`, not published; `docs/agente-integrado.md`, section 10):
   - `POST /api/plan` on the web's own domain turns a request into a plan with Workers AI. It uses gpt-oss-120b until 80 % of the monthly cap, then gpt-oss-20b, and pauses at the cap. If 120b fails or takes longer than 20 s, it tries 20b once.

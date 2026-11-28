@@ -1,9 +1,9 @@
 {
-  "date": "2026-11-26",
+  "date": "2026-11-28",
   "node": "v22.23.5",
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "versions": {
-    "hilvana": "0.11.0",
+    "hilvana": "0.13.0",
     "ghostscript": "10.02.1",
     "qpdf": "qpdf version 11.9.0"
   },
@@ -2524,7 +2524,7 @@
           "textKept": 192,
           "refused": 0,
           "failed": 0,
-          "ms": 1.964
+          "ms": 1.8735
         },
         "sello": {
           "tried": 194,
@@ -2532,7 +2532,7 @@
           "textKept": 189,
           "refused": 1,
           "failed": 0,
-          "ms": 2.8546
+          "ms": 2.7694
         },
         "tachar": {
           "tried": 194,
@@ -2540,7 +2540,7 @@
           "textKept": 186,
           "refused": 8,
           "failed": 0,
-          "ms": 5.7444
+          "ms": 6.4138
         },
         "comprimir": {
           "tried": 194,
@@ -2548,7 +2548,7 @@
           "textKept": 191,
           "refused": 1,
           "failed": 0,
-          "ms": 2.1635
+          "ms": 1.8055
         }
       },
       "rows": [
@@ -2558,19 +2558,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 26.3028,
+              "ms": 60.0931,
               "size": 35107,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 31.8871,
+              "ms": 35.6496,
               "size": 35776,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 59.3999,
+              "ms": 65.1648,
               "size": 34732,
               "textKept": true,
               "report": {
@@ -2589,7 +2589,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 20.6678,
+              "ms": 18.9934,
               "size": 34711,
               "textKept": true,
               "report": {
@@ -2620,19 +2620,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 5.6997,
+              "ms": 5.4414,
               "size": 1906,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.2037,
+              "ms": 6.1499,
               "size": 2388,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 5.3806,
+              "ms": 8.5546,
               "size": 1957,
               "textKept": true,
               "report": {
@@ -2651,7 +2651,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.0187,
+              "ms": 2.3902,
               "size": 1878,
               "textKept": true,
               "report": {
@@ -2682,13 +2682,13 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 13.403,
+              "ms": 19.5304,
               "size": 236196,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 7.0859,
+              "ms": 4.5518,
               "size": 242504,
               "textKept": true
             },
@@ -2699,7 +2699,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 8.5485,
+              "ms": 2.3972,
               "size": 242039,
               "textKept": true,
               "report": {
@@ -2729,19 +2729,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.7346,
+              "ms": 1.672,
               "size": 2049,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 5.142,
+              "ms": 2.7755,
               "size": 4099,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 12.895,
+              "ms": 8.2403,
               "size": 3710,
               "textKept": true,
               "report": {
@@ -2760,7 +2760,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3.0774,
+              "ms": 1.9793,
               "size": 3637,
               "textKept": true,
               "report": {
@@ -2791,19 +2791,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.0939,
+              "ms": 5.6349,
               "size": 26687,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.9225,
+              "ms": 6.159,
               "size": 27220,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 24.8139,
+              "ms": 44.937,
               "size": 26544,
               "textKept": true,
               "report": {
@@ -2822,7 +2822,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 4.8572,
+              "ms": 10.2085,
               "size": 26754,
               "textKept": true,
               "report": {
@@ -2853,19 +2853,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.9713,
+              "ms": 1.8874,
               "size": 2921,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 4.0394,
+              "ms": 2.4245,
               "size": 3534,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 26.0494,
+              "ms": 34.8786,
               "size": 1887,
               "textKept": true,
               "report": {
@@ -2884,7 +2884,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.6793,
+              "ms": 5.5726,
               "size": 3057,
               "textKept": true,
               "report": {
@@ -2915,19 +2915,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.3385,
+              "ms": 2.0029,
               "size": 10854,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 8.3277,
+              "ms": 9.1665,
               "size": 15977,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 9.3118,
+              "ms": 13.0821,
               "size": 15566,
               "textKept": true,
               "report": {
@@ -2946,7 +2946,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 9.4142,
+              "ms": 2.2124,
               "size": 15540,
               "textKept": true,
               "report": {
@@ -2977,19 +2977,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 6.8926,
+              "ms": 17.6874,
               "size": 72642,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 11.0227,
+              "ms": 16.704,
               "size": 86093,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 14.0101,
+              "ms": 20.3169,
               "size": 82903,
               "textKept": true,
               "report": {
@@ -3008,7 +3008,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 15.4363,
+              "ms": 17.036,
               "size": 83251,
               "textKept": true,
               "report": {
@@ -3039,19 +3039,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 7.6446,
+              "ms": 4.3621,
               "size": 92206,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 8.4543,
+              "ms": 12.8719,
               "size": 99715,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 13.4976,
+              "ms": 72.2818,
               "size": 92438,
               "textKept": true,
               "report": {
@@ -3070,7 +3070,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.6409,
+              "ms": 15.3053,
               "size": 92799,
               "textKept": true,
               "report": {
@@ -3101,19 +3101,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.3463,
+              "ms": 3.5083,
               "size": 21391,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.0626,
+              "ms": 12.7634,
               "size": 22073,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 9.5973,
+              "ms": 18.8934,
               "size": 21615,
               "textKept": true,
               "report": {
@@ -3132,7 +3132,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.1635,
+              "ms": 1.8055,
               "size": 21590,
               "textKept": true,
               "report": {
@@ -3163,19 +3163,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.7514,
+              "ms": 19.6003,
               "size": 5019,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 6.7398,
+              "ms": 13.5508,
               "size": 12189,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 5.3561,
+              "ms": 9.3966,
               "size": 8976,
               "textKept": true,
               "report": {
@@ -3194,7 +3194,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.5138,
+              "ms": 6.3505,
               "size": 9400,
               "textKept": true,
               "report": {
@@ -3225,19 +3225,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.8002,
+              "ms": 2.2375,
               "size": 11974,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.6963,
+              "ms": 10.5487,
               "size": 12709,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 22.8746,
+              "ms": 20.1659,
               "size": 12239,
               "textKept": true,
               "report": {
@@ -3256,7 +3256,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3.0587,
+              "ms": 2.7236,
               "size": 12223,
               "textKept": true,
               "report": {
@@ -3287,19 +3287,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.8092,
+              "ms": 3.2874,
               "size": 14648,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.9793,
+              "ms": 3.6644,
               "size": 15375,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.2074,
+              "ms": 6.5789,
               "size": 14909,
               "textKept": true,
               "report": {
@@ -3318,7 +3318,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.2826,
+              "ms": 1.8539,
               "size": 14897,
               "textKept": true,
               "report": {
@@ -3349,13 +3349,13 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.5593,
+              "ms": 1.013,
               "size": 671,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.0259,
+              "ms": 7.2979,
               "size": 1153,
               "textKept": true
             },
@@ -3366,7 +3366,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.1909,
+              "ms": 0.7734,
               "size": 674,
               "textKept": true,
               "report": {
@@ -3403,19 +3403,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.2352,
+              "ms": 1.2796,
               "size": 443,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.1781,
+              "ms": 2.9243,
               "size": 4821,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.504,
+              "ms": 2.9125,
               "size": 4252,
               "textKept": true,
               "report": {
@@ -3434,7 +3434,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.1979,
+              "ms": 1.5528,
               "size": 4128,
               "textKept": true,
               "report": {
@@ -3465,19 +3465,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.2866,
+              "ms": 0.8095,
               "size": 1118,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.5611,
+              "ms": 5.4251,
               "size": 1609,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.287,
+              "ms": 3.3648,
               "size": 1164,
               "textKept": true,
               "report": {
@@ -3496,7 +3496,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.1603,
+              "ms": 1.1907,
               "size": 1115,
               "textKept": true,
               "report": {
@@ -3527,19 +3527,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.3402,
+              "ms": 1.1638,
               "size": 1174,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.727,
+              "ms": 5.6863,
               "size": 1664,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.8546,
+              "ms": 2.6619,
               "size": 1221,
               "textKept": true,
               "report": {
@@ -3558,7 +3558,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.1973,
+              "ms": 0.9327,
               "size": 1171,
               "textKept": true,
               "report": {
@@ -3589,19 +3589,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.2313,
+              "ms": 1.4217,
               "size": 1088,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.3156,
+              "ms": 3.3543,
               "size": 1578,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.632,
+              "ms": 5.9857,
               "size": 1134,
               "textKept": true,
               "report": {
@@ -3620,7 +3620,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.2055,
+              "ms": 1.2161,
               "size": 1085,
               "textKept": true,
               "report": {
@@ -3651,19 +3651,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.2682,
+              "ms": 1.2813,
               "size": 1148,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.04,
+              "ms": 6.3681,
               "size": 1638,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.0727,
+              "ms": 2.4799,
               "size": 1195,
               "textKept": true,
               "report": {
@@ -3682,7 +3682,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.0099,
+              "ms": 1.1555,
               "size": 1145,
               "textKept": true,
               "report": {
@@ -3713,19 +3713,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.2287,
+              "ms": 0.9299,
               "size": 1273,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.0767,
+              "ms": 5.8234,
               "size": 1762,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.2868,
+              "ms": 6.3865,
               "size": 1320,
               "textKept": true,
               "report": {
@@ -3744,7 +3744,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.9323,
+              "ms": 0.8243,
               "size": 1271,
               "textKept": true,
               "report": {
@@ -3775,19 +3775,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.55,
+              "ms": 1.101,
               "size": 1180,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.3546,
+              "ms": 1.8172,
               "size": 1670,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.7998,
+              "ms": 2.1329,
               "size": 1228,
               "textKept": true,
               "report": {
@@ -3806,7 +3806,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.1673,
+              "ms": 5.0292,
               "size": 1177,
               "textKept": true,
               "report": {
@@ -3837,19 +3837,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.4643,
+              "ms": 1.0276,
               "size": 1084,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.8523,
+              "ms": 1.7485,
               "size": 1574,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.303,
+              "ms": 2.0156,
               "size": 1130,
               "textKept": true,
               "report": {
@@ -3868,7 +3868,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.1812,
+              "ms": 0.7754,
               "size": 1081,
               "textKept": true,
               "report": {
@@ -3899,19 +3899,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.4994,
+              "ms": 0.9511,
               "size": 1069,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.3123,
+              "ms": 2.0457,
               "size": 1559,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.2905,
+              "ms": 3.4543,
               "size": 1115,
               "textKept": true,
               "report": {
@@ -3930,7 +3930,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.248,
+              "ms": 1.0844,
               "size": 1067,
               "textKept": true,
               "report": {
@@ -3961,19 +3961,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.7177,
+              "ms": 1.3326,
               "size": 1242,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.8036,
+              "ms": 2.3154,
               "size": 1731,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.2325,
+              "ms": 14.2316,
               "size": 1289,
               "textKept": true,
               "report": {
@@ -3992,7 +3992,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.6825,
+              "ms": 1.1021,
               "size": 1240,
               "textKept": true,
               "report": {
@@ -4023,19 +4023,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.8544,
+              "ms": 0.9677,
               "size": 1290,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.7432,
+              "ms": 1.8639,
               "size": 1779,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.3798,
+              "ms": 1.9591,
               "size": 1337,
               "textKept": true,
               "report": {
@@ -4054,7 +4054,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.5006,
+              "ms": 0.7994,
               "size": 1288,
               "textKept": true,
               "report": {
@@ -4085,19 +4085,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.9516,
+              "ms": 1.0684,
               "size": 1267,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.7792,
+              "ms": 1.7475,
               "size": 1756,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.0457,
+              "ms": 2.0208,
               "size": 1314,
               "textKept": true,
               "report": {
@@ -4116,7 +4116,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.2704,
+              "ms": 0.7784,
               "size": 1265,
               "textKept": true,
               "report": {
@@ -4147,19 +4147,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.061,
+              "ms": 1.0176,
               "size": 1104,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.1326,
+              "ms": 2.1624,
               "size": 1594,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.3044,
+              "ms": 2.3941,
               "size": 1150,
               "textKept": true,
               "report": {
@@ -4178,7 +4178,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.9925,
+              "ms": 1.0858,
               "size": 1101,
               "textKept": true,
               "report": {
@@ -4209,19 +4209,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 5.6846,
+              "ms": 1.1255,
               "size": 1069,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.2549,
+              "ms": 4.4516,
               "size": 1559,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.4171,
+              "ms": 2.3233,
               "size": 1115,
               "textKept": true,
               "report": {
@@ -4240,7 +4240,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.0334,
+              "ms": 1.2214,
               "size": 1067,
               "textKept": true,
               "report": {
@@ -4271,19 +4271,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0522,
+              "ms": 0.9466,
               "size": 992,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.0051,
+              "ms": 1.8092,
               "size": 1482,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.0915,
+              "ms": 1.925,
               "size": 1041,
               "textKept": true,
               "report": {
@@ -4302,7 +4302,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8816,
+              "ms": 0.832,
               "size": 990,
               "textKept": true,
               "report": {
@@ -4333,19 +4333,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.3494,
+              "ms": 0.9573,
               "size": 987,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.6195,
+              "ms": 1.6524,
               "size": 1477,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.0272,
+              "ms": 1.9726,
               "size": 1036,
               "textKept": true,
               "report": {
@@ -4364,7 +4364,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.2749,
+              "ms": 0.8003,
               "size": 985,
               "textKept": true,
               "report": {
@@ -4395,19 +4395,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0186,
+              "ms": 1.1786,
               "size": 1168,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.8082,
+              "ms": 1.6837,
               "size": 1658,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.0388,
+              "ms": 2.0251,
               "size": 1214,
               "textKept": true,
               "report": {
@@ -4426,7 +4426,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.077,
+              "ms": 1.1578,
               "size": 1165,
               "textKept": true,
               "report": {
@@ -4457,19 +4457,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.1375,
+              "ms": 1.4885,
               "size": 1859,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.4273,
+              "ms": 1.7985,
               "size": 2347,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.925,
+              "ms": 2.9882,
               "size": 1907,
               "textKept": true,
               "report": {
@@ -4488,7 +4488,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.9522,
+              "ms": 0.7907,
               "size": 1856,
               "textKept": true,
               "report": {
@@ -4519,19 +4519,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0068,
+              "ms": 1.0182,
               "size": 1021,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.386,
+              "ms": 1.7172,
               "size": 1511,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.5368,
+              "ms": 3.0217,
               "size": 1070,
               "textKept": true,
               "report": {
@@ -4550,7 +4550,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8987,
+              "ms": 0.8775,
               "size": 1019,
               "textKept": true,
               "report": {
@@ -4581,19 +4581,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 11.6565,
+              "ms": 17.6294,
               "size": 68348,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 11.2445,
+              "ms": 18.1144,
               "size": 69118,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 58.1041,
+              "ms": 61.6496,
               "size": 68699,
               "textKept": true,
               "report": {
@@ -4612,7 +4612,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 15.9773,
+              "ms": 12.3604,
               "size": 68512,
               "textKept": true,
               "report": {
@@ -4643,19 +4643,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 5.6381,
+              "ms": 6.2045,
               "size": 8416,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 5.8013,
+              "ms": 5.9754,
               "size": 13104,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 20.975,
+              "ms": 15.4855,
               "size": 12034,
               "textKept": true,
               "report": {
@@ -4674,7 +4674,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 8.1699,
+              "ms": 6.5406,
               "size": 12012,
               "textKept": true,
               "report": {
@@ -4705,19 +4705,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.9848,
+              "ms": 1.2555,
               "size": 2213,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.577,
+              "ms": 3.3009,
               "size": 2705,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.4354,
+              "ms": 4.0021,
               "size": 2230,
               "textKept": true,
               "report": {
@@ -4736,7 +4736,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.9704,
+              "ms": 2.8251,
               "size": 2188,
               "textKept": true,
               "report": {
@@ -4767,19 +4767,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.5137,
+              "ms": 1.2308,
               "size": 12391,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.5706,
+              "ms": 2.3844,
               "size": 12922,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 23.9888,
+              "ms": 5.1032,
               "size": 12496,
               "textKept": true,
               "report": {
@@ -4798,7 +4798,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.8223,
+              "ms": 1.1997,
               "size": 12435,
               "textKept": true,
               "report": {
@@ -4829,19 +4829,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.2748,
+              "ms": 1.9051,
               "size": 4937,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.2734,
+              "ms": 2.8719,
               "size": 5657,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 5.0334,
+              "ms": 7.4405,
               "size": 5184,
               "textKept": true,
               "report": {
@@ -4860,7 +4860,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 4.07,
+              "ms": 4.2323,
               "size": 4705,
               "textKept": true,
               "report": {
@@ -4891,19 +4891,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.5939,
+              "ms": 3.187,
               "size": 33105,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.28,
+              "ms": 2.7557,
               "size": 38299,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 68.2723,
+              "ms": 80.8404,
               "size": 37639,
               "textKept": true,
               "report": {
@@ -4922,7 +4922,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.3686,
+              "ms": 3.0667,
               "size": 37618,
               "textKept": true,
               "report": {
@@ -4953,19 +4953,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.6858,
+              "ms": 1.4921,
               "size": 1176,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 7.7184,
+              "ms": 7.397,
               "size": 5556,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 6.7334,
+              "ms": 3.7524,
               "size": 4913,
               "textKept": true,
               "report": {
@@ -4984,7 +4984,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.7945,
+              "ms": 1.4945,
               "size": 4899,
               "textKept": true,
               "report": {
@@ -5015,19 +5015,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 9.0499,
+              "ms": 6.2729,
               "size": 10213,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 6.147,
+              "ms": 3.7751,
               "size": 14701,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 8.3657,
+              "ms": 6.8354,
               "size": 14029,
               "textKept": true,
               "report": {
@@ -5046,7 +5046,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 7.559,
+              "ms": 5.1127,
               "size": 13974,
               "textKept": true,
               "report": {
@@ -5077,19 +5077,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 28.4226,
+              "ms": 31.6337,
               "size": 321904,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 23.9098,
+              "ms": 29.7215,
               "size": 330834,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 202.6876,
+              "ms": 282.856,
               "size": 322693,
               "textKept": true,
               "report": {
@@ -5108,7 +5108,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 84.0803,
+              "ms": 79.1964,
               "size": 330082,
               "textKept": true,
               "report": {
@@ -5139,19 +5139,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 9.764,
+              "ms": 12.3798,
               "size": 8694,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 13.0655,
+              "ms": 12.3592,
               "size": 15400,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 23.3438,
+              "ms": 24.8456,
               "size": 12427,
               "textKept": true,
               "report": {
@@ -5170,7 +5170,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 11.1607,
+              "ms": 6.7355,
               "size": 12408,
               "textKept": true,
               "report": {
@@ -5201,19 +5201,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 14.1904,
+              "ms": 8.2941,
               "size": 494279,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 13.97,
+              "ms": 8.3023,
               "size": 499100,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 42.2323,
+              "ms": 35.7141,
               "size": 497699,
               "textKept": true,
               "report": {
@@ -5232,8 +5232,8 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 690.0194,
-              "size": 258446,
+              "ms": 587.6728,
+              "size": 116535,
               "textKept": true,
               "report": {
                 "level": "balanced",
@@ -5242,7 +5242,7 @@
                   "quality": 75
                 },
                 "before": 498287,
-                "after": 258446,
+                "after": 116535,
                 "images": {
                   "found": 7,
                   "recompressed": 5,
@@ -5263,19 +5263,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.5311,
+              "ms": 1.6861,
               "size": 1905,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.289,
+              "ms": 3.0075,
               "size": 6175,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.8156,
+              "ms": 2.7575,
               "size": 5775,
               "textKept": true,
               "report": {
@@ -5294,7 +5294,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.4633,
+              "ms": 2.9525,
               "size": 5708,
               "textKept": true,
               "report": {
@@ -5325,19 +5325,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 70.3687,
+              "ms": 99.8393,
               "size": 340627,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 59.0306,
+              "ms": 53.2704,
               "size": 341234,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 50.3277,
+              "ms": 53.3449,
               "size": 339049,
               "textKept": true,
               "report": {
@@ -5356,7 +5356,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 102.6808,
+              "ms": 72.2519,
               "size": 312123,
               "textKept": true,
               "report": {
@@ -5378,7 +5378,7 @@
           },
           "pages": 1,
           "qpdf": 306228,
-          "gs": 35249,
+          "gs": 35255,
           "gsTextKept": true
         },
         {
@@ -5387,19 +5387,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 68.4579,
+              "ms": 32.0621,
               "size": 119085,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 51.148,
+              "ms": 34.5937,
               "size": 129887,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 96.9063,
+              "ms": 78.8482,
               "size": 127644,
               "textKept": true,
               "report": {
@@ -5418,8 +5418,8 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 324.5235,
-              "size": 43469,
+              "ms": 196.9059,
+              "size": 39612,
               "textKept": true,
               "report": {
                 "level": "balanced",
@@ -5428,7 +5428,7 @@
                   "quality": 75
                 },
                 "before": 134495,
-                "after": 43469,
+                "after": 39612,
                 "images": {
                   "found": 6,
                   "recompressed": 2,
@@ -5449,19 +5449,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.2977,
+              "ms": 1.5172,
               "size": 109572,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.9963,
+              "ms": 6.4737,
               "size": 111278,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 97.4876,
+              "ms": 58.9131,
               "size": 110849,
               "textKept": true,
               "report": {
@@ -5480,7 +5480,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.2759,
+              "ms": 1.6026,
               "size": 110569,
               "textKept": true,
               "report": {
@@ -5511,19 +5511,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.7697,
+              "ms": 1.9541,
               "size": 2097,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.5849,
+              "ms": 2.4397,
               "size": 6573,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.0662,
+              "ms": 2.9751,
               "size": 5940,
               "textKept": true,
               "report": {
@@ -5542,7 +5542,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.2392,
+              "ms": 1.3051,
               "size": 5884,
               "textKept": true,
               "report": {
@@ -5573,19 +5573,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 7.5702,
+              "ms": 3.4451,
               "size": 6605,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 5.2323,
+              "ms": 3.5381,
               "size": 10680,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 8.0104,
+              "ms": 4.9971,
               "size": 10210,
               "textKept": true,
               "report": {
@@ -5604,7 +5604,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 4.3131,
+              "ms": 2.6157,
               "size": 9974,
               "textKept": true,
               "report": {
@@ -5635,19 +5635,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.4607,
+              "ms": 1.7066,
               "size": 42668,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.648,
+              "ms": 2.2023,
               "size": 48139,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 6.6113,
+              "ms": 11.8851,
               "size": 46059,
               "textKept": true,
               "report": {
@@ -5666,7 +5666,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 6.0328,
+              "ms": 5.7922,
               "size": 30306,
               "textKept": true,
               "report": {
@@ -5697,19 +5697,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 3936.5501,
+              "ms": 2952.0459,
               "size": 1250745,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3683.8688,
+              "ms": 2751.1728,
               "size": 1938396,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4991.6856,
+              "ms": 3946.9038,
               "size": 1500960,
               "textKept": true,
               "report": {
@@ -5728,7 +5728,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3600.6348,
+              "ms": 3252.9614,
               "size": 1535205,
               "textKept": true,
               "report": {
@@ -5759,19 +5759,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 16.775,
+              "ms": 6.5444,
               "size": 48650,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 9.7747,
+              "ms": 14.9772,
               "size": 55953,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 33.7067,
+              "ms": 35.6167,
               "size": 55088,
               "textKept": true,
               "report": {
@@ -5790,7 +5790,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 9.2245,
+              "ms": 16.7476,
               "size": 55494,
               "textKept": true,
               "report": {
@@ -5812,7 +5812,7 @@
           },
           "pages": 1,
           "qpdf": 55580,
-          "gs": 34022,
+          "gs": 34014,
           "gsTextKept": true
         },
         {
@@ -5821,19 +5821,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 22.9762,
+              "ms": 21.7906,
               "size": 17114,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 14.7155,
+              "ms": 14.0086,
               "size": 38393,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 36.7612,
+              "ms": 34.9162,
               "size": 37594,
               "textKept": true,
               "report": {
@@ -5852,7 +5852,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 11.3277,
+              "ms": 10.1757,
               "size": 37592,
               "textKept": true,
               "report": {
@@ -5883,19 +5883,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.1997,
+              "ms": 3.9444,
               "size": 811,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.8078,
+              "ms": 1.892,
               "size": 1292,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.1993,
+              "ms": 2.0671,
               "size": 845,
               "textKept": true,
               "report": {
@@ -5914,7 +5914,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.0339,
+              "ms": 1.5839,
               "size": 833,
               "textKept": true,
               "report": {
@@ -5945,19 +5945,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.3499,
+              "ms": 0.8529,
               "size": 689,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.4796,
+              "ms": 1.5711,
               "size": 1187,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.6193,
+              "ms": 1.6816,
               "size": 749,
               "textKept": true,
               "report": {
@@ -5976,7 +5976,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 4.3394,
+              "ms": 0.7043,
               "size": 686,
               "textKept": true,
               "report": {
@@ -6007,19 +6007,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.5404,
+              "ms": 0.9671,
               "size": 714,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.6194,
+              "ms": 1.8448,
               "size": 1183,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.2463,
+              "ms": 2.4461,
               "size": 774,
               "textKept": true,
               "report": {
@@ -6038,7 +6038,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.1679,
+              "ms": 0.9877,
               "size": 710,
               "textKept": true,
               "report": {
@@ -6069,19 +6069,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.3587,
+              "ms": 4.898,
               "size": 606,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.6798,
+              "ms": 1.8352,
               "size": 1086,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.2911,
+              "ms": 2.0699,
               "size": 672,
               "textKept": true,
               "report": {
@@ -6100,7 +6100,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.1856,
+              "ms": 0.6852,
               "size": 616,
               "textKept": true,
               "report": {
@@ -6131,19 +6131,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 6.4536,
+              "ms": 23.8933,
               "size": 36700,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.8894,
+              "ms": 14.5173,
               "size": 40948,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 7.7365,
+              "ms": 31.2546,
               "size": 40520,
               "textKept": true,
               "report": {
@@ -6162,7 +6162,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3.9343,
+              "ms": 8.2453,
               "size": 40492,
               "textKept": true,
               "report": {
@@ -6193,19 +6193,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.4969,
+              "ms": 2.546,
               "size": 41773,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.9227,
+              "ms": 2.6116,
               "size": 42268,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 6.8569,
+              "ms": 12.1661,
               "size": 41847,
               "textKept": true,
               "report": {
@@ -6224,7 +6224,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 5.7154,
+              "ms": 1.385,
               "size": 41785,
               "textKept": true,
               "report": {
@@ -6255,19 +6255,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.1678,
+              "ms": 3.2903,
               "size": 610,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.3432,
+              "ms": 2.1069,
               "size": 1100,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.975,
+              "ms": 3.1667,
               "size": 680,
               "textKept": true,
               "report": {
@@ -6286,7 +6286,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.0767,
+              "ms": 0.9776,
               "size": 618,
               "textKept": true,
               "report": {
@@ -6317,19 +6317,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 7.5707,
+              "ms": 3.0814,
               "size": 40976,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 7.1138,
+              "ms": 3.7243,
               "size": 41471,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 9.3266,
+              "ms": 5.1159,
               "size": 41008,
               "textKept": true,
               "report": {
@@ -6348,7 +6348,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.5287,
+              "ms": 1.5767,
               "size": 40972,
               "textKept": true,
               "report": {
@@ -6379,19 +6379,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 5.726,
+              "ms": 4.1971,
               "size": 42064,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 6.517,
+              "ms": 4.1239,
               "size": 42557,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 15.5464,
+              "ms": 12.1936,
               "size": 42133,
               "textKept": true,
               "report": {
@@ -6410,7 +6410,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 5.4764,
+              "ms": 2.925,
               "size": 42075,
               "textKept": true,
               "report": {
@@ -6441,19 +6441,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.7196,
+              "ms": 1.6475,
               "size": 17860,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.4575,
+              "ms": 2.1128,
               "size": 18598,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 83.7008,
+              "ms": 61.6874,
               "size": 18165,
               "textKept": true,
               "report": {
@@ -6472,7 +6472,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.5942,
+              "ms": 2.1335,
               "size": 18032,
               "textKept": true,
               "report": {
@@ -6503,19 +6503,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 14.3423,
+              "ms": 18.9109,
               "size": 126328,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 19.0236,
+              "ms": 27.0435,
               "size": 135499,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 91.1444,
+              "ms": 99.3085,
               "size": 126525,
               "textKept": true,
               "report": {
@@ -6534,7 +6534,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 24.4157,
+              "ms": 23.4804,
               "size": 135027,
               "textKept": true,
               "report": {
@@ -6565,19 +6565,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 80.4588,
+              "ms": 83.4271,
               "size": 1003320,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 62.8581,
+              "ms": 64.5173,
               "size": 1021947,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 153.3397,
+              "ms": 128.0645,
               "size": 1004575,
               "textKept": true,
               "report": {
@@ -6596,7 +6596,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 198.8316,
+              "ms": 145.0255,
               "size": 1006769,
               "textKept": true,
               "report": {
@@ -6627,13 +6627,13 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 10.8394,
+              "ms": 5.6964,
               "size": 2980,
               "textKept": false
             },
             "sello": {
               "ok": true,
-              "ms": 11.4749,
+              "ms": 7.7592,
               "size": 3871,
               "textKept": false
             },
@@ -6644,7 +6644,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 8.9995,
+              "ms": 6.846,
               "size": 3289,
               "textKept": false,
               "report": {
@@ -6675,19 +6675,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.6221,
+              "ms": 1.1119,
               "size": 7205,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.6077,
+              "ms": 1.9864,
               "size": 12750,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.9268,
+              "ms": 4.0489,
               "size": 11854,
               "textKept": true,
               "report": {
@@ -6706,7 +6706,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 6.4739,
+              "ms": 1.3888,
               "size": 11830,
               "textKept": true,
               "report": {
@@ -6737,19 +6737,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 14.0803,
+              "ms": 9.19,
               "size": 11845,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 13.6076,
+              "ms": 9.2238,
               "size": 17303,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 19.9562,
+              "ms": 12.9472,
               "size": 15553,
               "textKept": true,
               "report": {
@@ -6768,7 +6768,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 12.1222,
+              "ms": 8.7646,
               "size": 15527,
               "textKept": true,
               "report": {
@@ -6805,19 +6805,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 5.1772,
+              "ms": 2.9729,
               "size": 5101,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 6.9886,
+              "ms": 7.832,
               "size": 9642,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 13.231,
+              "ms": 9.1176,
               "size": 8748,
               "textKept": true,
               "report": {
@@ -6836,7 +6836,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 4.1457,
+              "ms": 2.5534,
               "size": 8703,
               "textKept": true,
               "report": {
@@ -6867,19 +6867,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.9146,
+              "ms": 3.3094,
               "size": 2129,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.6251,
+              "ms": 2.4108,
               "size": 7235,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.2517,
+              "ms": 2.933,
               "size": 6590,
               "textKept": true,
               "report": {
@@ -6898,7 +6898,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.5811,
+              "ms": 1.6448,
               "size": 6532,
               "textKept": true,
               "report": {
@@ -6929,19 +6929,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.9588,
+              "ms": 1.2136,
               "size": 712,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.5836,
+              "ms": 1.8057,
               "size": 1185,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.2689,
+              "ms": 3.3955,
               "size": 771,
               "textKept": true,
               "report": {
@@ -6960,7 +6960,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8239,
+              "ms": 0.9458,
               "size": 710,
               "textKept": true,
               "report": {
@@ -6997,19 +6997,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 4.6168,
+              "ms": 1.8969,
               "size": 229727,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 5.5488,
+              "ms": 2.5458,
               "size": 233959,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.06,
+              "ms": 4.1398,
               "size": 233405,
               "textKept": true,
               "report": {
@@ -7028,8 +7028,8 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.9223,
-              "size": 233285,
+              "ms": 125.0165,
+              "size": 41079,
               "textKept": true,
               "report": {
                 "level": "balanced",
@@ -7038,12 +7038,12 @@
                   "quality": 75
                 },
                 "before": 234678,
-                "after": 233285,
+                "after": 41079,
                 "images": {
                   "found": 1,
-                  "recompressed": 0,
+                  "recompressed": 1,
                   "downsampled": 0,
-                  "skipped": 1
+                  "skipped": 0
                 }
               }
             }
@@ -7059,19 +7059,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.9688,
+              "ms": 0.802,
               "size": 673,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.1733,
+              "ms": 1.4459,
               "size": 1164,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.6858,
+              "ms": 6.7952,
               "size": 735,
               "textKept": true,
               "report": {
@@ -7090,7 +7090,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.044,
+              "ms": 0.5931,
               "size": 642,
               "textKept": true,
               "report": {
@@ -7121,19 +7121,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.674,
+              "ms": 1.4456,
               "size": 33625,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.0189,
+              "ms": 1.7831,
               "size": 34263,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 8.8765,
+              "ms": 7.2294,
               "size": 33815,
               "textKept": true,
               "report": {
@@ -7152,7 +7152,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.2555,
+              "ms": 1.4469,
               "size": 33793,
               "textKept": true,
               "report": {
@@ -7183,19 +7183,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.1308,
+              "ms": 1.0918,
               "size": 1510,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.8546,
+              "ms": 1.9261,
               "size": 1992,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 11.6561,
+              "ms": 11.4736,
               "size": 1569,
               "textKept": true,
               "report": {
@@ -7214,7 +7214,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.8473,
+              "ms": 1.0207,
               "size": 1509,
               "textKept": true,
               "report": {
@@ -7245,19 +7245,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.6678,
+              "ms": 1.3995,
               "size": 2372,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 4.1563,
+              "ms": 2.6619,
               "size": 2870,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.5492,
+              "ms": 2.3348,
               "size": 2189,
               "textKept": true,
               "report": {
@@ -7276,7 +7276,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.5622,
+              "ms": 1.4533,
               "size": 2167,
               "textKept": true,
               "report": {
@@ -7307,19 +7307,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 68.648,
+              "ms": 58.1158,
               "size": 963255,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 53.0055,
+              "ms": 55.0537,
               "size": 971091,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 101.1537,
+              "ms": 96.0496,
               "size": 964063,
               "textKept": true,
               "report": {
@@ -7338,7 +7338,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 120.9554,
+              "ms": 107.7508,
               "size": 966859,
               "textKept": true,
               "report": {
@@ -7369,19 +7369,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.0195,
+              "ms": 2.1562,
               "size": 21595,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.8017,
+              "ms": 2.8381,
               "size": 22100,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 12.808,
+              "ms": 5.9434,
               "size": 21551,
               "textKept": true,
               "report": {
@@ -7400,7 +7400,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.0183,
+              "ms": 1.8752,
               "size": 21615,
               "textKept": true,
               "report": {
@@ -7431,19 +7431,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.0028,
+              "ms": 1.9942,
               "size": 117262,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.308,
+              "ms": 2.7126,
               "size": 118156,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 29.9331,
+              "ms": 28.6804,
               "size": 117313,
               "textKept": true,
               "report": {
@@ -7462,7 +7462,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 8.5363,
+              "ms": 2.2972,
               "size": 117467,
               "textKept": true,
               "report": {
@@ -7493,19 +7493,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 3.9308,
+              "ms": 4.0292,
               "size": 43862,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 5.5724,
+              "ms": 5.0679,
               "size": 44544,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 37.6913,
+              "ms": 37.7478,
               "size": 43887,
               "textKept": true,
               "report": {
@@ -7524,7 +7524,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.9531,
+              "ms": 7.8559,
               "size": 44058,
               "textKept": true,
               "report": {
@@ -7555,19 +7555,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 3.7224,
+              "ms": 2.3543,
               "size": 40519,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.696,
+              "ms": 2.6444,
               "size": 41176,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 11.0452,
+              "ms": 14.2938,
               "size": 40740,
               "textKept": true,
               "report": {
@@ -7586,7 +7586,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3.3162,
+              "ms": 2.554,
               "size": 40709,
               "textKept": true,
               "report": {
@@ -7617,19 +7617,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.4873,
+              "ms": 1.9361,
               "size": 14623,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.1487,
+              "ms": 2.3857,
               "size": 15346,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.677,
+              "ms": 9.0279,
               "size": 14877,
               "textKept": true,
               "report": {
@@ -7648,7 +7648,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.8613,
+              "ms": 1.4591,
               "size": 14854,
               "textKept": true,
               "report": {
@@ -7679,19 +7679,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.9243,
+              "ms": 1.514,
               "size": 757,
               "textKept": false
             },
             "sello": {
               "ok": true,
-              "ms": 2.8019,
+              "ms": 1.9349,
               "size": 26064,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.7053,
+              "ms": 2.5372,
               "size": 799,
               "textKept": true,
               "report": {
@@ -7710,7 +7710,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.4161,
+              "ms": 1.0706,
               "size": 770,
               "textKept": false,
               "report": {
@@ -7741,19 +7741,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.5034,
+              "ms": 1.3574,
               "size": 80764,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.23,
+              "ms": 2.1008,
               "size": 81240,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 14.3729,
+              "ms": 11.5683,
               "size": 80823,
               "textKept": true,
               "report": {
@@ -7772,7 +7772,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.2071,
+              "ms": 1.0502,
               "size": 80760,
               "textKept": true,
               "report": {
@@ -7803,19 +7803,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.1364,
+              "ms": 0.8133,
               "size": 635,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.2526,
+              "ms": 1.5816,
               "size": 1248,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.8406,
+              "ms": 1.6915,
               "size": 775,
               "textKept": true,
               "report": {
@@ -7834,7 +7834,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.3621,
+              "ms": 1.7743,
               "size": 745,
               "textKept": true,
               "report": {
@@ -7865,19 +7865,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.6942,
+              "ms": 2.1459,
               "size": 16749,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.6829,
+              "ms": 3.2288,
               "size": 21548,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 8.3394,
+              "ms": 8.5443,
               "size": 20896,
               "textKept": true,
               "report": {
@@ -7896,7 +7896,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.9701,
+              "ms": 2.7978,
               "size": 20871,
               "textKept": true,
               "report": {
@@ -7927,19 +7927,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 92.8273,
+              "ms": 86.0198,
               "size": 962362,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 90.5259,
+              "ms": 80.0529,
               "size": 966539,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 224.7886,
+              "ms": 129.9507,
               "size": 962645,
               "textKept": true,
               "report": {
@@ -7958,7 +7958,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 178.3887,
+              "ms": 145.3991,
               "size": 962978,
               "textKept": true,
               "report": {
@@ -7989,19 +7989,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.3045,
+              "ms": 1.0666,
               "size": 7011,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.8691,
+              "ms": 1.741,
               "size": 7542,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.6675,
+              "ms": 3.1971,
               "size": 7091,
               "textKept": true,
               "report": {
@@ -8020,7 +8020,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8386,
+              "ms": 1.1879,
               "size": 7061,
               "textKept": true,
               "report": {
@@ -8051,19 +8051,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.1808,
+              "ms": 1.8595,
               "size": 65781,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.5435,
+              "ms": 2.2289,
               "size": 66523,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 28.3297,
+              "ms": 46.2263,
               "size": 66072,
               "textKept": true,
               "report": {
@@ -8082,7 +8082,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 5.83,
+              "ms": 3.511,
               "size": 66041,
               "textKept": true,
               "report": {
@@ -8113,19 +8113,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 7.7799,
+              "ms": 7.6806,
               "size": 23739,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 10.9555,
+              "ms": 7.9296,
               "size": 38670,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 13.8112,
+              "ms": 16.0898,
               "size": 28776,
               "textKept": true,
               "report": {
@@ -8144,7 +8144,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 9.5629,
+              "ms": 14.2344,
               "size": 29654,
               "textKept": true,
               "report": {
@@ -8175,19 +8175,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.9879,
+              "ms": 2.9276,
               "size": 20787,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.7896,
+              "ms": 2.6722,
               "size": 21315,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.9576,
+              "ms": 3.5752,
               "size": 20887,
               "textKept": true,
               "report": {
@@ -8206,7 +8206,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.7415,
+              "ms": 1.6591,
               "size": 20831,
               "textKept": true,
               "report": {
@@ -8237,19 +8237,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 5.1696,
+              "ms": 6.9853,
               "size": 97825,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 5.3006,
+              "ms": 9.3159,
               "size": 98827,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 37.5672,
+              "ms": 49.765,
               "size": 98288,
               "textKept": true,
               "report": {
@@ -8268,7 +8268,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 5.3899,
+              "ms": 5.3345,
               "size": 98202,
               "textKept": true,
               "report": {
@@ -8299,13 +8299,13 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.9592,
+              "ms": 2.3974,
               "size": 20384,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.2355,
+              "ms": 3.1249,
               "size": 25391,
               "textKept": true
             },
@@ -8316,7 +8316,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3.3939,
+              "ms": 2.3723,
               "size": 24920,
               "textKept": true,
               "report": {
@@ -8347,19 +8347,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 3.3747,
+              "ms": 1.413,
               "size": 83003,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.2992,
+              "ms": 2.0527,
               "size": 85169,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.9336,
+              "ms": 2.5863,
               "size": 84699,
               "textKept": true,
               "report": {
@@ -8378,7 +8378,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.5734,
+              "ms": 1.4094,
               "size": 84684,
               "textKept": true,
               "report": {
@@ -8409,19 +8409,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 11.6601,
+              "ms": 11.648,
               "size": 505294,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 14.6547,
+              "ms": 13.2497,
               "size": 584030,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 15.0662,
+              "ms": 13.1941,
               "size": 224841,
               "textKept": true,
               "report": {
@@ -8440,7 +8440,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 24.2199,
+              "ms": 37.7484,
               "size": 450465,
               "textKept": true,
               "report": {
@@ -8471,19 +8471,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.7424,
+              "ms": 1.7873,
               "size": 940,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.2184,
+              "ms": 6.7986,
               "size": 79172,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 8.1784,
+              "ms": 5.6021,
               "size": 78309,
               "textKept": true,
               "report": {
@@ -8502,7 +8502,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.7185,
+              "ms": 2.2782,
               "size": 78473,
               "textKept": true,
               "report": {
@@ -8533,19 +8533,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 4.3664,
+              "ms": 7.5087,
               "size": 5304,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 5.3178,
+              "ms": 11.5626,
               "size": 10428,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 7.6596,
+              "ms": 16.5271,
               "size": 9756,
               "textKept": true,
               "report": {
@@ -8564,7 +8564,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3.3963,
+              "ms": 2.9852,
               "size": 9731,
               "textKept": true,
               "report": {
@@ -8595,19 +8595,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 6.144,
+              "ms": 0.9083,
               "size": 661,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.0123,
+              "ms": 1.5303,
               "size": 1130,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.1958,
+              "ms": 3.5357,
               "size": 675,
               "textKept": true,
               "report": {
@@ -8626,7 +8626,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.0108,
+              "ms": 1.1707,
               "size": 657,
               "textKept": true,
               "report": {
@@ -8657,19 +8657,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 9.3849,
+              "ms": 4.2251,
               "size": 98442,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 4.2086,
+              "ms": 7.1091,
               "size": 99234,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 69.621,
+              "ms": 92.2519,
               "size": 98640,
               "textKept": true,
               "report": {
@@ -8688,7 +8688,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 4.6308,
+              "ms": 9.7227,
               "size": 98716,
               "textKept": true,
               "report": {
@@ -8719,19 +8719,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.8999,
+              "ms": 0.9285,
               "size": 525,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.6305,
+              "ms": 1.7381,
               "size": 1030,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 1.7181,
+              "ms": 2.0116,
               "size": 581,
               "textKept": true,
               "report": {
@@ -8750,7 +8750,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8745,
+              "ms": 0.7894,
               "size": 449,
               "textKept": true,
               "report": {
@@ -8781,19 +8781,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 4.337,
+              "ms": 2.9607,
               "size": 8101,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 5.3406,
+              "ms": 4.1174,
               "size": 13902,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 8.4424,
+              "ms": 7.8257,
               "size": 13479,
               "textKept": true,
               "report": {
@@ -8812,7 +8812,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 4.4803,
+              "ms": 3.438,
               "size": 13469,
               "textKept": true,
               "report": {
@@ -8843,19 +8843,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.003,
+              "ms": 0.8691,
               "size": 783,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.9816,
+              "ms": 2.1829,
               "size": 1261,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.4767,
+              "ms": 2.4041,
               "size": 834,
               "textKept": true,
               "report": {
@@ -8874,7 +8874,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.826,
+              "ms": 0.8665,
               "size": 779,
               "textKept": true,
               "report": {
@@ -8905,19 +8905,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.7475,
+              "ms": 3.9221,
               "size": 2504,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.4617,
+              "ms": 2.5001,
               "size": 6956,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 7.4051,
+              "ms": 8.6566,
               "size": 6321,
               "textKept": true,
               "report": {
@@ -8936,7 +8936,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.9647,
+              "ms": 2.2328,
               "size": 6262,
               "textKept": true,
               "report": {
@@ -8967,19 +8967,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.2333,
+              "ms": 8.0304,
               "size": 2328,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 4.3439,
+              "ms": 4.3891,
               "size": 6860,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.9688,
+              "ms": 4.1883,
               "size": 6226,
               "textKept": true,
               "report": {
@@ -8998,7 +8998,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 5.8973,
+              "ms": 1.605,
               "size": 6170,
               "textKept": true,
               "report": {
@@ -9029,19 +9029,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.5937,
+              "ms": 1.4969,
               "size": 577,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.7188,
+              "ms": 2.091,
               "size": 5068,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.9181,
+              "ms": 2.2668,
               "size": 4242,
               "textKept": true,
               "report": {
@@ -9060,7 +9060,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.6577,
+              "ms": 1.0234,
               "size": 4125,
               "textKept": true,
               "report": {
@@ -9091,19 +9091,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.9154,
+              "ms": 5.5413,
               "size": 55060,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.8865,
+              "ms": 4.1285,
               "size": 60413,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.7489,
+              "ms": 4.7609,
               "size": 59215,
               "textKept": true,
               "report": {
@@ -9122,7 +9122,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.1206,
+              "ms": 2.7047,
               "size": 59191,
               "textKept": true,
               "report": {
@@ -9153,19 +9153,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 3.1568,
+              "ms": 3.2475,
               "size": 5536,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.9449,
+              "ms": 3.755,
               "size": 9826,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 6.2683,
+              "ms": 7.2354,
               "size": 9149,
               "textKept": true,
               "report": {
@@ -9184,7 +9184,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.9063,
+              "ms": 5.5025,
               "size": 9127,
               "textKept": true,
               "report": {
@@ -9215,19 +9215,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 5.4693,
+              "ms": 1.5297,
               "size": 1715,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.3085,
+              "ms": 2.0703,
               "size": 6170,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.7328,
+              "ms": 7.12,
               "size": 5539,
               "textKept": true,
               "report": {
@@ -9246,7 +9246,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.4004,
+              "ms": 1.2871,
               "size": 5483,
               "textKept": true,
               "report": {
@@ -9277,19 +9277,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 3.6878,
+              "ms": 3.4657,
               "size": 20678,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 5.124,
+              "ms": 3.4134,
               "size": 22640,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 13.2249,
+              "ms": 11.9167,
               "size": 20952,
               "textKept": true,
               "report": {
@@ -9308,7 +9308,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 5.4528,
+              "ms": 18.1424,
               "size": 22022,
               "textKept": true,
               "report": {
@@ -9339,19 +9339,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.1565,
+              "ms": 2.191,
               "size": 60444,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.9558,
+              "ms": 2.3061,
               "size": 61110,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 13.3063,
+              "ms": 15.1141,
               "size": 60664,
               "textKept": true,
               "report": {
@@ -9370,7 +9370,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.8089,
+              "ms": 1.7118,
               "size": 60516,
               "textKept": true,
               "report": {
@@ -9401,19 +9401,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 4.9507,
+              "ms": 2.8115,
               "size": 21489,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 6.988,
+              "ms": 4.8395,
               "size": 25730,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 9.0022,
+              "ms": 7.2156,
               "size": 24914,
               "textKept": true,
               "report": {
@@ -9432,7 +9432,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 6.0074,
+              "ms": 5.3996,
               "size": 25271,
               "textKept": true,
               "report": {
@@ -9463,19 +9463,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 4.1709,
+              "ms": 5.0629,
               "size": 5900,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.8165,
+              "ms": 5.7746,
               "size": 13862,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 8.6976,
+              "ms": 21.7749,
               "size": 13247,
               "textKept": true,
               "report": {
@@ -9494,7 +9494,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3.2347,
+              "ms": 4.3999,
               "size": 13124,
               "textKept": true,
               "report": {
@@ -9525,19 +9525,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.713,
+              "ms": 6.2426,
               "size": 34538,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.5143,
+              "ms": 3.8522,
               "size": 44134,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 38.7924,
+              "ms": 26.1248,
               "size": 37987,
               "textKept": true,
               "report": {
@@ -9556,7 +9556,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.2259,
+              "ms": 12.3401,
               "size": 38301,
               "textKept": true,
               "report": {
@@ -9587,19 +9587,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.2517,
+              "ms": 1.2204,
               "size": 4600,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.7951,
+              "ms": 1.8188,
               "size": 5079,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.3657,
+              "ms": 4.9109,
               "size": 4651,
               "textKept": true,
               "report": {
@@ -9618,7 +9618,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.4287,
+              "ms": 1.107,
               "size": 4595,
               "textKept": true,
               "report": {
@@ -9649,19 +9649,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.8357,
+              "ms": 0.9465,
               "size": 578,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.5339,
+              "ms": 1.6652,
               "size": 1060,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 1.6939,
+              "ms": 3.7361,
               "size": 644,
               "textKept": true,
               "report": {
@@ -9680,7 +9680,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8019,
+              "ms": 0.862,
               "size": 580,
               "textKept": true,
               "report": {
@@ -9711,19 +9711,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 10.9407,
+              "ms": 12.9584,
               "size": 484614,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 23.7767,
+              "ms": 35.0269,
               "size": 961760,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 45.8526,
+              "ms": 59.3782,
               "size": 489137,
               "textKept": true,
               "report": {
@@ -9742,7 +9742,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 16.7998,
+              "ms": 10.28,
               "size": 489108,
               "textKept": true,
               "report": {
@@ -9773,19 +9773,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.9545,
+              "ms": 2.1431,
               "size": 5491,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.0445,
+              "ms": 3.4868,
               "size": 10677,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.7495,
+              "ms": 3.5436,
               "size": 10094,
               "textKept": true,
               "report": {
@@ -9804,7 +9804,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3.7025,
+              "ms": 8.6645,
               "size": 8004,
               "textKept": true,
               "report": {
@@ -9835,19 +9835,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.4476,
+              "ms": 5.7073,
               "size": 4583,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.4648,
+              "ms": 4.453,
               "size": 8906,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.6013,
+              "ms": 14.044,
               "size": 8217,
               "textKept": true,
               "report": {
@@ -9866,7 +9866,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.4639,
+              "ms": 10.2983,
               "size": 8199,
               "textKept": true,
               "report": {
@@ -9897,19 +9897,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.6021,
+              "ms": 1.2608,
               "size": 26054,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.6081,
+              "ms": 1.7188,
               "size": 26662,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 6.2616,
+              "ms": 5.1828,
               "size": 26201,
               "textKept": true,
               "report": {
@@ -9928,7 +9928,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.1464,
+              "ms": 3.0484,
               "size": 25966,
               "textKept": true,
               "report": {
@@ -9959,19 +9959,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.6951,
+              "ms": 1.3014,
               "size": 4098,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.6997,
+              "ms": 2.2554,
               "size": 4935,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 9.5301,
+              "ms": 9.9381,
               "size": 4221,
               "textKept": true,
               "report": {
@@ -9990,7 +9990,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.0036,
+              "ms": 4.3308,
               "size": 4189,
               "textKept": true,
               "report": {
@@ -10033,19 +10033,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.2675,
+              "ms": 0.8727,
               "size": 1094,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.1519,
+              "ms": 1.8153,
               "size": 1572,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.5727,
+              "ms": 3.814,
               "size": 1175,
               "textKept": true,
               "report": {
@@ -10064,7 +10064,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.239,
+              "ms": 0.907,
               "size": 1105,
               "textKept": true,
               "report": {
@@ -10095,19 +10095,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.4179,
+              "ms": 2.1171,
               "size": 5178,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.6939,
+              "ms": 3.6389,
               "size": 9666,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.1858,
+              "ms": 5.0618,
               "size": 9006,
               "textKept": true,
               "report": {
@@ -10126,7 +10126,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.4084,
+              "ms": 6.9597,
               "size": 8987,
               "textKept": true,
               "report": {
@@ -10157,19 +10157,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 46.4331,
+              "ms": 74.8388,
               "size": 1706786,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 25.8401,
+              "ms": 31.7662,
               "size": 1708530,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 107.2194,
+              "ms": 183.2255,
               "size": 1706977,
               "textKept": true,
               "report": {
@@ -10188,8 +10188,8 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2125.087,
-              "size": 572025,
+              "ms": 1311.4773,
+              "size": 471852,
               "textKept": true,
               "report": {
                 "level": "balanced",
@@ -10198,7 +10198,7 @@
                   "quality": 75
                 },
                 "before": 1729186,
-                "after": 572025,
+                "after": 471852,
                 "images": {
                   "found": 8,
                   "recompressed": 4,
@@ -10219,19 +10219,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.4034,
+              "ms": 1.2873,
               "size": 34094,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.994,
+              "ms": 1.9012,
               "size": 34577,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.3774,
+              "ms": 3.3438,
               "size": 33951,
               "textKept": true,
               "report": {
@@ -10250,7 +10250,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3.5,
+              "ms": 3.0679,
               "size": 25837,
               "textKept": true,
               "report": {
@@ -10281,19 +10281,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.0754,
+              "ms": 1.7464,
               "size": 4543,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.4732,
+              "ms": 3.0044,
               "size": 9102,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 13.8413,
+              "ms": 5.1764,
               "size": 6971,
               "textKept": true,
               "report": {
@@ -10312,7 +10312,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.9804,
+              "ms": 6.7385,
               "size": 8297,
               "textKept": true,
               "report": {
@@ -10343,19 +10343,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 24.6845,
+              "ms": 13.3582,
               "size": 8406,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 18.6077,
+              "ms": 12.985,
               "size": 14535,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 26.1661,
+              "ms": 13.279,
               "size": 12150,
               "textKept": true,
               "report": {
@@ -10374,7 +10374,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 20.6689,
+              "ms": 13.359,
               "size": 12151,
               "textKept": true,
               "report": {
@@ -10405,19 +10405,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0492,
+              "ms": 1.2519,
               "size": 769,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.8928,
+              "ms": 1.6923,
               "size": 2963,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.6388,
+              "ms": 7.3169,
               "size": 2504,
               "textKept": true,
               "report": {
@@ -10436,7 +10436,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8616,
+              "ms": 0.7108,
               "size": 2483,
               "textKept": true,
               "report": {
@@ -10467,7 +10467,7 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 11.8572,
+              "ms": 7.9549,
               "size": 10138,
               "textKept": true
             },
@@ -10495,19 +10495,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0501,
+              "ms": 0.8919,
               "size": 686,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.6028,
+              "ms": 1.5066,
               "size": 1147,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.0867,
+              "ms": 2.1905,
               "size": 745,
               "textKept": true,
               "report": {
@@ -10526,7 +10526,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.7993,
+              "ms": 0.815,
               "size": 686,
               "textKept": true,
               "report": {
@@ -10563,19 +10563,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.2166,
+              "ms": 1.387,
               "size": 8799,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.1025,
+              "ms": 2.0373,
               "size": 9321,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 6.0735,
+              "ms": 3.5744,
               "size": 8889,
               "textKept": true,
               "report": {
@@ -10594,7 +10594,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.0244,
+              "ms": 1.2867,
               "size": 8825,
               "textKept": true,
               "report": {
@@ -10625,19 +10625,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.9418,
+              "ms": 1.2612,
               "size": 17709,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.093,
+              "ms": 1.943,
               "size": 22185,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 8.6235,
+              "ms": 10.5111,
               "size": 21527,
               "textKept": true,
               "report": {
@@ -10656,7 +10656,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.5001,
+              "ms": 1.4291,
               "size": 21506,
               "textKept": true,
               "report": {
@@ -10687,19 +10687,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.7552,
+              "ms": 1.1859,
               "size": 41578,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.4787,
+              "ms": 1.7694,
               "size": 42052,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 12.2613,
+              "ms": 7.3416,
               "size": 41589,
               "textKept": true,
               "report": {
@@ -10718,7 +10718,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.5848,
+              "ms": 0.9766,
               "size": 41576,
               "textKept": true,
               "report": {
@@ -10749,19 +10749,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.7388,
+              "ms": 1.0469,
               "size": 940,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.7216,
+              "ms": 1.7741,
               "size": 1422,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.6815,
+              "ms": 2.6344,
               "size": 982,
               "textKept": true,
               "report": {
@@ -10780,7 +10780,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8925,
+              "ms": 0.9629,
               "size": 937,
               "textKept": true,
               "report": {
@@ -10811,19 +10811,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.2108,
+              "ms": 1.3258,
               "size": 48967,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.9316,
+              "ms": 1.8716,
               "size": 49464,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 12.5394,
+              "ms": 13.2823,
               "size": 49043,
               "textKept": true,
               "report": {
@@ -10842,7 +10842,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.9238,
+              "ms": 0.9486,
               "size": 48979,
               "textKept": true,
               "report": {
@@ -10873,19 +10873,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.1766,
+              "ms": 1.0697,
               "size": 12234,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.785,
+              "ms": 1.7002,
               "size": 12722,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.7741,
+              "ms": 2.8869,
               "size": 12279,
               "textKept": true,
               "report": {
@@ -10904,7 +10904,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3.3419,
+              "ms": 1.8572,
               "size": 6987,
               "textKept": true,
               "report": {
@@ -10935,19 +10935,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.3497,
+              "ms": 1.9559,
               "size": 14673,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.9662,
+              "ms": 3.0011,
               "size": 15166,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 5.9211,
+              "ms": 7.073,
               "size": 14615,
               "textKept": true,
               "report": {
@@ -10966,7 +10966,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.2903,
+              "ms": 1.6696,
               "size": 14681,
               "textKept": true,
               "report": {
@@ -10997,19 +10997,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.535,
+              "ms": 2.1055,
               "size": 1787,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.5694,
+              "ms": 3.0789,
               "size": 2283,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.2726,
+              "ms": 5.0047,
               "size": 1848,
               "textKept": true,
               "report": {
@@ -11028,7 +11028,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.1296,
+              "ms": 1.6005,
               "size": 1787,
               "textKept": true,
               "report": {
@@ -11059,19 +11059,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.5088,
+              "ms": 1.4574,
               "size": 1488,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.4265,
+              "ms": 2.4399,
               "size": 1968,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.6596,
+              "ms": 4.3137,
               "size": 1541,
               "textKept": true,
               "report": {
@@ -11090,7 +11090,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.2822,
+              "ms": 1.2665,
               "size": 1493,
               "textKept": true,
               "report": {
@@ -11121,19 +11121,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 6.8695,
+              "ms": 7.1803,
               "size": 214240,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 7.0393,
+              "ms": 6.7483,
               "size": 214959,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 25.4527,
+              "ms": 33.8814,
               "size": 214503,
               "textKept": true,
               "report": {
@@ -11152,7 +11152,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 5.8198,
+              "ms": 6.549,
               "size": 214331,
               "textKept": true,
               "report": {
@@ -11183,19 +11183,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0053,
+              "ms": 1.0102,
               "size": 591,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.6161,
+              "ms": 1.9935,
               "size": 1163,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.5038,
+              "ms": 2.8575,
               "size": 742,
               "textKept": true,
               "report": {
@@ -11214,7 +11214,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8334,
+              "ms": 1.0104,
               "size": 679,
               "textKept": true,
               "report": {
@@ -11245,19 +11245,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 5.6906,
+              "ms": 6.7764,
               "size": 108694,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 4.294,
+              "ms": 5.9189,
               "size": 109385,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 47.3819,
+              "ms": 51.659,
               "size": 108857,
               "textKept": true,
               "report": {
@@ -11276,7 +11276,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 6.5702,
+              "ms": 7.1257,
               "size": 108906,
               "textKept": true,
               "report": {
@@ -11307,19 +11307,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.1926,
+              "ms": 1.2092,
               "size": 13903,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.9557,
+              "ms": 2.0013,
               "size": 15982,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.5526,
+              "ms": 4.1444,
               "size": 15531,
               "textKept": true,
               "report": {
@@ -11338,7 +11338,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.3024,
+              "ms": 1.2326,
               "size": 15510,
               "textKept": true,
               "report": {
@@ -11360,7 +11360,7 @@
           },
           "pages": 1,
           "qpdf": 15535,
-          "gs": 16511,
+          "gs": 16509,
           "gsTextKept": true
         },
         {
@@ -11369,19 +11369,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0812,
+              "ms": 1.4202,
               "size": 776,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.0245,
+              "ms": 2.2572,
               "size": 2882,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.1144,
+              "ms": 2.8058,
               "size": 2437,
               "textKept": true,
               "report": {
@@ -11400,7 +11400,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.2595,
+              "ms": 1.1757,
               "size": 2387,
               "textKept": true,
               "report": {
@@ -11431,19 +11431,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0756,
+              "ms": 1.1039,
               "size": 6702,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.3238,
+              "ms": 5.8952,
               "size": 7184,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 5.2362,
+              "ms": 4.8136,
               "size": 6317,
               "textKept": true,
               "report": {
@@ -11462,7 +11462,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.0942,
+              "ms": 1.1539,
               "size": 6287,
               "textKept": true,
               "report": {
@@ -11493,19 +11493,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.2569,
+              "ms": 1.1556,
               "size": 24312,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.8989,
+              "ms": 2.1909,
               "size": 24795,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 5.115,
+              "ms": 8.7623,
               "size": 24360,
               "textKept": true,
               "report": {
@@ -11524,7 +11524,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.5771,
+              "ms": 0.9409,
               "size": 24305,
               "textKept": true,
               "report": {
@@ -11555,19 +11555,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.1251,
+              "ms": 0.9749,
               "size": 741,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.9663,
+              "ms": 1.6287,
               "size": 1207,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.407,
+              "ms": 2.0251,
               "size": 797,
               "textKept": true,
               "report": {
@@ -11586,7 +11586,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.9326,
+              "ms": 0.875,
               "size": 740,
               "textKept": true,
               "report": {
@@ -11617,19 +11617,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 6.1053,
+              "ms": 5.8426,
               "size": 41321,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 6.1154,
+              "ms": 3.7764,
               "size": 42012,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 9.6045,
+              "ms": 9.8031,
               "size": 41052,
               "textKept": true,
               "report": {
@@ -11648,7 +11648,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 8.4744,
+              "ms": 7.1743,
               "size": 33944,
               "textKept": true,
               "report": {
@@ -11679,19 +11679,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.4316,
+              "ms": 0.9609,
               "size": 3074,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.283,
+              "ms": 1.5428,
               "size": 3552,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.7504,
+              "ms": 3.0829,
               "size": 3079,
               "textKept": true,
               "report": {
@@ -11710,7 +11710,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.2335,
+              "ms": 0.8218,
               "size": 3071,
               "textKept": true,
               "report": {
@@ -11741,19 +11741,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.609,
+              "ms": 1.1624,
               "size": 35454,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.556,
+              "ms": 1.9535,
               "size": 36004,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 8.0861,
+              "ms": 5.5973,
               "size": 35569,
               "textKept": true,
               "report": {
@@ -11772,7 +11772,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.8925,
+              "ms": 1.2938,
               "size": 35537,
               "textKept": true,
               "report": {
@@ -11803,19 +11803,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.4237,
+              "ms": 1.0456,
               "size": 1005,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.2754,
+              "ms": 1.8044,
               "size": 3163,
               "textKept": false
             },
             "tachar": {
               "ok": true,
-              "ms": 4.7232,
+              "ms": 3.2749,
               "size": 2702,
               "textKept": true,
               "report": {
@@ -11834,7 +11834,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.6346,
+              "ms": 1.1374,
               "size": 2684,
               "textKept": true,
               "report": {
@@ -11865,19 +11865,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.9219,
+              "ms": 0.8263,
               "size": 643,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.8976,
+              "ms": 1.5166,
               "size": 1115,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.1799,
+              "ms": 2.2044,
               "size": 702,
               "textKept": true,
               "report": {
@@ -11896,7 +11896,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8087,
+              "ms": 0.7674,
               "size": 641,
               "textKept": true,
               "report": {
@@ -11927,19 +11927,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.3597,
+              "ms": 1.1334,
               "size": 20177,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.7497,
+              "ms": 1.9323,
               "size": 20656,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.5897,
+              "ms": 5.1518,
               "size": 20242,
               "textKept": true,
               "report": {
@@ -11958,7 +11958,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.0465,
+              "ms": 1.3533,
               "size": 20177,
               "textKept": true,
               "report": {
@@ -11989,19 +11989,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.9053,
+              "ms": 0.914,
               "size": 638,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.7628,
+              "ms": 1.5277,
               "size": 1111,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.0005,
+              "ms": 2.1581,
               "size": 690,
               "textKept": true,
               "report": {
@@ -12020,7 +12020,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.813,
+              "ms": 0.8161,
               "size": 638,
               "textKept": true,
               "report": {
@@ -12051,19 +12051,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.9696,
+              "ms": 0.9929,
               "size": 1694,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.8894,
+              "ms": 1.5715,
               "size": 2286,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.8338,
+              "ms": 2.0564,
               "size": 814,
               "textKept": true,
               "report": {
@@ -12082,7 +12082,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.252,
+              "ms": 0.9859,
               "size": 788,
               "textKept": true,
               "report": {
@@ -12113,13 +12113,13 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 3.0001,
+              "ms": 3.2373,
               "size": 731,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.5782,
+              "ms": 3.4861,
               "size": 1283,
               "textKept": true
             },
@@ -12130,7 +12130,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.9829,
+              "ms": 2.607,
               "size": 825,
               "textKept": true,
               "report": {
@@ -12161,19 +12161,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 5.0927,
+              "ms": 4.667,
               "size": 181073,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 6.2467,
+              "ms": 6.2065,
               "size": 840226,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 13.1493,
+              "ms": 13.6504,
               "size": 839451,
               "textKept": true,
               "report": {
@@ -12192,7 +12192,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 58.4518,
+              "ms": 72.4613,
               "size": 592416,
               "textKept": true,
               "report": {
@@ -12223,19 +12223,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.9092,
+              "ms": 1.2649,
               "size": 991,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.5607,
+              "ms": 2.0233,
               "size": 1457,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 1.6898,
+              "ms": 2.2972,
               "size": 1061,
               "textKept": true,
               "report": {
@@ -12254,7 +12254,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8723,
+              "ms": 0.9644,
               "size": 1005,
               "textKept": true,
               "report": {
@@ -12285,19 +12285,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0621,
+              "ms": 1.0503,
               "size": 4875,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.6865,
+              "ms": 1.6022,
               "size": 5388,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 1.9237,
+              "ms": 1.818,
               "size": 4860,
               "textKept": true,
               "report": {
@@ -12316,7 +12316,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8903,
+              "ms": 0.869,
               "size": 4894,
               "textKept": true,
               "report": {
@@ -12347,19 +12347,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 3.4611,
+              "ms": 3.0704,
               "size": 5385,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 7.1638,
+              "ms": 7.2429,
               "size": 10158,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 6.348,
+              "ms": 5.8468,
               "size": 9512,
               "textKept": true,
               "report": {
@@ -12378,7 +12378,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 4.4257,
+              "ms": 3.9535,
               "size": 9457,
               "textKept": true,
               "report": {
@@ -12409,19 +12409,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0468,
+              "ms": 0.8773,
               "size": 2103,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.6391,
+              "ms": 1.4952,
               "size": 2571,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 9.7146,
+              "ms": 6.4412,
               "size": 886,
               "textKept": true,
               "report": {
@@ -12440,7 +12440,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.9497,
+              "ms": 0.8847,
               "size": 855,
               "textKept": true,
               "report": {
@@ -12471,19 +12471,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 10.0341,
+              "ms": 7.6438,
               "size": 384599,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 13.3203,
+              "ms": 12.4817,
               "size": 389708,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 125.5429,
+              "ms": 97.0881,
               "size": 389281,
               "textKept": true,
               "report": {
@@ -12502,7 +12502,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 15.1825,
+              "ms": 7.4753,
               "size": 389255,
               "textKept": true,
               "report": {
@@ -12533,19 +12533,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.6425,
+              "ms": 2.1098,
               "size": 2306,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 9.3056,
+              "ms": 8.655,
               "size": 5056,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.9288,
+              "ms": 5.7896,
               "size": 2828,
               "textKept": true,
               "report": {
@@ -12564,7 +12564,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 13.3557,
+              "ms": 5.1585,
               "size": 2794,
               "textKept": true,
               "report": {
@@ -12595,19 +12595,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.9433,
+              "ms": 1.143,
               "size": 920,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.5423,
+              "ms": 3.4838,
               "size": 1475,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.0156,
+              "ms": 9.468,
               "size": 1045,
               "textKept": true,
               "report": {
@@ -12626,7 +12626,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.7674,
+              "ms": 1.1122,
               "size": 991,
               "textKept": true,
               "report": {
@@ -12657,19 +12657,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.9252,
+              "ms": 0.9959,
               "size": 931,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.5753,
+              "ms": 1.7022,
               "size": 1409,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 1.8582,
+              "ms": 1.8833,
               "size": 965,
               "textKept": true,
               "report": {
@@ -12688,7 +12688,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.824,
+              "ms": 0.8707,
               "size": 914,
               "textKept": true,
               "report": {
@@ -12719,13 +12719,13 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.1559,
+              "ms": 0.977,
               "size": 781,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.7452,
+              "ms": 1.6796,
               "size": 1303,
               "textKept": true
             },
@@ -12736,7 +12736,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.7602,
+              "ms": 1.0351,
               "size": 828,
               "textKept": true,
               "report": {
@@ -12767,19 +12767,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.7919,
+              "ms": 1.0758,
               "size": 458,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 4.2789,
+              "ms": 2.9686,
               "size": 2409,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.259,
+              "ms": 2.1245,
               "size": 1122,
               "textKept": true,
               "report": {
@@ -12798,7 +12798,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.6426,
+              "ms": 0.9796,
               "size": 996,
               "textKept": true,
               "report": {
@@ -12829,19 +12829,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 8.8858,
+              "ms": 8.7923,
               "size": 11418,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 9.4534,
+              "ms": 6.1526,
               "size": 18411,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 13.9308,
+              "ms": 8.0894,
               "size": 17720,
               "textKept": true,
               "report": {
@@ -12860,7 +12860,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 13.3286,
+              "ms": 5.9419,
               "size": 14946,
               "textKept": true,
               "report": {
@@ -12891,19 +12891,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.5247,
+              "ms": 1.0898,
               "size": 2118,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.554,
+              "ms": 1.7228,
               "size": 2659,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.7662,
+              "ms": 2.6102,
               "size": 2210,
               "textKept": true,
               "report": {
@@ -12922,7 +12922,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.7194,
+              "ms": 1.1213,
               "size": 2180,
               "textKept": true,
               "report": {
@@ -12953,19 +12953,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.4592,
+              "ms": 1.1075,
               "size": 1459,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.4081,
+              "ms": 1.6264,
               "size": 1924,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.5043,
+              "ms": 2.7645,
               "size": 1327,
               "textKept": true,
               "report": {
@@ -12984,7 +12984,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.4488,
+              "ms": 1.0978,
               "size": 1288,
               "textKept": true,
               "report": {
@@ -13015,19 +13015,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 3.8298,
+              "ms": 3.5692,
               "size": 524929,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.8082,
+              "ms": 3.7594,
               "size": 525416,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 11.3397,
+              "ms": 4.5123,
               "size": 524954,
               "textKept": true,
               "report": {
@@ -13046,7 +13046,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.9198,
+              "ms": 3.0484,
               "size": 524879,
               "textKept": true,
               "report": {
@@ -13077,19 +13077,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.2638,
+              "ms": 2.1183,
               "size": 400867,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.4093,
+              "ms": 2.9756,
               "size": 401369,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 454.9583,
+              "ms": 336.6921,
               "size": 403275,
               "textKept": true,
               "report": {
@@ -13108,7 +13108,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 59.4326,
+              "ms": 41.4138,
               "size": 400796,
               "textKept": true,
               "report": {
@@ -13139,19 +13139,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.3826,
+              "ms": 1.549,
               "size": 243020,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.2327,
+              "ms": 1.8898,
               "size": 243522,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 453.8352,
+              "ms": 332.2937,
               "size": 247386,
               "textKept": true,
               "report": {
@@ -13170,7 +13170,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 52.2381,
+              "ms": 51.5612,
               "size": 242949,
               "textKept": true,
               "report": {
@@ -13201,19 +13201,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 3.8136,
+              "ms": 2.1329,
               "size": 592830,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.7448,
+              "ms": 2.2826,
               "size": 593332,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 885.9334,
+              "ms": 575.5043,
               "size": 598122,
               "textKept": true,
               "report": {
@@ -13232,7 +13232,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 124.4108,
+              "ms": 80.3843,
               "size": 592761,
               "textKept": true,
               "report": {
@@ -13263,19 +13263,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0653,
+              "ms": 1.2489,
               "size": 25668,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.5025,
+              "ms": 1.4011,
               "size": 26173,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 7.5134,
+              "ms": 10.7631,
               "size": 25995,
               "textKept": true,
               "report": {
@@ -13294,7 +13294,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.3416,
+              "ms": 2.938,
               "size": 25671,
               "textKept": true,
               "report": {
@@ -13325,19 +13325,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.8592,
+              "ms": 3.0293,
               "size": 101886,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.3295,
+              "ms": 3.5714,
               "size": 102356,
               "textKept": false
             },
             "tachar": {
               "ok": true,
-              "ms": 67.6879,
+              "ms": 50.0261,
               "size": 96957,
               "textKept": true,
               "report": {
@@ -13356,7 +13356,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 5.7605,
+              "ms": 5.3357,
               "size": 101890,
               "textKept": true,
               "report": {
@@ -13387,19 +13387,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 4.3668,
+              "ms": 3.8829,
               "size": 611738,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 4.8959,
+              "ms": 5.6005,
               "size": 612212,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 287.8253,
+              "ms": 240.6898,
               "size": 466576,
               "textKept": true,
               "report": {
@@ -13418,8 +13418,8 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 200.9324,
-              "size": 153230,
+              "ms": 82.5197,
+              "size": 143981,
               "textKept": true,
               "report": {
                 "level": "balanced",
@@ -13428,7 +13428,7 @@
                   "quality": 75
                 },
                 "before": 612016,
-                "after": 153230,
+                "after": 143981,
                 "images": {
                   "found": 1,
                   "recompressed": 1,
@@ -13449,19 +13449,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 3.3594,
+              "ms": 2.4386,
               "size": 61012,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.1035,
+              "ms": 2.1562,
               "size": 61493,
               "textKept": false
             },
             "tachar": {
               "ok": true,
-              "ms": 48.3526,
+              "ms": 72.5404,
               "size": 61076,
               "textKept": true,
               "report": {
@@ -13480,7 +13480,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.2364,
+              "ms": 4.0895,
               "size": 61013,
               "textKept": true,
               "report": {
@@ -13511,19 +13511,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 4.7955,
+              "ms": 2.5192,
               "size": 186665,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.906,
+              "ms": 2.7266,
               "size": 187139,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 108.0865,
+              "ms": 82.9163,
               "size": 185846,
               "textKept": true,
               "report": {
@@ -13542,7 +13542,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 3.5076,
+              "ms": 2.2852,
               "size": 186660,
               "textKept": true,
               "report": {
@@ -13573,19 +13573,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 15.0228,
+              "ms": 8.5701,
               "size": 60785,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 15.4833,
+              "ms": 9.9879,
               "size": 61277,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 61.4361,
+              "ms": 32.8008,
               "size": 60949,
               "textKept": true,
               "report": {
@@ -13604,7 +13604,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 11.2278,
+              "ms": 9.0103,
               "size": 60788,
               "textKept": true,
               "report": {
@@ -13635,13 +13635,13 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 42.9586,
+              "ms": 27.3154,
               "size": 584137,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 74.2936,
+              "ms": 29.5712,
               "size": 588047,
               "textKept": true
             },
@@ -13652,7 +13652,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 33.5303,
+              "ms": 24.7543,
               "size": 584038,
               "textKept": true,
               "report": {
@@ -13683,19 +13683,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.1929,
+              "ms": 1.1157,
               "size": 589,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.2296,
+              "ms": 1.8901,
               "size": 1210,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.8829,
+              "ms": 2.8069,
               "size": 796,
               "textKept": true,
               "report": {
@@ -13714,7 +13714,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.1237,
+              "ms": 0.9503,
               "size": 732,
               "textKept": true,
               "report": {
@@ -13745,19 +13745,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.2169,
+              "ms": 2.016,
               "size": 1394,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.1949,
+              "ms": 1.6623,
               "size": 1860,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.5575,
+              "ms": 2.6429,
               "size": 1183,
               "textKept": true,
               "report": {
@@ -13776,7 +13776,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.2797,
+              "ms": 1.0195,
               "size": 1164,
               "textKept": true,
               "report": {
@@ -13807,19 +13807,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.2205,
+              "ms": 0.968,
               "size": 1260,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 3.4985,
+              "ms": 1.5402,
               "size": 1724,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.7676,
+              "ms": 2.8711,
               "size": 1303,
               "textKept": true,
               "report": {
@@ -13838,7 +13838,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.2012,
+              "ms": 0.8678,
               "size": 1263,
               "textKept": true,
               "report": {
@@ -13869,19 +13869,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.2787,
+              "ms": 1.4245,
               "size": 11956,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 7.4824,
+              "ms": 2.7694,
               "size": 12738,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 15.8042,
+              "ms": 7.5379,
               "size": 12258,
               "textKept": true,
               "report": {
@@ -13900,7 +13900,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 6.6771,
+              "ms": 1.9323,
               "size": 12244,
               "textKept": true,
               "report": {
@@ -13931,19 +13931,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.0697,
+              "ms": 1.1254,
               "size": 1579,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.7673,
+              "ms": 1.6959,
               "size": 2122,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 12.0652,
+              "ms": 8.2075,
               "size": 1179,
               "textKept": true,
               "report": {
@@ -13962,7 +13962,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.1056,
+              "ms": 1.1696,
               "size": 1159,
               "textKept": true,
               "report": {
@@ -13993,19 +13993,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.9955,
+              "ms": 1.517,
               "size": 10893,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 4.2098,
+              "ms": 3.6399,
               "size": 18560,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.9421,
+              "ms": 2.681,
               "size": 17928,
               "textKept": true,
               "report": {
@@ -14024,7 +14024,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 2.0087,
+              "ms": 1.5789,
               "size": 18081,
               "textKept": true,
               "report": {
@@ -14055,19 +14055,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.7659,
+              "ms": 0.91,
               "size": 652,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.5508,
+              "ms": 1.5041,
               "size": 1121,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 5.5677,
+              "ms": 2.224,
               "size": 686,
               "textKept": true,
               "report": {
@@ -14086,7 +14086,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.9191,
+              "ms": 0.7478,
               "size": 651,
               "textKept": true,
               "report": {
@@ -14117,19 +14117,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 0.9617,
+              "ms": 0.9764,
               "size": 814,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.701,
+              "ms": 1.5357,
               "size": 1324,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 1.7404,
+              "ms": 1.7971,
               "size": 868,
               "textKept": true,
               "report": {
@@ -14148,7 +14148,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.0633,
+              "ms": 0.8041,
               "size": 814,
               "textKept": true,
               "report": {
@@ -14179,19 +14179,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 2.6318,
+              "ms": 1.0185,
               "size": 2234,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.2824,
+              "ms": 1.7323,
               "size": 2730,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 3.0249,
+              "ms": 2.3647,
               "size": 1818,
               "textKept": true,
               "report": {
@@ -14210,7 +14210,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.529,
+              "ms": 1.1412,
               "size": 1800,
               "textKept": true,
               "report": {
@@ -14241,19 +14241,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 71.5802,
+              "ms": 58.5224,
               "size": 1192209,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 63.4772,
+              "ms": 63.2944,
               "size": 1202007,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 177.0947,
+              "ms": 102.1391,
               "size": 1198200,
               "textKept": true,
               "report": {
@@ -14272,8 +14272,8 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 164.0549,
-              "size": 1198403,
+              "ms": 226.5687,
+              "size": 1006204,
               "textKept": true,
               "report": {
                 "level": "balanced",
@@ -14282,12 +14282,12 @@
                   "quality": 75
                 },
                 "before": 1212647,
-                "after": 1198403,
+                "after": 1006204,
                 "images": {
                   "found": 91,
-                  "recompressed": 0,
+                  "recompressed": 1,
                   "downsampled": 0,
-                  "skipped": 91
+                  "skipped": 90
                 }
               }
             }
@@ -14303,19 +14303,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 4.0352,
+              "ms": 2.7408,
               "size": 300337,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 5.9996,
+              "ms": 3.3249,
               "size": 345325,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 4.9803,
+              "ms": 3.4854,
               "size": 47547,
               "textKept": true,
               "report": {
@@ -14334,7 +14334,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 26.166,
+              "ms": 16.7945,
               "size": 320480,
               "textKept": true,
               "report": {
@@ -14365,19 +14365,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.1011,
+              "ms": 0.989,
               "size": 803,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 1.6999,
+              "ms": 1.7443,
               "size": 1290,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.611,
+              "ms": 2.8033,
               "size": 865,
               "textKept": true,
               "report": {
@@ -14396,7 +14396,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 0.8286,
+              "ms": 0.8201,
               "size": 805,
               "textKept": true,
               "report": {
@@ -14427,19 +14427,19 @@
           "ops": {
             "unir": {
               "ok": true,
-              "ms": 1.4587,
+              "ms": 2.042,
               "size": 1668,
               "textKept": true
             },
             "sello": {
               "ok": true,
-              "ms": 2.0784,
+              "ms": 2.908,
               "size": 5878,
               "textKept": true
             },
             "tachar": {
               "ok": true,
-              "ms": 2.4539,
+              "ms": 3.502,
               "size": 5463,
               "textKept": true,
               "report": {
@@ -14458,7 +14458,7 @@
             },
             "comprimir": {
               "ok": true,
-              "ms": 1.2008,
+              "ms": 1.7959,
               "size": 5399,
               "textKept": true,
               "report": {
@@ -14487,7 +14487,7 @@
     },
     "compress": {
       "docs": 15,
-      "ratio": 0.9446,
+      "ratio": 0.8298,
       "smaller": 14,
       "textKept": 15,
       "qpdfRatio": 0.9645,
@@ -14495,6 +14495,56 @@
       "gsSmaller": 14,
       "gsTextKept": 13,
       "gsDocs": 15
+    },
+    "compressScans": {
+      "docs": 12,
+      "byCond": [
+        {
+          "cond": "baja-150",
+          "balanced": 0.9131,
+          "strong": 0.5095,
+          "gs": 1.0278,
+          "f1Orig": 0.93,
+          "f1Balanced": 0.9337,
+          "f1Strong": 0.9168
+        },
+        {
+          "cond": "byn-200",
+          "balanced": 0.7288,
+          "strong": 0.6037,
+          "gs": 1.0674,
+          "f1Orig": 0.9351,
+          "f1Balanced": 0.9365,
+          "f1Strong": 0.9134
+        },
+        {
+          "cond": "limpio-300",
+          "balanced": 0.1797,
+          "strong": 0.0967,
+          "gs": 0.2615,
+          "f1Orig": 0.9406,
+          "f1Balanced": 0.9447,
+          "f1Strong": 0.9063
+        },
+        {
+          "cond": "movil-200",
+          "balanced": 0.5411,
+          "strong": 0.2839,
+          "gs": 1.0136,
+          "f1Orig": 0.9407,
+          "f1Balanced": 0.9426,
+          "f1Strong": 0.9119
+        },
+        {
+          "cond": "torcido-200",
+          "balanced": 0.3306,
+          "strong": 0.146,
+          "gs": 1.007,
+          "f1Orig": 0.9507,
+          "f1Balanced": 0.9371,
+          "f1Strong": 0.9014
+        }
+      ]
     }
   }
 }
