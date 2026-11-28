@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.2 · 2026-11-28
+
+- **@hilvana/office**: math symbols are now actually drawn. In 0.16.1, «≥» was in the PDF's text, so search and copy worked, but it printed as a blank. Noto Sans Math builds ≥ ≤ ± ≈ from composite glyphs, and pdf-lib's font subsetting writes them broken. The package now ships `fonts/hilvana-math-400-normal.woff`, built by `scripts/fonts/build-math-font.py`:
+  - Noto Sans Math (OFL-1.1) cut down to mathematical symbols, 120 KB;
+  - composite glyphs flattened;
+  - glyph data padded so pdf-lib's subsets stay valid.
+  
+  A test now checks that every embedded glyph has an outline, not only that the text is there. `@fontsource/noto-sans-math` is now only a build-time dependency.
+
 ## 0.16.1 · 2026-11-28
 
 Found while testing the Claude Desktop extension on Windows with real files.

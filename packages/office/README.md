@@ -7,4 +7,4 @@ import { wordToPdf } from '@hilvana/office';
 const { pdf, pageCount, warnings } = await wordToPdf(docxBytes);
 ```
 
-Coverage and limits: [docs/word.md](https://github.com/gethilvana/hilvana/blob/main/docs/word.md) · MIT (fonts: SIL OFL 1.1)
+Coverage and limits: [docs/word.md](https://github.com/gethilvana/hilvana/blob/main/docs/word.md) · MIT (fonts: SIL OFL 1.1; `fonts/` holds Noto Sans Math cut down to mathematical symbols, see `fonts/OFL.txt`)

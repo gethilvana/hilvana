@@ -12,12 +12,15 @@ const pub = new URL('../public/', import.meta.url).pathname;
 const pkgDir = (name) => path.dirname(require.resolve(`${name}/package.json`));
 
 rmSync(path.join(pub, 'fonts'), { recursive: true, force: true });
-for (const family of ['carlito', 'caladea', 'arimo', 'tinos', 'cousine', 'noto-sans-symbols-2', 'noto-sans-math']) {
+for (const family of ['carlito', 'caladea', 'arimo', 'tinos', 'cousine', 'noto-sans-symbols-2']) {
   const src = path.join(pkgDir(`@fontsource/${family}`), 'files');
   const dst = path.join(pub, 'fonts', family);
   mkdirSync(dst, { recursive: true });
   for (const f of readdirSync(src)) if (f.endsWith('.woff')) cpSync(path.join(src, f), path.join(dst, f));
 }
+
+// Mathematical symbols (≥ ≤ ≠ ±): a cut-down Noto Sans Math that ships with @hilvana/office.
+cpSync(new URL('../../office/fonts/', import.meta.url).pathname, path.join(pub, 'fonts', 'hilvana-math'), { recursive: true });
 
 const pdfjs = path.dirname(require.resolve('pdfjs-dist/package.json'));
 rmSync(path.join(pub, 'pdfjs'), { recursive: true, force: true });
