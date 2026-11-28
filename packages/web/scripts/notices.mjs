@@ -57,5 +57,10 @@ for (const [dir, p] of entries) {
     }
   }
 }
+// The math font ships inside @hilvana/office: a cut-down Noto Sans Math (scripts/fonts/build-math-font.py).
+const mathOfl = path.resolve(webDir, '../office/fonts/OFL.txt');
+if (existsSync(mathOfl)) {
+  text += `\n\n${'='.repeat(72)}\nNoto Sans Math (mathematical symbols only, composite glyphs flattened), in fonts/hilvana-math\nhttps://github.com/notofonts/math\n${'='.repeat(72)}\n\n${readFileSync(mathOfl, 'utf8').trim()}\n`;
+}
 writeFileSync(out, text);
 console.log(`Wrote ${path.relative(webDir, out)} (${entries.length} packages)`);

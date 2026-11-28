@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AlignmentType, Document, Packer, Paragraph, TextRun } from 'docx';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
 import { strToU8, zipSync } from 'fflate';
 import { DocxError, convertWord, findLibreOffice, isDocx, wordToPdf } from '@hilvana/office';
 import { sampleContract } from './fixtures.js';
@@ -80,6 +81,16 @@ describe('wordToPdf (native engine)', () => {
     expect(res.missingChars).toBeUndefined();
     // Text extraction may add a space where the font changes; the characters themselves must be there.
     expect((await pdfText(res.pdf)).join(' ').replace(/\s+/g, '')).toContain('≥4/5,error≤2%±0,5,x≠y≈z');
+    // And they are drawn: every glyph of the embedded math font has an outline (≥ ≤ ± ≈ are composites
+    // in Noto Sans Math, which pdf-lib's subsetting used to write empty or broken).
+    const doc = await PDFDocument.load(res.pdf);
+    const descriptor = [...doc.context.enumerateIndirectObjects()].map(([, o]) => o)
+      .find((o): o is PDFDict => o instanceof PDFDict && /Math/.test(String(o.get(PDFName.of('FontName')))));
+    expect(descriptor).toBeDefined();
+    const file = doc.context.lookup(descriptor!.get(PDFName.of('FontFile2'))) as PDFRawStream;
+    const math = fontkit.create(Buffer.from(decodePDFRawStream(file).decode()));
+    expect(math.numGlyphs).toBe(5); // .notdef, ≥ ≤ ≠ ≈ (± comes from the text font)
+    for (let id = 1; id < math.numGlyphs; id++) expect(math.getGlyph(id).path.commands.length, `glyph ${id}`).toBeGreaterThan(0);
   });
 
   it('produces an empty-but-valid page for an empty document', async () => {

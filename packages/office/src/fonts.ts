@@ -6,23 +6,23 @@ import type { RunStyle } from './model.js';
  * Open fonts that are metric-compatible with the common Office fonts, so line breaks and
  * page counts stay close to Word's. All are SIL OFL 1.1, distributed through Fontsource.
  */
-export type Family = 'carlito' | 'caladea' | 'arimo' | 'tinos' | 'cousine' | 'noto-sans-symbols-2' | 'noto-sans-math';
+export type Family = 'carlito' | 'caladea' | 'arimo' | 'tinos' | 'cousine' | 'noto-sans-symbols-2' | 'hilvana-math';
 
 /** Last-resort fonts for symbols no text font has (✓ ✗ ☐ ★ ● → ≥ ≠ ∞ …), in fallback order. */
 const SYMBOL_FILES: [Family, string][] = [
   ['noto-sans-symbols-2', 'noto-sans-symbols-2-symbols-400-normal.woff'],
   ['noto-sans-symbols-2', 'noto-sans-symbols-2-math-400-normal.woff'],
   // Comparison and other math operators (≥ ≤ ≠ ≈ ± ∑): the text fonts' Fontsource subsets leave them out.
-  ['noto-sans-math', 'noto-sans-math-latin-400-normal.woff'],
+  ['hilvana-math', 'hilvana-math-400-normal.woff'],
 ];
 
 /**
- * Noto Sans Math also has glyphs for scripts it cannot shape (Arabic, Hebrew): it only stands in for
- * mathematical symbols, so those scripts still count as missing (and "auto" can switch to LibreOffice).
+ * The math font (Noto Sans Math cut down to mathematical symbols, with composite glyphs flattened, by
+ * scripts/fonts/build-math-font.py) only stands in for these characters. Keep the ranges in step with that script.
  */
 const MATH_ONLY = (c: number) =>
   (c >= 0x2190 && c <= 0x23ff) || (c >= 0x27c0 && c <= 0x27ff) || (c >= 0x2900 && c <= 0x2bff) || (c >= 0x1d400 && c <= 0x1d7ff) || c === 0xb1 || c === 0xd7 || c === 0xf7;
-const usableFrom = (family: Family) => (family === 'noto-sans-math' ? MATH_ONLY : () => true);
+const usableFrom = (family: Family) => (family === 'hilvana-math' ? MATH_ONLY : () => true);
 
 const SUBSETS = ['latin', 'latin-ext', 'greek', 'greek-ext', 'cyrillic', 'cyrillic-ext', 'vietnamese', 'hebrew'];
 
@@ -55,8 +55,12 @@ async function readFontFile(family: Family, file: string): Promise<Uint8Array | 
   const path = await import('node:path');
   const require = createRequire(import.meta.url);
   try {
-    const pkgJson = require.resolve(`@fontsource/${family}/package.json`);
-    return new Uint8Array(await readFile(path.join(path.dirname(pkgJson), 'files', file)));
+    // The math font ships with this package (fonts/); the others come from their @fontsource packages.
+    const { fileURLToPath } = await import('node:url');
+    const dir = family === 'hilvana-math'
+      ? fileURLToPath(new URL('../fonts/', import.meta.url))
+      : path.join(path.dirname(require.resolve(`@fontsource/${family}/package.json`)), 'files');
+    return new Uint8Array(await readFile(path.join(dir, file)));
   } catch {
     return undefined;
   }
@@ -131,7 +135,7 @@ export class FontManager {
         const usable = usableFrom(symbolFamily);
         const covers = [...pending].filter((c) => usable(c) && kit.hasGlyphForCodePoint(c));
         if (covers.length === 0) continue;
-        faces.push({ pdf: await this.doc.embedFont(bytes, { subset: true }), kit, ...(symbolFamily === 'noto-sans-math' ? { only: usable } : {}) });
+        faces.push({ pdf: await this.doc.embedFont(bytes, { subset: true }), kit, ...(symbolFamily === 'hilvana-math' ? { only: usable } : {}) });
         covers.forEach((c) => pending.delete(c));
       }
       pending.forEach((c) => this.missingChars.add(c));
@@ -181,7 +185,7 @@ export async function fallbackTextFonts(loader: FontLoader = nodeFontLoader): Pr
     if (bytes) out.push(bytes);
   }
   // Not the math font: stamping has no per-script limit, and it would draw Arabic or Hebrew unshaped.
-  for (const [symbolFamily, file] of SYMBOL_FILES.filter(([f]) => f !== 'noto-sans-math')) {
+  for (const [symbolFamily, file] of SYMBOL_FILES.filter(([f]) => f !== 'hilvana-math')) {
     const bytes = await loader(symbolFamily, file);
     if (bytes) out.push(bytes);
   }
