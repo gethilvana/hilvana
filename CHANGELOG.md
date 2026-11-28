@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1 · 2026-11-28
+
+- **@hilvana/recipes**: the compression note compares against the file you gave. When the images were already optimized but rewriting the PDF made it smaller, it now says so ("Compression: 524.0 KB → 389.5 KB. The images were already optimized…") instead of "could not make the file smaller". Found while testing the Claude Desktop extension.
+
 ## 0.16.0 · 2026-11-28
 
 - **hilvana-mcp, distribution** (decision D28, [docs/distribucion-mcp.md](docs/distribucion-mcp.md)):

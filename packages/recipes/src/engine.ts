@@ -661,8 +661,14 @@ async function apply(
       const target = step.targetBytes ?? (step.level ? undefined : ctx.goals?.maxBytes);
       const { bytes, report } = await core.compress(need(), { level: step.level, targetBytes: target });
       const { lang } = ctx;
-      if (report.level === 'none') ctx.notes.push(t(lang, 'note.compressNone'));
-      else ctx.notes.push(t(lang, 'note.compress', { before: formatBytes(report.before), after: formatBytes(report.after), level: t(lang, `level.${report.level}`), images: report.images.recompressed }));
+      // Sizes are told against the file the person gave, not against the copy the earlier steps rewrote:
+      // rewriting alone can make a PDF smaller, and "nothing changed" would then read as wrong.
+      const original = ctx.pdfs.length === 1 && !ctx.images.length ? ctx.pdfs[0]!.bytes.byteLength : report.before;
+      if (report.level === 'none') {
+        ctx.notes.push(bytes.byteLength < original * 0.98
+          ? t(lang, 'note.compressRewrite', { before: formatBytes(original), after: formatBytes(bytes.byteLength) })
+          : t(lang, 'note.compressNone'));
+      } else ctx.notes.push(t(lang, 'note.compress', { before: formatBytes(original), after: formatBytes(bytes.byteLength), level: t(lang, `level.${report.level}`), images: report.images.recompressed }));
       if (report.targetMet === false) ctx.notes.push(t(lang, 'note.targetMissed', { target: formatBytes(target!), after: formatBytes(bytes.byteLength) }));
       return bytes;
     }
