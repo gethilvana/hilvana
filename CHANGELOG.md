@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.1 · 2026-11-28
+
+Found while testing the Claude Desktop extension on Windows with real files.
+
+- **@hilvana/recipes**: a recipe with one PDF no longer rewrites it in its implicit merge. Later steps see the file you gave, which fixes two notes:
+  - Compression reported "could not make the file smaller" on a file that went from 524 KB to 390 KB. The saving had come from the rewrite, before compression ran.
+  - `kdpPrepare` removed the bookmarks and metadata without saying so. The note now says "Se quitaron los marcadores y los metadatos."
+- **@hilvana/office**: math symbols (≥ ≤ ≠ ≈ ± ∑ →…) are now drawn with Noto Sans Math (OFL-1.1). It is a fallback limited to mathematical symbols, embedded only with the glyphs used. Before, they printed as "?".
+- **Word warnings name the characters** that printed as "?", for example «✅» (U+2705), instead of "for example, emoji". New: `missingChars` in `wordToPdf` results and `wordWarning()` in `@hilvana/recipes`.
+
 ## 0.16.0 · 2026-11-28
 
 - **hilvana-mcp, distribution** (decision D28, [docs/distribucion-mcp.md](docs/distribucion-mcp.md)):

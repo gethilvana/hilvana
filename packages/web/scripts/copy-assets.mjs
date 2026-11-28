@@ -12,7 +12,7 @@ const pub = new URL('../public/', import.meta.url).pathname;
 const pkgDir = (name) => path.dirname(require.resolve(`${name}/package.json`));
 
 rmSync(path.join(pub, 'fonts'), { recursive: true, force: true });
-for (const family of ['carlito', 'caladea', 'arimo', 'tinos', 'cousine', 'noto-sans-symbols-2']) {
+for (const family of ['carlito', 'caladea', 'arimo', 'tinos', 'cousine', 'noto-sans-symbols-2', 'noto-sans-math']) {
   const src = path.join(pkgDir(`@fontsource/${family}`), 'files');
   const dst = path.join(pub, 'fonts', family);
   mkdirSync(dst, { recursive: true });

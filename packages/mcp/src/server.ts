@@ -5,7 +5,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { z } from 'zod';
 import { HilvanaError, inspect, kdpCheck } from '@hilvana/core';
 import { convertWord, type WordEngine } from '@hilvana/office';
-import { RecipeError, describeStep, kdpGoals, kindOf, plan, planBatch, recipeJsonSchema, run, runBatch, t, type InputFile, type Lang, type WordConverter } from '@hilvana/recipes';
+import { RecipeError, describeStep, kdpGoals, kindOf, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type InputFile, type Lang, type WordConverter } from '@hilvana/recipes';
 import { FolderGuard } from './fsguard.js';
 import { safeWrite } from './safewrite.js';
 import type { RecipeShelf } from './recipes.js';
@@ -392,7 +392,7 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
           pageCount: res.pageCount,
           bytes: res.pdf.byteLength,
           engine: res.engine,
-          warnings: res.warnings.map((w) => t(l, `word.${w}`)),
+          warnings: res.warnings.map((w) => wordWarning(l, w, res.missingChars)),
         });
       } catch (err) {
         const e = err as { name?: string; code?: string; message: string };

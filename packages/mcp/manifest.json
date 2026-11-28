@@ -3,7 +3,7 @@
   "manifest_version": "0.4",
   "name": "hilvana",
   "display_name": "Hilvana",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "Private, local PDF workflows: merge, sign, OCR, redact, compress and check KDP books. Your files never leave your computer.",
   "long_description": "Hilvana lets Claude work with your PDF and Word files without sending them anywhere. Claude sees the structure of a document (pages, size, whether it is scanned or protected), never its content, and proposes a recipe: a short list of steps such as merge, number pages, compress, redact, recognize text or prepare an Amazon KDP interior. Hilvana runs the recipe on your computer, checks the result, and asks before any step that removes information.\n\nOnly the folders you choose are reachable. Open source (MIT) by Jorge Grajales.",
   "author": {

@@ -40,7 +40,8 @@ const messages: Record<Lang, Dict> = {
     'word.FIRST_PAGE_HEADER_IGNORED': 'se usó el encabezado general también en la primera página',
     'word.PAGE_FIELD_IN_BODY': 'un número de página dentro del texto quedó vacío',
     'word.CONTENT_TALLER_THAN_PAGE': 'hay contenido más alto que la página',
-    'word.MISSING_GLYPHS': 'algunos caracteres (por ejemplo, emojis) se reemplazaron por "?"',
+    'word.someChars': 'algunos símbolos o emojis',
+    'word.MISSING_GLYPHS': 'estos caracteres no están en las fuentes incluidas y se reemplazaron por "?": {chars}',
     'word.COLUMNS_IGNORED': 'el texto en varias columnas se puso en una sola',
     NO_PDF_INPUTS: 'La receta necesita al menos un PDF de entrada.',
     UNLOCK_ONE_PDF: 'Quitar la protección funciona con un solo PDF a la vez.',
@@ -178,6 +179,7 @@ const messages: Record<Lang, Dict> = {
     'note.kdpAdded': 'Se agregaron {count} páginas en blanco al final.',
     'note.kdpAdded1': 'Se agregó una página en blanco al final.',
     'note.kdpRemoved': 'Se quitaron {what}.',
+    'list.and': ' y ',
     'pages.many': 'las páginas {p}',
   },
   en: {
@@ -213,7 +215,8 @@ const messages: Record<Lang, Dict> = {
     'word.FIRST_PAGE_HEADER_IGNORED': 'the default header was also used on the first page',
     'word.PAGE_FIELD_IN_BODY': 'a page number inside the body was left empty',
     'word.CONTENT_TALLER_THAN_PAGE': 'some content is taller than the page',
-    'word.MISSING_GLYPHS': 'some characters (for example, emoji) were replaced with "?"',
+    'word.someChars': 'some symbols or emoji',
+    'word.MISSING_GLYPHS': 'these characters are not in the bundled fonts and were replaced with "?": {chars}',
     'word.COLUMNS_IGNORED': 'multi-column text was set in a single column',
     NO_PDF_INPUTS: 'The recipe needs at least one PDF input.',
     UNLOCK_ONE_PDF: 'Removing protection works on one PDF at a time.',
@@ -350,6 +353,7 @@ const messages: Record<Lang, Dict> = {
     'note.kdpAdded': '{count} blank pages were added at the end.',
     'note.kdpAdded1': 'A blank page was added at the end.',
     'note.kdpRemoved': 'Removed {what}.',
+    'list.and': ' and ',
     'pages.many': 'pages {p}',
   },
 };
@@ -357,6 +361,12 @@ const messages: Record<Lang, Dict> = {
 export function t(lang: Lang, key: string, vars: Record<string, unknown> = {}): string {
   const template = messages[lang][key] ?? messages.en[key] ?? key;
   return template.replace(/\{(\w+)\}/g, (_, k: string) => (vars[k] === undefined ? `{${k}}` : String(vars[k])));
+}
+
+/** A Word conversion warning, naming the characters that printed as "?" when there were any. */
+export function wordWarning(lang: Lang, code: string, missingChars?: string[]): string {
+  const chars = missingChars?.length ? missingChars.map((c) => `«${c}» (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')})`).join(', ') : t(lang, 'word.someChars');
+  return t(lang, `word.${code}`, { chars });
 }
 
 export function formatBytes(n: number): string {
