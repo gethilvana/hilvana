@@ -18,7 +18,12 @@ export interface EngineOptions {
   textFonts?: core.FontSource;
   /** OCR: where the engine and models come from (default: the installed packages), and words found elsewhere. */
   ocr?: { assets?: OcrAssets; pageWords?: (page: number) => Promise<PageWords | undefined> };
+  /** How KDP findings name the fix: the CLI and MCP name kdpPrepare and --fix; an app names its own button. */
+  kdpHints?: KdpHints;
 }
+
+/** Already-translated words for the fixes in KDP messages: `fix` corrects size, margins and clean-up; `pad` adds blank pages. */
+export interface KdpHints { fix?: string; pad?: string }
 
 const defaultWord: WordConverter = (docx) => wordToPdf(docx);
 
@@ -450,6 +455,7 @@ export async function run(
 ): Promise<RunResult> {
   const lang = opts.lang ?? 'es';
   const convert = opts.word ?? defaultWord;
+  const kdpHints = opts.kdpHints;
   const p = await plan(raw, files, { lang, word: convert });
   if (!p.ok || !p.recipe) throw new RecipeError(p.issues);
   if (p.destructiveSteps.length > 0 && !opts.confirmed) {
@@ -524,7 +530,7 @@ export async function run(
       const spec = { binding: kdpSpec.binding, trim: kdpSpec.trim, bleed: kdpSpec.bleed, ink: kdpSpec.ink };
       const report = await core.kdpCheck(part.bytes, spec);
       kdp ??= report;
-      for (const g of kdpGoals(report, spec, lang)) goals.push(parts.length > 1 ? { ...g, message: `${filename}: ${g.message}` } : g);
+      for (const g of kdpGoals(report, spec, lang, kdpHints)) goals.push(parts.length > 1 ? { ...g, message: `${filename}: ${g.message}` } : g);
     }
   }
 
@@ -544,13 +550,15 @@ export async function run(
 }
 
 /** One goal line per KDP finding (warnings count as met), or one line saying the file is ready. */
-export function kdpGoals(report: core.KdpReport, spec: core.KdpSpec, lang: Lang): GoalResult[] {
+export function kdpGoals(report: core.KdpReport, spec: core.KdpSpec, lang: Lang, hints: KdpHints = {}): GoalResult[] {
+  const fix = hints.fix ?? t(lang, 'kdp.hint.fix');
+  const pad = hints.pad ?? t(lang, 'kdp.hint.pad');
   const book = kdpBook(spec as { binding: string; trim: string; bleed?: boolean }, lang);
   if (!report.issues.length) return [{ goal: 'kdp', expected: spec, actual: true, met: true, message: `✓ ${t(lang, 'goal.kdpOk', { book })}` }];
   return report.issues.map((issue) => {
     const met = issue.severity === 'warning';
     const pages = issue.pages ? formatPages(issue.pages) : '';
-    const message = t(lang, `kdp.${issue.code}`, { ...issue.details, list: pages, book, binding: t(lang, `kdp.binding.${spec.binding}`), ink: t(lang, `kdp.ink.${spec.ink ?? 'black-white'}`) });
+    const message = t(lang, `kdp.${issue.code}`, { ...issue.details, list: pages, book, binding: t(lang, `kdp.binding.${spec.binding}`), ink: t(lang, `kdp.ink.${spec.ink ?? 'black-white'}`), fix, pad });
     return { goal: 'kdp', expected: spec, actual: issue, met, message: `${met ? '⚠' : '✗'} ${message}` };
   });
 }

@@ -1,4 +1,4 @@
-import type { CertificateInfo, PdfInfo, TextMatch } from '@hilvana/core';
+import type { CertificateInfo, KdpReport, KdpSpec, PdfInfo, TextMatch } from '@hilvana/core';
 import type { PageWords } from '@hilvana/office';
 import type { Lang } from '@hilvana/recipes';
 
@@ -10,6 +10,13 @@ export interface Output {
   pageCount: number;
 }
 
+/** What KDP would say about a file, in the page's language. */
+export interface KdpCheck {
+  report: KdpReport;
+  /** One line per finding: ✓ ready, ⚠ accepted with a caveat, ✗ to fix. */
+  lines: { level: 'ok' | 'warning' | 'error'; text: string }[];
+}
+
 export type ToWorker =
   | { type: 'add'; id: string; name: string; bytes: Uint8Array; lang: Lang }
   | { type: 'remove'; id: string }
@@ -19,7 +26,8 @@ export type ToWorker =
   | { type: 'certificate'; job: number; id: string; password: string; lang: Lang }
   | { type: 'batch'; job: number; recipe: unknown; files: { id: string; name: string }[]; lang: Lang }
   | { type: 'describe'; job: number; recipe: unknown; lang: Lang }
-  | { type: 'find'; job: number; id: string; terms: string[]; patterns: string[]; lang: Lang };
+  | { type: 'find'; job: number; id: string; terms: string[]; patterns: string[]; lang: Lang }
+  | { type: 'kdpCheck'; job: number; id: string; spec: KdpSpec; lang: Lang };
 
 export type FromWorker =
   | { type: 'added'; id: string; kind: Kind; info?: PdfInfo; preview?: Uint8Array; warnings?: string[]; error?: string; needsPassword?: boolean }
@@ -27,5 +35,6 @@ export type FromWorker =
   | { type: 'certificate'; job: number; info: CertificateInfo }
   | { type: 'described'; job: number; steps: string[] }
   | { type: 'found'; job: number; matches: TextMatch[] }
+  | { type: 'kdpReport'; job: number; check: KdpCheck }
   | { type: 'ocrWords'; job: number; words: PageWords }
   | { type: 'failed'; job: number; error: string; code?: string };

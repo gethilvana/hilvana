@@ -204,6 +204,13 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .redact textarea { width: 100%; min-height: 5.5rem; padding: 0.55rem 0.7rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); font: inherit; resize: vertical; }
 .redact textarea:focus { border-color: var(--thread); }
 .redact-status { font-weight: 700; min-height: 1.4em; }
+.kdp-report { display: grid; gap: 0.5rem; }
+.kdp-report h3 { margin: 0; font-size: var(--t-m); }
+.kdp-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
+.kdp-lines li { display: flex; gap: 0.5rem; align-items: baseline; }
+.kdp-mark { font-weight: 700; flex: none; }
+.kdp-error .kdp-mark { color: var(--alert); }
+.kdp-warning .kdp-mark { color: var(--ink-2); }
 .redact-viewer { display: grid; gap: 0.6rem; justify-items: start; }
 .redact-nav { display: flex; align-items: center; gap: 0.75rem; font-size: var(--t-s); }
 .redact-page { position: relative; width: min(100%, 560px); background: var(--linen); border: 1px solid var(--rule-soft); border-radius: 6px; overflow: hidden; touch-action: none; cursor: crosshair; user-select: none; }

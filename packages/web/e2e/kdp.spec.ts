@@ -1,0 +1,58 @@
+// Amazon KDP interiors: the check shown while choosing the format, and the prepared file.
+import { test, expect } from './test';
+import type { Page } from '@playwright/test';
+import { addBuffers, download, open, recipe, runTool } from './helpers';
+
+/** A coloring-book stand-in: line art drawn close to the edges of A4 pages, with a title in the metadata. */
+async function coloringBook(pages: number): Promise<Buffer> {
+  const { PDFDocument, rgb } = await import('pdf-lib');
+  const d = await PDFDocument.create();
+  d.setTitle('Gatos para colorear');
+  for (let i = 0; i < pages; i++) {
+    const p = d.addPage([595, 842]);
+    p.drawEllipse({ x: 297, y: 421, xScale: 285, yScale: 400, borderColor: rgb(0, 0, 0), borderWidth: 3 });
+    p.drawCircle({ x: 297, y: 520, size: 120, borderColor: rgb(0, 0, 0), borderWidth: 3 });
+  }
+  return Buffer.from(await d.save());
+}
+
+const status = (page: Page) => page.locator('.kdp-report [role=status]');
+
+test('checks a coloring book against KDP and prepares it: 8.5 x 11", margins, page count, no metadata', async ({ page }) => {
+  const net = await open(page, 'kdp');
+  await addBuffers(page, [{ name: 'gatos.pdf', buffer: await coloringBook(20) }]);
+  await expect(status(page)).toHaveText(/por corregir antes de subirlo/, { timeout: 30_000 });
+  const report = page.locator('.kdp-lines');
+  await expect(report).toContainText('el tamaño debe ser 8.5 × 11". Se ajustan con «Preparar para KDP».');
+  await expect(report).toContainText('Tiene 20 páginas y KDP pide al menos 24. Se pueden completar con páginas en blanco: la opción «Completar con páginas en blanco».');
+  await expect(report).toContainText('Tiene metadatos');
+  await expect(report).not.toContainText(/CLI|kdpPrepare/);
+
+  await page.getByLabel('Completar con páginas en blanco').check();
+  await runTool(page);
+  const out = await download(page);
+  expect(out.name).toBe('gatos-kdp.pdf');
+  expect(out.pdf.getPageCount()).toBe(24);
+  for (const p of out.pdf.getPages()) expect(p.getSize()).toEqual({ width: 612, height: 792 });
+  expect(out.pdf.getTitle()).toBeUndefined();
+  await expect(page.locator('.result')).not.toContainText('✗');
+  expect((await recipe(page)).steps).toEqual([{ op: 'kdpPrepare', binding: 'paperback', trim: '8.5x11', ink: 'black-white', padToMinimum: true }]);
+  expect(net.external()).toEqual([]);
+});
+
+test('checks again when the format changes, in English too', async ({ page }) => {
+  await open(page, 'kdp', 'en');
+  await addBuffers(page, [{ name: 'book.pdf', buffer: await coloringBook(30) }]);
+  await expect(status(page)).toHaveText(/to fix before uploading it/, { timeout: 30_000 });
+  await expect(page.locator('.kdp-report .hint')).toContainText('8.5 × 11 in pages · 30 pages (KDP allows 24 to');
+  await page.getByLabel('Trim size').selectOption('6x9');
+  await expect(page.locator('.kdp-report .hint')).toContainText('6 × 9 in pages');
+  await expect(page.locator('.kdp-lines')).toContainText('the page size must be 6 × 9". They are fitted with “Prepare for KDP”.');
+  await page.getByLabel('With bleed').check();
+  await expect(page.locator('.kdp-report .hint')).toContainText('6.125 × 9.25 in pages');
+  await expect(page.getByLabel('Fit content inside the margins')).toHaveCount(0);
+  // Hardcover has no 8.5 x 11": the trim moves to one it offers.
+  await page.getByLabel('Trim size').selectOption('8.5x11');
+  await page.getByLabel('Binding').selectOption('hardcover');
+  await expect(page.getByLabel('Trim size')).toHaveValue('8.25x11');
+});

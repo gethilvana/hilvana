@@ -8,6 +8,7 @@ import { PageGrid, SignaturePad, ToolOptions } from './options';
 import { ResultPanel, type Result } from './result';
 import { CertificatePanel, ProtectPanel, type Certificate } from './security';
 import { RecipesPanel, type ApplyMode } from './recipes';
+import { KdpPanel } from './kdp';
 import { RedactPanel } from './redact';
 import { hidePasswords, imagesIn, loadRecipes, saveRecipe, secretIn, type SavedRecipe } from './saved';
 import { openPreview } from './thumbs';
@@ -364,6 +365,7 @@ export function App() {
               manyFiles={usable.length > 1} images={recipeImages} onImage={chooseRecipeImage} />
             )}
 
+            {tool.id === 'kdp' && first && <KdpPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} o={options} set={setOption} />}
             {tool.id === 'redact' && first && <RedactPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} preview={first.preview} o={options} set={setOption} />}
 
             {tool.id === 'unlock' && <p class="hint">{s.unlock.how}</p>}

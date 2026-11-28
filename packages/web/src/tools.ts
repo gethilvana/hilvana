@@ -23,6 +23,7 @@ export const TOOLS: Tool[] = [
   { id: 'word', group: 'convert', accept: 'word', single: false },
   { id: 'images', group: 'convert', accept: 'images', single: false },
   { id: 'ocr', group: 'convert', accept: 'docs', single: true },
+  { id: 'kdp', group: 'convert', accept: 'docs', single: true },
   { id: 'sign', group: 'mark', accept: 'docs', single: true },
   { id: 'certify', group: 'mark', accept: 'docs', single: true },
   { id: 'stamp', group: 'mark', accept: 'docs', single: true },
@@ -84,6 +85,29 @@ export interface Options {
   /** Rectangles drawn on pages, in PDF points. */
   redactAreas: RedactArea[];
   ocrLanguage: 'spa' | 'eng';
+  kdpBinding: KdpBinding;
+  /** Trim size in inches, as KDP lists it ("8.5x11"). */
+  kdpTrim: string;
+  kdpBleed: boolean;
+  kdpInk: KdpInk;
+  /** Scale content that crosses the margins into the safe area. */
+  kdpFit: boolean;
+  /** Add blank pages up to KDP's minimum. */
+  kdpPad: boolean;
+}
+
+export type KdpBinding = 'paperback' | 'hardcover';
+export type KdpInk = 'black-white' | 'black-cream' | 'black-groundwood' | 'standard-color' | 'premium-color';
+export const KDP_INKS: KdpInk[] = ['black-white', 'black-cream', 'black-groundwood', 'standard-color', 'premium-color'];
+/** KDP's trim sizes, the same list as @hilvana/core (a test keeps them equal): this page does not load the engine. */
+export const KDP_TRIMS: Record<KdpBinding, string[]> = {
+  paperback: ['5x8', '5.06x7.81', '5.25x8', '5.5x8.5', '6x9', '6.14x9.21', '6.69x9.61', '7x10', '7.44x9.69', '7.5x9.25', '8x10', '8.25x6', '8.25x8.25', '8.25x11', '8.5x8.5', '8.5x11', '8.27x11.69'],
+  hardcover: ['5.5x8.5', '6x9', '6.14x9.21', '7x10', '8.25x11'],
+};
+
+/** The book KDP will print, as @hilvana/core checks it. */
+export function kdpSpec(o: Pick<Options, 'kdpBinding' | 'kdpTrim' | 'kdpBleed' | 'kdpInk'>) {
+  return { binding: o.kdpBinding, trim: o.kdpTrim, ...(o.kdpBleed ? { bleed: true } : {}), ink: o.kdpInk };
 }
 
 export type RedactPattern = 'email' | 'card' | 'number' | 'phone';
@@ -122,6 +146,13 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     redactPatterns: [],
     redactAreas: [],
     ocrLanguage: 'spa',
+    // The most common interior for low-content books (coloring, activity): 8.5 x 11", no bleed, black and white.
+    kdpBinding: 'paperback',
+    kdpTrim: '8.5x11',
+    kdpBleed: false,
+    kdpInk: 'black-white',
+    kdpFit: true,
+    kdpPad: false,
   };
 }
 
@@ -152,8 +183,8 @@ export function compactRange(pages: number[]): string {
 }
 
 const SUFFIX: Record<Lang, Partial<Record<ToolId, string>>> = {
-  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', redact: 'tachado', ocr: 'buscable' },
-  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', redact: 'redacted', ocr: 'searchable' },
+  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', redact: 'tachado', ocr: 'buscable', kdp: 'kdp' },
+  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', redact: 'redacted', ocr: 'searchable', kdp: 'kdp' },
 };
 
 /** Names of the extra inputs some tools use, and the new password for "protect" (never kept in Options). */
@@ -183,6 +214,12 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
     case 'compress': return base([o.level === 'target'
       ? { op: 'compress', targetBytes: Math.round(o.targetMB * 1024 * 1024) }
       : { op: 'compress', level: o.level }]);
+    case 'kdp': return base([{
+      op: 'kdpPrepare',
+      ...kdpSpec(o),
+      ...(o.kdpFit ? {} : { fitMargins: false }),
+      ...(o.kdpPad ? { padToMinimum: true } : {}),
+    }]);
     case 'metadata': return base([{ op: 'stripMetadata' }]);
     case 'certify': return base([{
       op: 'signDigital',

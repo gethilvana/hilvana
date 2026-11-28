@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { Recipe } from '@hilvana/recipes';
-import { parsePageRange } from '@hilvana/core';
+import { KDP_TRIMS as CORE_KDP_TRIMS, parsePageRange } from '@hilvana/core';
 import { strings } from '../src/i18n';
-import { TOOLS, buildRecipe, compactRange, defaultOptions, pagesExpr, type Options } from '../src/tools';
+import { KDP_INKS, KDP_TRIMS, TOOLS, buildRecipe, compactRange, defaultOptions, pagesExpr, type Options } from '../src/tools';
 
 
 const anchor = fc.constantFrom('top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right', 'center' as const);
@@ -38,6 +38,12 @@ const options: fc.Arbitrary<Options> = fc.record({
   allowModify: fc.boolean(),
   redactTerms: fc.string({ maxLength: 200 }),
   ocrLanguage: fc.constantFrom('spa', 'eng' as const),
+  kdpBinding: fc.constantFrom('paperback', 'hardcover' as const),
+  kdpTrim: fc.constantFrom(...KDP_TRIMS.paperback),
+  kdpBleed: fc.boolean(),
+  kdpInk: fc.constantFrom(...KDP_INKS),
+  kdpFit: fc.boolean(),
+  kdpPad: fc.boolean(),
   redactPatterns: fc.subarray(['email', 'card', 'number', 'phone'] as const),
   redactAreas: fc.array(fc.record({ page: fc.integer({ min: 1, max: 50 }), x: fc.double({ min: -100, max: 1000, noNaN: true }), y: fc.double({ min: -100, max: 1000, noNaN: true }), width: fc.double({ min: 1, max: 600, noNaN: true }), height: fc.double({ min: 1, max: 600, noNaN: true }) }), { maxLength: 5 }),
 }) as fc.Arbitrary<Options>;
@@ -89,6 +95,18 @@ describe('recipes built by the web tools', () => {
   it('convert any Word file with the same recipe', () => {
     const o = defaultOptions(strings.es);
     expect(buildRecipe('word', o, ['x.docx'], 'es')).toEqual(buildRecipe('word', o, ['y.docx'], 'es'));
+  });
+
+  it('prepare a KDP interior for the chosen book, 8.5 x 11" without bleed by default', () => {
+    const o = defaultOptions(strings.es);
+    expect(buildRecipe('kdp', o, ['libro.pdf'], 'es').steps).toEqual([{ op: 'kdpPrepare', binding: 'paperback', trim: '8.5x11', ink: 'black-white' }]);
+    const r = buildRecipe('kdp', { ...o, kdpBinding: 'hardcover', kdpTrim: '6x9', kdpBleed: true, kdpInk: 'premium-color', kdpFit: false, kdpPad: true }, ['libro.pdf'], 'en');
+    expect(r.steps).toEqual([{ op: 'kdpPrepare', binding: 'hardcover', trim: '6x9', bleed: true, ink: 'premium-color', fitMargins: false, padToMinimum: true }]);
+    expect(r.output?.filename).toBe('{name}-kdp');
+  });
+
+  it('offer the same KDP trim sizes as the engine', () => {
+    expect(KDP_TRIMS).toEqual(CORE_KDP_TRIMS);
   });
 
   it('rotate every page when none is chosen', () => {
