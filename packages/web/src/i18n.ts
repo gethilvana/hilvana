@@ -2,7 +2,7 @@ import type { Lang } from '@hilvana/recipes';
 
 export type ToolId =
   | 'merge' | 'pages' | 'split' | 'rotate'
-  | 'word' | 'images' | 'ocr'
+  | 'word' | 'images' | 'ocr' | 'kdp'
   | 'sign' | 'certify' | 'stamp' | 'number' | 'watermark'
   | 'compress' | 'metadata' | 'redact' | 'protect' | 'unlock'
   | 'recipes';
@@ -157,6 +157,31 @@ const es = {
     nothing: 'Escribe qué tachar, elige un tipo de dato o dibuja un área.',
     how: 'Lo que quede bajo cada recuadro se elimina del archivo (texto, partes de imágenes y formas), no solo se tapa. Después se lee el resultado para comprobarlo.',
   },
+  kdp: {
+    binding: 'Encuadernación',
+    paperback: 'Tapa blanda',
+    hardcover: 'Tapa dura',
+    trim: 'Tamaño de corte',
+    trimLabel: (t: string) => `${t.replace('x', ' × ')} pulg.`,
+    bleed: 'Con sangrado',
+    bleedHint: 'Márcalo si algo se imprime hasta el borde de la página. Sin sangrado, todo debe quedar dentro de los márgenes.',
+    ink: 'Tinta y papel',
+    inks: { 'black-white': 'Negro sobre papel blanco', 'black-cream': 'Negro sobre papel crema', 'black-groundwood': 'Negro sobre papel de pulpa mecánica', 'standard-color': 'Color estándar', 'premium-color': 'Color premium' },
+    fit: 'Ajustar el contenido a los márgenes',
+    fitHint: 'Reduce un poco las páginas cuyo contenido se sale de los márgenes que pide KDP.',
+    pad: 'Completar con páginas en blanco',
+    padHint: 'Si el libro tiene menos páginas que el mínimo de KDP, agrega las que falten al final.',
+    title: 'Lo que diría KDP de este archivo',
+    checking: 'Revisando con los requisitos de KDP…',
+    ready: 'Listo para KDP: cumple los requisitos de impresión de este formato.',
+    toFix: (n: number) => (n === 1 ? '1 cosa por corregir antes de subirlo.' : `${n} cosas por corregir antes de subirlo.`),
+    facts: (w: number, h: number, count: number, min: number, max: number) => `Página de ${w} × ${h} pulg. · ${count === 1 ? '1 página' : `${count} páginas`} (KDP admite de ${min} a ${max})`,
+    margins: (inside: number, outside: number) => `Márgenes mínimos: medianil ${inside} pulg., exteriores ${outside} pulg.`,
+    failed: 'No se pudo revisar el archivo.',
+    errorLabel: 'Por corregir: ',
+    warningLabel: 'Aviso: ',
+    how: 'La revisión y las correcciones se hacen en este equipo; el archivo no se sube a ningún lado. Al terminar se revisa otra vez el resultado. Solo prepara el interior: la portada va aparte.',
+  },
   protect: {
     password: 'Contraseña nueva',
     confirm: 'Repite la contraseña',
@@ -244,6 +269,7 @@ const es = {
     stamp: { name: 'Sello de texto', purpose: 'Agrega un texto como "Recibido" con la fecha de hoy.', action: 'Agregar sello', busy: 'Sellando…' },
     number: { name: 'Numerar páginas', purpose: 'Escribe el número de página en cada hoja.', action: 'Numerar páginas', busy: 'Numerando…' },
     watermark: { name: 'Marca de agua', purpose: 'Escribe un texto en diagonal sobre las páginas.', action: 'Agregar marca de agua', busy: 'Marcando…' },
+    kdp: { name: 'Preparar para KDP', purpose: 'Revisa el interior de tu libro con los requisitos de impresión de Amazon KDP y lo corrige: tamaño de corte, márgenes, número de páginas y limpieza.', action: 'Preparar para KDP', busy: 'Preparando…' },
     compress: { name: 'Comprimir', purpose: 'Reduce el peso del PDF sin convertir el texto en imagen.', action: 'Comprimir PDF', busy: 'Comprimiendo…' },
     metadata: { name: 'Quitar metadatos', purpose: 'Borra el autor, el título y otros datos que el archivo guarda de ti.', action: 'Quitar metadatos', busy: 'Limpiando…' },
     certify: { name: 'Firma digital', purpose: 'Firma con tu certificado digital (.p12 o .pfx) sin que salga de tu equipo.', action: 'Firmar con certificado', busy: 'Firmando…' },
@@ -399,6 +425,31 @@ const en: Strings = {
     nothing: 'Type what to redact, choose a kind of data or draw an area.',
     how: 'Whatever lies under each box is removed from the file (text, parts of images and shapes), not just covered. The result is then read back to check it.',
   },
+  kdp: {
+    binding: 'Binding',
+    paperback: 'Paperback',
+    hardcover: 'Hardcover',
+    trim: 'Trim size',
+    trimLabel: (t: string) => `${t.replace('x', ' × ')} in`,
+    bleed: 'With bleed',
+    bleedHint: 'Check it if anything prints to the edge of the page. Without bleed, everything must sit inside the margins.',
+    ink: 'Ink and paper',
+    inks: { 'black-white': 'Black on white paper', 'black-cream': 'Black on cream paper', 'black-groundwood': 'Black on groundwood paper', 'standard-color': 'Standard color', 'premium-color': 'Premium color' },
+    fit: 'Fit content inside the margins',
+    fitHint: 'Slightly shrinks pages whose content crosses the margins KDP asks for.',
+    pad: 'Add blank pages',
+    padHint: 'If the book has fewer pages than KDP\'s minimum, adds the missing ones at the end.',
+    title: 'What KDP would say about this file',
+    checking: 'Checking against KDP requirements…',
+    ready: 'Ready for KDP: it meets the print requirements for this format.',
+    toFix: (n: number) => (n === 1 ? '1 thing to fix before uploading it.' : `${n} things to fix before uploading it.`),
+    facts: (w: number, h: number, count: number, min: number, max: number) => `${w} × ${h} in pages · ${count === 1 ? '1 page' : `${count} pages`} (KDP allows ${min} to ${max})`,
+    margins: (inside: number, outside: number) => `Minimum margins: gutter ${inside} in, outside ${outside} in`,
+    failed: 'The file could not be checked.',
+    errorLabel: 'To fix: ',
+    warningLabel: 'Note: ',
+    how: 'The check and the fixes happen on this device; the file is not uploaded anywhere. The result is checked again at the end. This prepares the interior only: the cover is separate.',
+  },
   protect: {
     password: 'New password',
     confirm: 'Repeat the password',
@@ -486,6 +537,7 @@ const en: Strings = {
     stamp: { name: 'Text stamp', purpose: 'Add a text such as "Received" with today\'s date.', action: 'Add stamp', busy: 'Stamping…' },
     number: { name: 'Number pages', purpose: 'Write the page number on every page.', action: 'Number pages', busy: 'Numbering…' },
     watermark: { name: 'Watermark', purpose: 'Write a diagonal text across the pages.', action: 'Add watermark', busy: 'Marking…' },
+    kdp: { name: 'Prepare for KDP', purpose: 'Check your book interior against Amazon KDP print requirements and fix it: trim size, margins, page count and clean-up.', action: 'Prepare for KDP', busy: 'Preparing…' },
     compress: { name: 'Compress', purpose: 'Make the PDF smaller without turning text into images.', action: 'Compress PDF', busy: 'Compressing…' },
     metadata: { name: 'Remove metadata', purpose: 'Erase the author, title and other details the file keeps about you.', action: 'Remove metadata', busy: 'Cleaning…' },
     certify: { name: 'Digital signature', purpose: 'Sign with your digital certificate (.p12 or .pfx) without it leaving your device.', action: 'Sign with certificate', busy: 'Signing…' },

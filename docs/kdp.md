@@ -8,6 +8,10 @@ npx hilvana kdp libro.pdf --trim 8.5x11 --fix -o listo.pdf # corrige y vuelve a 
 npx hilvana kdp libro.pdf --trim 6x9 --binding hardcover --json
 ```
 
+En la web · On the web: herramienta **Preparar para KDP** (`#/kdp`). Eliges encuadernación, tamaño de corte, tinta y papel, y si lleva sangrado; mientras eliges, la página muestra lo que diría KDP del archivo tal como está, con las páginas afectadas. Al preparar, se descarga el interior corregido y la revisión se repite sobre el resultado. Acepta PDF o Word (.docx), que se convierte en el navegador. Por defecto, 8,5 × 11" sin sangrado, negro sobre blanco: el formato más común de los libros para colorear y de actividades. · The **Prepare for KDP** tool shows KDP's verdict live while you choose the format, then downloads the fixed interior and checks it again. It takes PDF or Word.
+
+Los mensajes nombran la corrección de cada superficie: la CLI y el MCP dicen `kdpPrepare` y `--fix`; la web, «Preparar para KDP» (`kdpGoals(report, spec, lang, hints)` y la opción `kdpHints` del motor). · Messages name each surface's fix through `hints`.
+
 En una receta · In a recipe:
 
 ```json

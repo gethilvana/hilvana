@@ -1,8 +1,8 @@
-import type { CertificateInfo, TextMatch } from '@hilvana/core';
+import type { CertificateInfo, KdpSpec, TextMatch } from '@hilvana/core';
 import type { PageWords } from '@hilvana/office';
 import type { Raster } from './thumbs';
 import type { Lang } from '@hilvana/recipes';
-import type { FromWorker, Output, ToWorker } from './protocol';
+import type { FromWorker, KdpCheck, Output, ToWorker } from './protocol';
 
 type Added = Extract<FromWorker, { type: 'added' }>;
 export interface JobResult { outputs: Output[]; notes: string[]; warnings: string[] }
@@ -36,6 +36,7 @@ export class Engine {
     else if (m.type === 'certificate') job.resolve(m.info);
     else if (m.type === 'described') job.resolve(m.steps);
     else if (m.type === 'found') job.resolve(m.matches);
+    else if (m.type === 'kdpReport') job.resolve(m.check);
     else if (m.type === 'ocrWords') job.resolve(m.words);
     else job.reject(Object.assign(new Error(m.error), { code: m.code }));
   }
@@ -93,6 +94,11 @@ export class Engine {
   /** Finds text to redact in a file already added under `id`. */
   find(id: string, terms: string[], patterns: string[], lang: Lang) {
     return this.job<TextMatch[]>((job) => ({ type: 'find', job, id, terms, patterns, lang }));
+  }
+
+  /** Checks a file already added under `id` against KDP's requirements for a book. */
+  kdpCheck(id: string, spec: KdpSpec, lang: Lang) {
+    return this.job<KdpCheck>((job) => ({ type: 'kdpCheck', job, id, spec, lang }));
   }
 
   /** Validates a recipe and describes its steps, without any file. */

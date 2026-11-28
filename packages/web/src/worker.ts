@@ -5,10 +5,16 @@
 import * as core from '@hilvana/core';
 import { HilvanaError } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, placeWords, recognize, wordToPdf, type FontLoader, type OcrAssets } from '@hilvana/office';
-import { Recipe, describeStep, kindOf, run, runBatch, RecipeError, t, type InputFile, type Lang, type WordConverter } from '@hilvana/recipes';
-import type { FromWorker, ToWorker, Output } from './protocol';
+import { Recipe, describeStep, kdpGoals, kindOf, run, runBatch, RecipeError, t, type InputFile, type KdpHints, type Lang, type WordConverter } from '@hilvana/recipes';
+import type { FromWorker, KdpCheck, ToWorker, Output } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
+
+// KDP findings name the fix as this page offers it (the CLI names kdpPrepare and --fix). Keep in step with i18n.ts.
+const KDP_HINTS: Record<Lang, KdpHints> = {
+  es: { fix: '«Preparar para KDP»', pad: 'la opción «Completar con páginas en blanco»' },
+  en: { fix: '“Prepare for KDP”', pad: 'the “Add blank pages” option' },
+};
 
 const fontLoader: FontLoader = async (family, file) => {
   // The worker script lives one folder below the site root, both in development and in the build.
@@ -103,7 +109,7 @@ async function handle(msg: ToWorker): Promise<void> {
         });
         const provided = msg.ocrWords;
         const res = await run(msg.recipe, inputs, {
-          lang: msg.lang, word: convertOnce, textFonts: loadTextFonts, confirmed: true,
+          lang: msg.lang, word: convertOnce, textFonts: loadTextFonts, confirmed: true, kdpHints: KDP_HINTS[msg.lang],
           ocr: { assets: ocrAssets, pageWords: async (page) => provided?.[page] },
         });
         const outputs: Output[] = res.outputs.map((o) => ({ name: o.filename, bytes: o.bytes, pageCount: o.pageCount }));
@@ -118,7 +124,7 @@ async function handle(msg: ToWorker): Promise<void> {
           const file = files.get(f.id)!;
           return { name: f.name, bytes: file.original, password: file.password };
         });
-        const res = await runBatch(msg.recipe, inputs, { lang: msg.lang, word: convertOnce, textFonts: loadTextFonts, confirmed: true, ocr: { assets: ocrAssets } });
+        const res = await runBatch(msg.recipe, inputs, { lang: msg.lang, kdpHints: KDP_HINTS[msg.lang], word: convertOnce, textFonts: loadTextFonts, confirmed: true, ocr: { assets: ocrAssets } });
         const outputs: Output[] = res.outputs.map((o) => ({ name: o.filename, bytes: o.bytes, pageCount: o.pageCount }));
         const done = res.items.filter((i) => i.result);
         const notes = [t(msg.lang, 'batch.done', { ok: res.succeeded, total: res.items.length }), ...done.flatMap((i) => i.result!.goals.filter((g) => !g.met).map((g) => `${i.input}: ${g.message}`))];
@@ -144,6 +150,21 @@ async function handle(msg: ToWorker): Promise<void> {
         const pdf = kindOf(file.bytes) === 'word' ? (await convertOnce(file.bytes)).pdf : file.bytes;
         const matches = await core.findText(pdf, { terms: msg.terms, patterns: msg.patterns as core.RedactPattern[] });
         return post({ type: 'found', job: msg.job, matches });
+      } catch (err) {
+        return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
+      }
+    }
+    case 'kdpCheck': {
+      try {
+        const file = files.get(msg.id);
+        if (!file) return post({ type: 'failed', job: msg.job, error: 'missing file' });
+        const pdf = kindOf(file.bytes) === 'word' ? (await convertOnce(file.bytes)).pdf : file.bytes;
+        const report = await core.kdpCheck(pdf, msg.spec);
+        const lines: KdpCheck['lines'] = kdpGoals(report, msg.spec, msg.lang, KDP_HINTS[msg.lang]).map((g) => ({
+          level: g.met ? (g.actual === true ? 'ok' : 'warning') : 'error',
+          text: g.message.replace(/^[✓⚠✗]\s*/, ''),
+        }));
+        return post({ type: 'kdpReport', job: msg.job, check: { report, lines } });
       } catch (err) {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }

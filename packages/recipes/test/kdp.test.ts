@@ -34,13 +34,22 @@ describe('KDP in recipes', () => {
     expect(res.kdp?.ok).toBe(true);
   });
 
+  it('names the fix the caller offers, such as a button in the app', async () => {
+    const res = await run({ version: 1, steps: [{ op: 'merge' }], goals: { kdp: { binding: 'paperback', trim: '6x9' } } }, [{ name: 'libro.pdf', bytes: await book(23) }],
+      { lang: 'es', kdpHints: { fix: '«Preparar para KDP»', pad: 'la opción «Completar con páginas en blanco»' } });
+    const text = res.goals.map((g) => g.message).join('\n');
+    expect(text).toContain('Se ajustan con «Preparar para KDP».');
+    expect(text).toContain('Se pueden completar con páginas en blanco: la opción «Completar con páginas en blanco».');
+    expect(text).not.toMatch(/CLI|kdpPrepare/);
+  });
+
   it('as a goal alone, reports every problem with its pages', async () => {
     const res = await run({ version: 1, steps: [{ op: 'merge' }], goals: { kdp: { binding: 'paperback', trim: '6x9' } } }, [{ name: 'libro.pdf', bytes: await book(23) }], { lang: 'en' });
     expect(res.allGoalsMet).toBe(false);
     expect(res.goals.map((g) => g.message)).toEqual([
-      '✗ It has 23 pages and KDP needs at least 24. kdpPrepare can add blank pages (padToMinimum, or --fix --pad in the CLI).',
+      '✗ It has 23 pages and KDP needs at least 24. Blank pages can be added with padToMinimum in kdpPrepare (or --fix --pad in the CLI).',
       '⚠ It has 23 pages: KDP adds a blank one at the end to make them even.',
-      '✗ Pages 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12… (23): the page size must be 6 × 9". The kdpPrepare step (or --fix in the CLI) fits them.',
+      '✗ Pages 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12… (23): the page size must be 6 × 9". They are fitted with the kdpPrepare step (or --fix in the CLI).',
     ]);
   });
 });

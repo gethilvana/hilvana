@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 · 2026-11-28
+
+- **Web**: new **Prepare for KDP** tool (`#/kdp`, decision D27). It checks a book interior (PDF or Word) against Amazon KDP's print requirements while you choose binding, trim size, ink and bleed, shows each finding with its pages, and downloads the fixed interior, checked again. Defaults to 8.5 × 11" paperback without bleed, black on white. Runs on the device like every tool; no request leaves the page.
+- **@hilvana/recipes**: KDP findings name the fix through placeholders. `kdpGoals()` takes `hints` and the engine takes `kdpHints`, so the web says "Prepare for KDP" where the CLI and MCP say `kdpPrepare` and `--fix`. The CLI and MCP wording is reworded slightly (for example "They are fitted with the kdpPrepare step (or --fix in the CLI).").
+- **@hilvana/core**: exports `KDP_TRIMS`, the trim sizes KDP offers by binding.
+
 ## 0.14.0 · 2026-11-28
 
 - **@hilvana/core**: compression encodes JPEG with **MozJPEG** (WebAssembly, `@jsquash/jpeg`, Apache-2.0), on the device in Node and in the browser. jpeg-js stays as the fallback.

@@ -41,6 +41,17 @@ Detalle completo en el PRD del producto (versión 0.4). · Full detail in the pr
 - [x] Validador y preparación de interiores para Amazon KDP, tapa blanda y dura (`docs/kdp.md`; decisión D14: en Hilvana, como receta)
 - [ ] Puerta de salida: medir con señales públicas (descargas de `hilvana-mcp` en npm, estrellas, recetas compartidas); la web sigue sin enviar nada (decisión D13: escenario B)
 
+## Salida al mercado · Decisiones D23 a D28 (28 de noviembre)
+
+Detalle en el análisis de mercados de entrada (documento del proyecto, v1.0). Jorge es siempre la marca principal; Hilvana es un proyecto suyo.
+
+- Decisión D23 (revisada): el primer segmento son autores de Amazon KDP, empezando por libros de bajo contenido (colorear, actividades). El kit para abogados pasa a una segunda ola
+- Decisión D24: primero la compresión (hecho en 0.14.0)
+- Decisión D25: crecer con la voz de Jorge y con alianzas, sin anuncios
+- Decisión D26: sin página para abogados por ahora; cuando llegue, vivirá en jorgegrajales.dev
+- [x] Decisión D27: herramienta «Preparar para KDP» en la web, con la revisión en vivo (0.15.0)
+- [ ] Decisión D28: distribución del servidor MCP: registro oficial de MCP (`server.json`), paquete `.mcpb` para Claude Desktop y directorios
+
 ## Motor de Word · Pendientes de la auditoría del 24 de noviembre
 
 Detalle y verificación en [`docs/qa/auditoria-2026-11-24.md`](qa/auditoria-2026-11-24.md). Corregidos en 0.11.0: respaldo `auto`, anchos de celda, tabulaciones, encabezados por sección y altos, metadatos XMP y en el MCP, imágenes horizontales y EXIF, nombres al dividir.

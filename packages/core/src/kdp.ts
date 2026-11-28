@@ -82,6 +82,8 @@ export interface KdpPrepareReport {
 
 const PAPERBACK_TRIMS = ['5x8', '5.06x7.81', '5.25x8', '5.5x8.5', '6x9', '6.14x9.21', '6.69x9.61', '7x10', '7.44x9.69', '7.5x9.25', '8x10', '8.25x6', '8.25x8.25', '8.25x11', '8.5x8.5', '8.5x11', '8.27x11.69'];
 const HARDCOVER_TRIMS = ['5.5x8.5', '6x9', '6.14x9.21', '7x10', '8.25x11'];
+/** Trim sizes KDP offers, by binding (inches, width x height). */
+export const KDP_TRIMS: Record<KdpBinding, readonly string[]> = { paperback: PAPERBACK_TRIMS, hardcover: HARDCOVER_TRIMS };
 /** Margin tiers: up to this page count, this gutter (inches). */
 const GUTTER: [number, number][] = [[150, 0.375], [300, 0.5], [500, 0.625], [700, 0.75], [Infinity, 0.875]];
 const BLEED_W = 0.125;

@@ -18,7 +18,7 @@ function Field({ label, hint, children, id }: { label: string; hint?: preact.Com
   );
 }
 
-function Select<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+export function Select<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   const id = useId();
   return (
     <Field label={label} id={id}>
