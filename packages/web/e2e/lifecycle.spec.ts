@@ -110,8 +110,9 @@ test.describe('the build that gets deployed', () => {
     const html = await readFile(path.join(dist, 'index.html'), 'utf8');
     // Tripwire for new domains. Known identifiers that are never fetched: links people may click,
     // XML/XFA namespaces, JSON-Schema ids (zod), license comments and examples inside library code.
-    // Even if code tried to load one, the Content-Security-Policy would block it.
-    const allowed = /^https?:\/\/(github\.com\/gethilvana\/hilvana|www\.w3\.org\/|ns\.adobe\.com\/|purl\.org\/|schemas\.openxmlformats\.org\/|schemas\.microsoft\.com\/|mozilla\.github\.io\/pdf\.js|github\.com\/mozilla\/pdf\.js|github\.com\/tesseract-ocr\/tesseract\/|www\.leptonica\.org\/papers\/|bugzil\.la|crbug\.com|github\.com\/Hopding\/pdf-lib|feross\.org|github\.com\/ashtuchkin\/iconv-lite\/wiki|github\.com\/nodeca\/pako|www\.xfa\.org\/schema\/|json-schema\.org\/draft|www\.apache\.org\/licenses\/|example\.com|foo\.bar|\$\{|\[\$\{)/;
+    // https://localhost is the placeholder @jsquash/jpeg (MozJPEG) uses for import.meta.url where it
+    // is missing; it is never fetched. Even if code tried to load one, the Content-Security-Policy would block it.
+    const allowed = /^https?:\/\/(github\.com\/gethilvana\/hilvana|www\.w3\.org\/|ns\.adobe\.com\/|purl\.org\/|schemas\.openxmlformats\.org\/|schemas\.microsoft\.com\/|mozilla\.github\.io\/pdf\.js|github\.com\/mozilla\/pdf\.js|github\.com\/tesseract-ocr\/tesseract\/|www\.leptonica\.org\/papers\/|bugzil\.la|crbug\.com|github\.com\/Hopding\/pdf-lib|feross\.org|github\.com\/ashtuchkin\/iconv-lite\/wiki|github\.com\/nodeca\/pako|www\.xfa\.org\/schema\/|json-schema\.org\/draft|www\.apache\.org\/licenses\/|example\.com|foo\.bar|localhost$|\$\{|\[\$\{)/;
     const found = new Set<string>();
     for (const f of [...files.map((x) => path.join(dist, 'assets', x))]) {
       for (const m of (await readFile(f, 'utf8')).matchAll(/https?:\/\/[^\s"'`)<>\\]+/g)) if (!allowed.test(m[0])) found.add(m[0]);
@@ -122,7 +123,7 @@ test.describe('the build that gets deployed', () => {
 
   test('includes the license of every bundled third-party package, linked from the page', async ({ page }) => {
     const notices = await readFile(path.join(dist, 'THIRD_PARTY_NOTICES.txt'), 'utf8');
-    for (const name of ['pdf-lib', 'pdfjs-dist', 'jpeg-js', 'fflate', 'preact', 'zod', '@pdf-lib/fontkit', '@fontsource/carlito', '@fontsource-variable/bricolage-grotesque']) {
+    for (const name of ['pdf-lib', 'pdfjs-dist', 'jpeg-js', 'fflate', 'preact', 'zod', '@pdf-lib/fontkit', '@fontsource/carlito', '@fontsource-variable/bricolage-grotesque', '@jsquash/jpeg']) {
       expect(notices, name).toContain(`\n- ${name} `);
     }
     expect(notices).toContain('SIL Open Font License');
