@@ -6,10 +6,12 @@
  */
 import fontkit from '@pdf-lib/fontkit';
 import {
-  PDFCheckBox, PDFDocument, PDFDropdown, PDFHexString, PDFName, PDFString, PDFOptionList, PDFRadioGroup, PDFSignature, PDFTextField,
+  PDFArray, PDFCheckBox, PDFDocument, PDFDropdown, PDFHexString, PDFName, PDFRawStream, PDFString, decodePDFRawStream, PDFOptionList, PDFRadioGroup, PDFSignature, PDFTextField,
   StandardFonts, type PDFField, type PDFFont,
 } from 'pdf-lib';
 import { HilvanaError } from './errors.js';
+import { xfaLabels } from './xfa.js';
+import { dropSignatures } from './operations.js';
 import type { FontSource } from './text.js';
 
 export type FormFieldType = 'text' | 'checkbox' | 'radio' | 'dropdown' | 'list' | 'signature';
@@ -76,9 +78,36 @@ function hasXfa(doc: PDFDocument): boolean {
   return doc.catalog.getAcroForm()?.dict.has(PDFName.of('XFA')) ?? false;
 }
 
+/** The XFA template (Adobe LiveCycle), when the form carries one: it holds the fields' captions and tooltips. */
+function xfaTemplate(doc: PDFDocument): string | undefined {
+  const xfa = doc.catalog.getAcroForm()?.dict.lookup(PDFName.of('XFA'));
+  try {
+    let stream: unknown;
+    if (xfa instanceof PDFArray) {
+      for (let i = 0; i + 1 < xfa.size(); i += 2) {
+        const key = xfa.lookup(i);
+        if ((key instanceof PDFString || key instanceof PDFHexString) && key.decodeText() === 'template') stream = xfa.lookup(i + 1);
+      }
+    } else stream = xfa;
+    if (!(stream instanceof PDFRawStream)) return undefined;
+    return new TextDecoder().decode(decodePDFRawStream(stream).decode());
+  } catch {
+    return undefined; // a damaged XFA part only costs the labels
+  }
+}
+
+/** Labels from the XFA template, read before the XFA part is dropped. */
+const labelCache = new WeakMap<PDFDocument, Map<string, string>>();
+
 /** The document's form, read once. undefined when the document has no form fields. */
 function formOf(doc: PDFDocument) {
   if (!doc.catalog.getAcroForm()) return undefined; // getForm() would create an empty one
+  if (hasXfa(doc)) {
+    // pdf-lib cannot fill XFA and drops it in getForm() (printing a warning): keep its labels, then drop it here.
+    const xml = xfaTemplate(doc);
+    labelCache.set(doc, xml ? xfaLabels(xml) : new Map());
+    doc.catalog.getAcroForm()!.dict.delete(PDFName.of('XFA'));
+  }
   const form = doc.getForm();
   return form.getFields().length ? form : undefined;
 }
@@ -112,7 +141,7 @@ export function describeForm(doc: PDFDocument): FormInfo | undefined {
     if (!type) continue;
     const info: FormFieldInfo = { name: f.getName(), type, pages: pagesOf(doc, f), required: f.isRequired(), readOnly: f.isReadOnly(), hasValue: false };
     const tu = f.acroField.dict.lookup(PDFName.of('TU'));
-    const label = tu instanceof PDFString || tu instanceof PDFHexString ? tu.decodeText().trim() : '';
+    const label = (tu instanceof PDFString || tu instanceof PDFHexString ? tu.decodeText().trim() : '') || labelCache.get(doc)?.get(info.name) || '';
     if (label && label !== info.name) info.label = label.slice(0, 200);
     if (f instanceof PDFTextField) {
       info.hasValue = !!f.getText();
@@ -246,6 +275,9 @@ export async function fillForm(bytes: Uint8Array, values: Record<string, FormVal
   if (opts.flatten) form.flatten();
   // Appearances of text fields were drawn above with a font that has their characters; the rest
   // (check boxes, radio buttons) need no font.
+  // A filled form is a changed document: signatures and Adobe usage rights (/Perms /UR3) no longer
+  // match it, and readers would report them as broken. They go, as with every other operation.
+  dropSignatures(doc);
   const out = await doc.save({ updateFieldAppearances: true, useObjectStreams: true });
   return { bytes: out, report: { filled, flattened: !!opts.flatten, xfaRemoved: xfa } };
 }

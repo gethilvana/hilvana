@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.1 · 2026-11-28
+
+Found by testing with a real government form, the IRS W-9 in Spanish (Adobe LiveCycle, XFA).
+
+- **Readable labels for XFA forms.** Their fields are named like `topmostSubform[0].Page1[0].f1_1[0]` and carry no description in the AcroForm. Hilvana now reads each field's tooltip or caption from the XFA template (`xfaLabels()`, new `xfa.ts`) and matches it to the AcroForm name with the same naming XFA uses. On the W-9, all 23 fields get their label, for example "1. Nombre de la entidad/del individuo…" or "Últimos 4 dígitos". This applies on the web, in the CLI and in `pdf_inspect`.
+- **Adobe usage rights (`/Perms /UR3`) are no longer reported as a digital signature.** Forms from the IRS and other agencies carry them so the free Reader can save them, and Hilvana warned "this PDF is digitally signed". Filling a form now removes them, as every other operation already did: a changed file would make Reader complain that its extended features are no longer available.
+- pdf-lib's "Removing XFA form data" notice is no longer printed when inspecting or filling an XFA form.
+
 ## 0.18.0 · 2026-11-28
 
 - **Web**: new **Fill in a form** tool (`#/form`).

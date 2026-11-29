@@ -56,10 +56,28 @@ function isSignatureDict(obj: unknown): obj is PDFDict {
   return obj.has(PDFName.of('ByteRange')) && obj.has(PDFName.of('Contents')) && (typed || obj.has(PDFName.of('SubFilter')));
 }
 
-/** Counts digital signatures: signature dictionaries (the signed /ByteRange and /Contents), stored on their own or inline. */
+/**
+ * Usage-rights signatures (catalog /Perms /UR or /UR3): Adobe's "Reader extensions", which forms such as
+ * the IRS's carry so the free Reader lets people save them. They sign the software's permissions, not
+ * the document's content, so they are not counted as anyone's signature. Any change invalidates them,
+ * and dropSignatures() removes them with the rest.
+ */
+function usageRightsSignatures(doc: PDFDocument): Set<PDFObject> {
+  const perms = doc.catalog.lookupMaybe(PDFName.of('Perms'), PDFDict);
+  const out = new Set<PDFObject>();
+  for (const key of ['UR', 'UR3']) {
+    const sig = perms?.lookup(PDFName.of(key));
+    if (sig) out.add(sig);
+  }
+  return out;
+}
+
+/** Counts digital signatures: signature dictionaries (the signed /ByteRange and /Contents), stored on their own or inline. Usage rights are not signatures of the document. */
 export function countSignatures(doc: PDFDocument): number {
+  const usage = usageRightsSignatures(doc);
   let n = 0;
   for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (usage.has(obj)) continue;
     if (isSignatureDict(obj)) n++;
     else if (obj instanceof PDFDict && isSignatureDict(obj.get(PDFName.of('V')))) n++;
   }
