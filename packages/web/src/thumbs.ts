@@ -31,6 +31,8 @@ export interface Preview {
   textLength(n: number): Promise<number>;
   /** The page drawn at up to `dpi`, never wider or taller than `maxSide` pixels. */
   raster(n: number, dpi?: number, maxSide?: number): Promise<Raster>;
+  /** The page as a JPEG or PNG file at `dpi` (up to `maxSide` pixels a side), on a white background, with no metadata. */
+  image(n: number, dpi: number, type: 'image/jpeg' | 'image/png', maxSide?: number): Promise<{ bytes: Uint8Array; width: number; height: number }>;
   /** Object URL of a PNG of the page, at roughly `width` CSS pixels. */
   page(n: number, width: number): Promise<string>;
   destroy(): void;
@@ -82,6 +84,27 @@ export async function openPreview(bytes: Uint8Array): Promise<Preview> {
         const [cx, cy] = vp.convertToPdfPoint(0, 1) as [number, number];
         canvas.width = canvas.height = 0; // free the memory now, phones are tight
         return { data: img.data, width: img.width, height: img.height, toPage: [ax - e, ay - f, cx - e, cy - f, e, f], dpi: scale * 72 };
+      });
+    },
+    image(n, dpi, type, maxSide = 6000) {
+      return serial(async () => {
+        const page = await doc.getPage(n);
+        const base = page.getViewport({ scale: 1 });
+        const scale = Math.min(dpi / 72, maxSide / Math.max(base.width, base.height));
+        const vp = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(vp.width);
+        canvas.height = Math.ceil(vp.height);
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = '#fff'; // JPEG has no transparency, and a PNG page should look like paper too
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvas, viewport: vp }).promise;
+        page.cleanup();
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.9));
+        const out = { width: canvas.width, height: canvas.height };
+        canvas.width = canvas.height = 0; // free the memory now, phones are tight
+        if (!blob) throw new Error('The browser could not encode the image.');
+        return { bytes: new Uint8Array(await blob.arrayBuffer()), ...out };
       });
     },
     async geometry(n) {

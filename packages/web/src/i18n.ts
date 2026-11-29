@@ -2,7 +2,7 @@ import type { Lang } from '@hilvana/recipes';
 
 export type ToolId =
   | 'merge' | 'pages' | 'split' | 'rotate'
-  | 'word' | 'images' | 'ocr' | 'kdp'
+  | 'word' | 'images' | 'ocr' | 'kdp' | 'toimages'
   | 'sign' | 'form' | 'certify' | 'stamp' | 'number' | 'watermark'
   | 'compress' | 'metadata' | 'redact' | 'protect' | 'unlock'
   | 'recipes';
@@ -157,6 +157,20 @@ const es = {
     nothing: 'Escribe qué tachar, elige un tipo de dato o dibuja un área.',
     how: 'Lo que quede bajo cada recuadro se elimina del archivo (texto, partes de imágenes y formas), no solo se tapa. Después se lee el resultado para comprobarlo.',
   },
+  toimages: {
+    format: 'Formato',
+    jpg: 'JPG (más liviano; fotos e ilustraciones)',
+    png: 'PNG (sin pérdida; texto y líneas nítidas)',
+    dpi: 'Resolución',
+    dpi72: '72 ppp (pantalla, liviano)',
+    dpi150: '150 ppp (vistas previas y redes)',
+    dpi300: '300 ppp (calidad de impresión)',
+    badPages: 'Revisa las páginas: no coinciden con este documento.',
+    noPreview: 'Este documento no se pudo dibujar en el navegador.',
+    progress: (n: number, total: number) => `Dibujando página ${n} de ${total}…`,
+    done: (n: number, dpi: number) => (n === 1 ? `1 imagen a ${dpi} ppp.` : `${n} imágenes a ${dpi} ppp.`),
+    hint: 'Las imágenes se dibujan en este equipo y no llevan metadatos. Páginas muy grandes se limitan a 6000 píxeles por lado.',
+  },
   form: {
     how: 'Escribe solo lo que quieras cambiar: los campos que no toques quedan como están. Todo se llena en este equipo.',
     noFields: 'Este PDF no tiene campos para llenar. Si es un escaneo o un PDF plano, usa Sellar texto para escribir encima.',
@@ -264,6 +278,7 @@ const es = {
     title: 'Listo',
     download: 'Descargar',
     downloadZip: 'Descargar todo (.zip)',
+    pixels: (w: number, h: number) => `${w} × ${h} px`,
     pages: (n: number) => (n === 1 ? '1 página' : `${n} páginas`),
     again: 'Empezar de nuevo',
     recipe: 'Ver como receta',
@@ -288,6 +303,7 @@ const es = {
     stamp: { name: 'Sello de texto', purpose: 'Agrega un texto como "Recibido" con la fecha de hoy.', action: 'Agregar sello', busy: 'Sellando…' },
     number: { name: 'Numerar páginas', purpose: 'Escribe el número de página en cada hoja.', action: 'Numerar páginas', busy: 'Numerando…' },
     watermark: { name: 'Marca de agua', purpose: 'Escribe un texto en diagonal sobre las páginas.', action: 'Agregar marca de agua', busy: 'Marcando…' },
+    toimages: { name: 'PDF a imágenes', purpose: 'Guarda cada página como imagen JPG o PNG: para vistas previas, redes, la ficha de tu libro en Amazon o para enviar una página suelta.', action: 'Convertir en imágenes', busy: 'Dibujando páginas…' },
     kdp: { name: 'Preparar para KDP', purpose: 'Revisa el interior de tu libro con los requisitos de impresión de Amazon KDP y lo corrige: tamaño de corte, márgenes, número de páginas y limpieza.', action: 'Preparar para KDP', busy: 'Preparando…' },
     compress: { name: 'Comprimir', purpose: 'Reduce el peso del PDF sin convertir el texto en imagen.', action: 'Comprimir PDF', busy: 'Comprimiendo…' },
     metadata: { name: 'Quitar metadatos', purpose: 'Borra el autor, el título y otros datos que el archivo guarda de ti.', action: 'Quitar metadatos', busy: 'Limpiando…' },
@@ -444,6 +460,20 @@ const en: Strings = {
     nothing: 'Type what to redact, choose a kind of data or draw an area.',
     how: 'Whatever lies under each box is removed from the file (text, parts of images and shapes), not just covered. The result is then read back to check it.',
   },
+  toimages: {
+    format: 'Format',
+    jpg: 'JPG (lighter; photos and illustrations)',
+    png: 'PNG (lossless; crisp text and lines)',
+    dpi: 'Resolution',
+    dpi72: '72 ppi (screen, light)',
+    dpi150: '150 ppi (previews and social posts)',
+    dpi300: '300 ppi (print quality)',
+    badPages: 'Check the pages: they do not match this document.',
+    noPreview: 'This document could not be drawn in the browser.',
+    progress: (n: number, total: number) => `Drawing page ${n} of ${total}…`,
+    done: (n: number, dpi: number) => (n === 1 ? `1 image at ${dpi} ppi.` : `${n} images at ${dpi} ppi.`),
+    hint: 'Images are drawn on this device and carry no metadata. Very large pages are limited to 6000 pixels a side.',
+  },
   form: {
     how: 'Only type what you want to change: fields you leave alone stay as they are. Everything is filled in on this device.',
     noFields: 'This PDF has no fields to fill in. If it is a scan or a flat PDF, use Stamp text to write on it.',
@@ -551,6 +581,7 @@ const en: Strings = {
     title: 'Done',
     download: 'Download',
     downloadZip: 'Download all (.zip)',
+    pixels: (w: number, h: number) => `${w} × ${h} px`,
     pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
     again: 'Start over',
     recipe: 'View as a recipe',
@@ -575,6 +606,7 @@ const en: Strings = {
     stamp: { name: 'Text stamp', purpose: 'Add a text such as "Received" with today\'s date.', action: 'Add stamp', busy: 'Stamping…' },
     number: { name: 'Number pages', purpose: 'Write the page number on every page.', action: 'Number pages', busy: 'Numbering…' },
     watermark: { name: 'Watermark', purpose: 'Write a diagonal text across the pages.', action: 'Add watermark', busy: 'Marking…' },
+    toimages: { name: 'PDF to images', purpose: 'Save each page as a JPG or PNG image: for previews, social posts, your book\'s Amazon listing, or to send a single page.', action: 'Convert to images', busy: 'Drawing pages…' },
     kdp: { name: 'Prepare for KDP', purpose: 'Check your book interior against Amazon KDP print requirements and fix it: trim size, margins, page count and clean-up.', action: 'Prepare for KDP', busy: 'Preparing…' },
     compress: { name: 'Compress', purpose: 'Make the PDF smaller without turning text into images.', action: 'Compress PDF', busy: 'Compressing…' },
     metadata: { name: 'Remove metadata', purpose: 'Erase the author, title and other details the file keeps about you.', action: 'Remove metadata', busy: 'Cleaning…' },

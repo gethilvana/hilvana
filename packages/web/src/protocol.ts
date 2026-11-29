@@ -8,6 +8,10 @@ export interface Output {
   name: string;
   bytes: Uint8Array;
   pageCount: number;
+  /** Set for images (PDF to images); PDFs leave it out. */
+  type?: 'image/jpeg' | 'image/png';
+  width?: number;
+  height?: number;
 }
 
 /** What KDP would say about a file, in the page's language. */
