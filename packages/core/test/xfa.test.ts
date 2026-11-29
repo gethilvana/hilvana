@@ -62,6 +62,10 @@ describe('XFA labels', () => {
     expect(info.fields.map((f) => f.label)).toEqual(['1 Nombre & apellido (obligatorio)', 'Primeros 3 dígitos']);
     const { report } = await fillForm(bytes, { 'topmostSubform[0].Page1[0].f1_1[0]': 'Ana' });
     expect(report.xfaRemoved).toBe(true);
+    // The labels outlive the XFA part: they become each field's standard tooltip (/TU).
+    const after = (await inspect((await fillForm(bytes, { 'topmostSubform[0].Page1[0].f1_1[0]': 'Ana' })).bytes)).form!;
+    expect(after.xfa).toBe(false);
+    expect(after.fields.map((f) => f.label)).toEqual(['1 Nombre & apellido (obligatorio)', 'Primeros 3 dígitos']);
     expect(warn).not.toHaveBeenCalled(); // pdf-lib's "Removing XFA" notice never reaches stdout or the console
     warn.mockRestore();
   });

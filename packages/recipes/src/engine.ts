@@ -2,7 +2,7 @@ import * as core from '@hilvana/core';
 import { HilvanaError, parsePageRange } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, isDocx, makeSearchable, wordToPdf, type OcrAssets, type PageWords } from '@hilvana/office';
 import { FINAL_OPS, Recipe, isDestructive, type Goals, type Step } from './schema.js';
-import { describeStep, formatBytes, kdpBook, localDate, t, wordWarning, type Lang } from './i18n.js';
+import { describeFillForm, describeStep, formFieldName, formatBytes, kdpBook, localDate, t, wordWarning, type Lang } from './i18n.js';
 
 export type FileKind = 'pdf' | 'word' | 'image' | 'certificate' | 'other';
 
@@ -179,7 +179,10 @@ export function kindOf(bytes: Uint8Array): FileKind {
 const SOURCE_OPS = new Set<Step['op']>(['merge', 'unlock', 'fromImages']);
 
 function issueFromError(err: unknown, lang: Lang, step?: number): Issue {
-  if (err instanceof HilvanaError) return { code: err.code, message: t(lang, err.code, err.details), step };
+  if (err instanceof HilvanaError) {
+    const details = err.code.startsWith('FORM_') && typeof err.details.field === 'string' ? { ...err.details, field: `"${err.details.field}"` } : err.details;
+    return { code: err.code, message: t(lang, err.code, details), step };
+  }
   return { code: 'UNKNOWN', message: String((err as Error)?.message ?? err), step };
 }
 
@@ -248,6 +251,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
   let outputCount: number | undefined = 1;
   const predicted: number[] = [];
   let certificateCheck: { name: string; step: number } | undefined;
+  let fillFormLabels: ((name: string) => string) | undefined;
 
   steps.forEach((step, i) => {
     const n = i + 1 - offset; // step number as the user wrote it (0 = implicit merge)
@@ -338,17 +342,19 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
         const form = forms.get(name);
         if (!form) { issues.push({ code: 'FORM_NO_FIELDS', message: t(lang, 'FORM_NO_FIELDS', { name }), step: n }); break; }
         const fields = new Map(form.fields.map((f) => [f.name, f]));
+        const shown = (name: string) => formFieldName(name, fields.get(name)?.label);
         const overwritten: string[] = [];
         for (const [field, value] of Object.entries(step.values)) {
           const info = fields.get(field);
-          if (!info) { issues.push({ code: 'FORM_UNKNOWN_FIELD', message: t(lang, 'FORM_UNKNOWN_FIELD', { field, fields: form.fields.map((f) => f.name).slice(0, 30).join(', ') }), step: n }); continue; }
+          if (!info) { issues.push({ code: 'FORM_UNKNOWN_FIELD', message: t(lang, 'FORM_UNKNOWN_FIELD', { field: shown(field), fields: form.fields.map((f) => f.name).slice(0, 30).join(', ') }), step: n }); continue; }
           const problem = core.checkFormValue(info, value);
-          if (problem) issues.push({ code: problem.code, message: t(lang, problem.code, problem.details), step: n });
+          if (problem) issues.push({ code: problem.code, message: t(lang, problem.code, { ...problem.details, field: shown(field) }), step: n });
           else if (info.hasValue) overwritten.push(field);
         }
-        if (overwritten.length) warnings.push(t(lang, 'FORM_OVERWRITES', { fields: overwritten.join(', ') }));
+        if (overwritten.length) warnings.push(t(lang, 'FORM_OVERWRITES', { fields: overwritten.map(shown).join(', ') }));
         if (form.xfa) warnings.push(t(lang, 'FORM_XFA'));
-        const missing = form.fields.filter((f) => f.required && !f.hasValue && !(f.name in step.values) && f.type !== 'signature').map((f) => f.name);
+        fillFormLabels = (name) => shown(name);
+        const missing = form.fields.filter((f) => f.required && !f.hasValue && !(f.name in step.values) && f.type !== 'signature').map((f) => shown(f.name));
         if (missing.length) warnings.push(t(lang, 'FORM_REQUIRED_EMPTY', { fields: missing.join(', ') }));
         break;
       }
@@ -415,7 +421,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
     recipe,
     issues,
     steps: steps.map((s, i) => {
-      let text = describeStep(s, lang);
+      let text = s.op === 'fillForm' && fillFormLabels ? describeFillForm(s, lang, fillFormLabels) : describeStep(s, lang);
       if (s.op === 'compress' && !s.level && s.targetBytes === undefined && recipe.goals?.maxBytes) {
         text = t(lang, 'step.compressTarget', { target: formatBytes(recipe.goals.maxBytes) });
       }

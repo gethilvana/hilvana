@@ -11,9 +11,20 @@ describe('fillForm step', { timeout: 60_000 }, () => {
     const p = await plan(fill({ cedula: '123', observaciones: 'Nueva', acepta: true }), [{ name: 'solicitud.pdf', bytes: await sampleForm() }], 'es');
     expect(p.ok).toBe(true);
     expect(p.destructiveSteps).toEqual([]);
-    expect(p.steps[1]).toBe('2. Llenar el formulario (3 campos: cedula, observaciones, acepta)');
-    expect(p.warnings).toContain('Estos campos ya tenían un valor y se reemplazará en el resultado: observaciones.');
-    expect(p.warnings).toContain('Campos obligatorios que quedarán vacíos: nombre.');
+    expect(p.steps[1]).toBe('2. Llenar el formulario (3 campos: "cedula", "observaciones", "acepta")');
+    expect(p.warnings).toContain('Estos campos ya tenían un valor y se reemplazará en el resultado: "observaciones".');
+    expect(p.warnings).toContain('Campos obligatorios que quedarán vacíos: "nombre".');
+  });
+
+  it('names fields by their label when the form has one, as people see them', async () => {
+    const { PDFDocument, PDFHexString, PDFName } = await import('pdf-lib');
+    const doc = await PDFDocument.load(await sampleForm());
+    doc.getForm().getTextField('cedula').acroField.dict.set(PDFName.of('TU'), PDFHexString.fromText('Número de cédula de ciudadanía del titular de la cuenta bancaria:'));
+    const files = [{ name: 'f.pdf', bytes: await doc.save() }];
+    const p = await plan(fill({ cedula: '123456789012' }), files, 'es');
+    expect(p.issues[0]!.message).toBe('El valor para «Número de cédula de ciudadanía del titular de…» supera los 10 caracteres que admite el campo.');
+    const ok = await plan(fill({ cedula: '123' }), files, 'es');
+    expect(ok.steps[1]).toBe('2. Llenar el formulario (1 campo: «Número de cédula de ciudadanía del titular de…»)');
   });
 
   it('refuses unknown fields, bad options and several documents before running', async () => {

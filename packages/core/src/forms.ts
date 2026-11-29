@@ -246,6 +246,13 @@ export async function fillForm(bytes: Uint8Array, values: Record<string, FormVal
     throw new HilvanaError('FORM_MIXED_SCRIPTS', { chars: [...new Set([...text].filter((c) => c.codePointAt(0)! > 32 && !best?.has(c.codePointAt(0)!)))].join('') });
   };
 
+  // Labels read from the XFA template would go with it: keep them as each field's standard tooltip
+  // (/TU), so the filled file still names its fields (Acrobat and screen readers show it too).
+  for (const field of info.fields) {
+    const acro = form.getField(field.name).acroField.dict;
+    if (field.label && !acro.has(PDFName.of('TU'))) acro.set(PDFName.of('TU'), PDFHexString.fromText(field.label));
+  }
+
   const filled: string[] = [];
   for (const [name, value] of Object.entries(values)) {
     const f = form.getField(name);

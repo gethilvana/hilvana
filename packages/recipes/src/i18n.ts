@@ -138,8 +138,10 @@ const messages: Record<Lang, Dict> = {
     'pages.last': 'la última página',
     'pages.one': 'la página {p}',
     // Forms
-    'step.fillForm': 'Llenar el formulario ({count} campos: {fields})',
-    'step.fillFormFlatten': 'Llenar el formulario ({count} campos: {fields}) y aplanarlo para que no se pueda editar',
+    'step.fillForm': 'Llenar el formulario ({n}: {fields})',
+    'step.fillFormFlatten': 'Llenar el formulario ({n}: {fields}) y aplanarlo para que no se pueda editar',
+    'form.fields1': '1 campo',
+    'form.fieldsN': '{count} campos',
     'note.formFilled': 'Se llenaron {count} campos del formulario.',
     'note.formFilled1': 'Se llenó 1 campo del formulario.',
     'note.formFlattened1': 'Se llenó 1 campo y el formulario quedó aplanado: ya no se puede editar.',
@@ -147,14 +149,14 @@ const messages: Record<Lang, Dict> = {
     'note.formXfaRemoved': 'El formulario traía además una versión XFA (de Adobe LiveCycle); se llenó la versión estándar y se quitó la XFA.',
     FORM_ONE_DOCUMENT: 'Para llenar un formulario, la receta debe recibir un solo documento: al unir varios se pierden los campos.',
     FORM_NO_FIELDS: '"{name}" no tiene campos de formulario para llenar.',
-    FORM_UNKNOWN_FIELD: 'El formulario no tiene un campo "{field}". Campos: {fields}.',
-    FORM_SIGNATURE_FIELD: 'El campo "{field}" es para firma digital: se firma con el paso signDigital, no se llena.',
-    FORM_READ_ONLY: 'El campo "{field}" es de solo lectura.',
-    FORM_VALUE_TYPE: 'El valor para "{field}" no es del tipo correcto (se espera {expected}).',
-    FORM_TOO_LONG: 'El valor para "{field}" supera los {max} caracteres que admite el campo.',
-    FORM_NOT_MULTILINE: 'El campo "{field}" es de una sola línea: el valor no puede tener saltos de línea.',
-    FORM_ONE_OPTION: 'El campo "{field}" admite una sola opción.',
-    FORM_UNKNOWN_OPTION: 'El campo "{field}" no ofrece la opción "{value}". Opciones: {options}.',
+    FORM_UNKNOWN_FIELD: 'El formulario no tiene un campo {field}. Campos: {fields}.',
+    FORM_SIGNATURE_FIELD: 'El campo {field} es para firma digital: se firma con el paso signDigital, no se llena.',
+    FORM_READ_ONLY: 'El campo {field} es de solo lectura.',
+    FORM_VALUE_TYPE: 'El valor para {field} no es del tipo correcto (se espera {expected}).',
+    FORM_TOO_LONG: 'El valor para {field} supera los {max} caracteres que admite el campo.',
+    FORM_NOT_MULTILINE: 'El campo {field} es de una sola línea: el valor no puede tener saltos de línea.',
+    FORM_ONE_OPTION: 'El campo {field} admite una sola opción.',
+    FORM_UNKNOWN_OPTION: 'El campo {field} no ofrece la opción "{value}". Opciones: {options}.',
     FORM_OVERWRITES: 'Estos campos ya tenían un valor y se reemplazará en el resultado: {fields}.',
     FORM_XFA: 'El formulario tiene una versión XFA (de Adobe LiveCycle). Se llena la versión estándar y la XFA se quita del resultado.',
     FORM_REQUIRED_EMPTY: 'Campos obligatorios que quedarán vacíos: {fields}.',
@@ -334,8 +336,10 @@ const messages: Record<Lang, Dict> = {
     'pages.last': 'the last page',
     'pages.one': 'page {p}',
     // Forms
-    'step.fillForm': 'Fill in the form ({count} fields: {fields})',
-    'step.fillFormFlatten': 'Fill in the form ({count} fields: {fields}) and flatten it so it can no longer be edited',
+    'step.fillForm': 'Fill in the form ({n}: {fields})',
+    'step.fillFormFlatten': 'Fill in the form ({n}: {fields}) and flatten it so it can no longer be edited',
+    'form.fields1': '1 field',
+    'form.fieldsN': '{count} fields',
     'note.formFilled': 'Filled in {count} form fields.',
     'note.formFilled1': 'Filled in 1 form field.',
     'note.formFlattened1': 'Filled in 1 field and flattened the form: it can no longer be edited.',
@@ -343,14 +347,14 @@ const messages: Record<Lang, Dict> = {
     'note.formXfaRemoved': 'The form also carried an XFA version (from Adobe LiveCycle); the standard version was filled and the XFA part removed.',
     FORM_ONE_DOCUMENT: 'To fill in a form, the recipe must take one document: joining several drops their fields.',
     FORM_NO_FIELDS: '"{name}" has no form fields to fill in.',
-    FORM_UNKNOWN_FIELD: 'The form has no field "{field}". Fields: {fields}.',
-    FORM_SIGNATURE_FIELD: 'Field "{field}" is for a digital signature: sign it with the signDigital step instead.',
-    FORM_READ_ONLY: 'Field "{field}" is read-only.',
-    FORM_VALUE_TYPE: 'The value for "{field}" has the wrong type ({expected} expected).',
-    FORM_TOO_LONG: 'The value for "{field}" is longer than the {max} characters the field allows.',
-    FORM_NOT_MULTILINE: 'Field "{field}" is a single line: the value cannot contain line breaks.',
-    FORM_ONE_OPTION: 'Field "{field}" takes one option only.',
-    FORM_UNKNOWN_OPTION: 'Field "{field}" does not offer "{value}". Options: {options}.',
+    FORM_UNKNOWN_FIELD: 'The form has no field {field}. Fields: {fields}.',
+    FORM_SIGNATURE_FIELD: 'Field {field} is for a digital signature: sign it with the signDigital step instead.',
+    FORM_READ_ONLY: 'Field {field} is read-only.',
+    FORM_VALUE_TYPE: 'The value for {field} has the wrong type ({expected} expected).',
+    FORM_TOO_LONG: 'The value for {field} is longer than the {max} characters the field allows.',
+    FORM_NOT_MULTILINE: 'Field {field} is a single line: the value cannot contain line breaks.',
+    FORM_ONE_OPTION: 'Field {field} takes one option only.',
+    FORM_UNKNOWN_OPTION: 'Field {field} does not offer "{value}". Options: {options}.',
     FORM_OVERWRITES: 'These fields already had a value, which the result replaces: {fields}.',
     FORM_XFA: 'The form has an XFA version (from Adobe LiveCycle). The standard version is filled, and the XFA part is removed from the result.',
     FORM_REQUIRED_EMPTY: 'Required fields that will stay empty: {fields}.',
@@ -407,6 +411,21 @@ export function t(lang: Lang, key: string, vars: Record<string, unknown> = {}): 
   return template.replace(/\{(\w+)\}/g, (_, k: string) => (vars[k] === undefined ? `{${k}}` : String(vars[k])));
 }
 
+/** «Short label» for a form field when the form gives one, else its name in quotes. */
+export function formFieldName(name: string, label?: string): string {
+  if (!label) return `"${name}"`;
+  const short = label.length <= 48 ? label : `${label.slice(0, 48).replace(/\s+\S*$/, '')}…`;
+  return `«${short.replace(/[.:]$/, '')}»`;
+}
+
+/** "Fill in the form (3 fields: …)", naming the fields as `display` says. */
+export function describeFillForm(step: { values: Record<string, unknown>; flatten?: boolean }, lang: Lang, display: (name: string) => string): string {
+  const names = Object.keys(step.values);
+  const fields = names.slice(0, 4).map(display).join(', ') + (names.length > 4 ? '…' : '');
+  const n = t(lang, names.length === 1 ? 'form.fields1' : 'form.fieldsN', { count: names.length });
+  return t(lang, step.flatten ? 'step.fillFormFlatten' : 'step.fillForm', { n, fields });
+}
+
 /** A Word conversion warning, naming the characters that printed as "?" when there were any. */
 export function wordWarning(lang: Lang, code: string, missingChars?: string[]): string {
   const chars = missingChars?.length ? missingChars.map((c) => `«${c}» (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')})`).join(', ') : t(lang, 'word.someChars');
@@ -461,11 +480,7 @@ export function describeStep(step: Step, lang: Lang): string {
     case 'signDigital': return t(lang, 'step.signDigital', { certificate: step.certificate });
     case 'ocr': return t(lang, step.force ? 'step.ocrForce' : 'step.ocr', { language: t(lang, `lang.${step.language ?? 'spa'}`) });
     case 'kdpPrepare': return t(lang, 'step.kdpPrepare', { book: kdpBook(step, lang) });
-    case 'fillForm': {
-      const names = Object.keys(step.values);
-      const fields = names.slice(0, 5).join(', ') + (names.length > 5 ? '…' : '');
-      return t(lang, step.flatten ? 'step.fillFormFlatten' : 'step.fillForm', { count: names.length, fields });
-    }
+    case 'fillForm': return describeFillForm(step, lang, (name) => name);
     case 'redact': {
       const what: string[] = [];
       const nt = step.terms?.length ?? 0;
