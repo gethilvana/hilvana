@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.2 · 2026-11-29
+
+Found by testing the IRS W-9 through the Claude Desktop extension.
+
+- **A filled form keeps its field labels.** Labels read from an XFA template were lost when the XFA part was dropped, so reopening the filled W-9 showed `f1_1[0]` again. They are now kept as each field's standard tooltip (`/TU`), which Acrobat and screen readers show too.
+- **Messages and step descriptions name fields by their label:** "El valor para «Últimos 4 dígitos» supera los 4 caracteres…" instead of `"topmostSubform[0].Page1[0].SSN[0].f1_13[0]"`. Field names stay in quotes when a form has no labels.
+- "1 campos" now reads "1 campo".
+
 ## 0.18.1 · 2026-11-28
 
 Found by testing with a real government form, the IRS W-9 in Spanish (Adobe LiveCycle, XFA).

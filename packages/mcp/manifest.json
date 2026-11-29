@@ -3,7 +3,7 @@
   "manifest_version": "0.4",
   "name": "hilvana",
   "display_name": "Hilvana",
-  "version": "0.18.1",
+  "version": "0.18.2",
   "description": "Verifiable PDF recipes that run on your computer: merge, sign, OCR, redact, compress and prepare Amazon KDP interiors. Claude sees structure, never content.",
   "long_description": "Describe the result you want and Claude builds a recipe: a short list of steps such as merge, number pages, compress, redact, recognize text or prepare an Amazon KDP interior. Hilvana checks the recipe against your real files before touching anything, asks before any step that removes information, runs it on your computer and verifies the goals at the end (size, pages, no metadata, KDP requirements).\n\nClaude sees the structure of a document (pages, size, whether it is scanned or protected), never its content, and Hilvana only reaches the folders you choose. OCR (Spanish and English), fonts and Word conversion are included: nothing else to install. The same engine runs the web app and the command line. Open source (MIT) by Jorge Grajales.",
   "author": {
