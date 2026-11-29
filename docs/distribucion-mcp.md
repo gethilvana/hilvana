@@ -29,26 +29,28 @@ Cada inscripción lleva los enlaces al repositorio, al release y al registro, nu
 
 ## Textos para las fichas
 
-**Nombre:** Hilvana
+Posicionamiento (decisión D29, análisis de competencia v1.0): **recetas de PDF verificables, en tu equipo**, con KDP como primer caso de uso. La primera línea de cada ficha dice lo que ningún otro servidor junta: recetas que se validan y se verifican, y KDP. La privacidad va como garantía, no como eslogan (decisión D30).
 
-**Una línea (en):** Private, local PDF workflows for AI agents: merge, sign, OCR, redact, compress and check KDP books. Files never leave your computer.
+**Nombre:** Hilvana (no «hilvana-mcp»: hay varios «pdf-toolkit-mcp» y «pdf-toolbox-mcp»)
 
-**Una línea (es):** Flujos de PDF privados y locales para agentes de IA: unir, firmar, OCR, tachar, comprimir y revisar libros para KDP. Tus archivos no salen de tu equipo.
+**Una línea (en, máximo 100 caracteres, la de `server.json`):** Verifiable PDF recipes on your machine: merge, sign, OCR, redact, compress, prepare KDP books.
+
+**Una línea (es):** Recetas de PDF verificables en tu equipo: unir, firmar, OCR, tachar, comprimir y preparar libros para KDP.
 
 **Descripción (en):**
-Hilvana lets an AI agent work with your PDF and Word files without sending them anywhere. The agent sees only structure (pages, size, whether a file is scanned or protected), never content, and proposes a recipe: a short JSON list of steps such as merge, select pages, number, stamp, compress, redact, recognize text (Spanish and English) or prepare an Amazon KDP interior. Hilvana runs it on your machine, verifies the result against the recipe's goals, and asks before any step that removes information. It only reaches the folders you choose. Open source (MIT), with a web app and a CLI that run the same recipes.
+Describe the result you want and your AI agent builds a recipe: a short list of steps such as merge, number pages, compress, redact, recognize text (Spanish and English) or prepare an Amazon KDP interior. Hilvana checks the recipe against your real files before touching anything, asks before any step that removes information, runs it on your machine and verifies the goals at the end (size, pages, no metadata, KDP requirements). The agent sees structure (pages, size, whether a file is scanned or protected), never content, and Hilvana only reaches the folders you choose. OCR, fonts and Word conversion are included: nothing else to install. The same engine runs the web app, the command line and the Claude Desktop extension. Open source (MIT).
 
 **Descripción (es):**
-Hilvana le permite a un agente de IA trabajar con tus PDF y documentos de Word sin enviarlos a ningún lado. El agente ve solo la estructura (páginas, tamaño, si el archivo está escaneado o protegido), nunca el contenido, y propone una receta: una lista corta de pasos en JSON, como unir, elegir páginas, numerar, sellar, comprimir, tachar, reconocer texto (español e inglés) o preparar un interior para Amazon KDP. Hilvana la ejecuta en tu equipo, comprueba el resultado contra las metas de la receta y pregunta antes de cualquier paso que borre información. Solo llega a las carpetas que eliges. Código abierto (MIT), con una web y una CLI que ejecutan las mismas recetas.
+Describe el resultado que quieres y tu agente de IA arma una receta: una lista corta de pasos como unir, numerar, comprimir, tachar, reconocer texto (español e inglés) o preparar un interior para Amazon KDP. Hilvana revisa la receta contra tus archivos reales antes de tocar nada, pregunta antes de cualquier paso que borre información, la ejecuta en tu equipo y comprueba las metas al final (peso, páginas, sin metadatos, requisitos de KDP). El agente ve la estructura (páginas, tamaño, si el archivo está escaneado o protegido), nunca el contenido, y Hilvana solo llega a las carpetas que eliges. OCR, fuentes y conversión de Word vienen incluidos: nada más que instalar. El mismo motor corre la web, la terminal y la extensión de Claude Desktop. Código abierto (MIT).
 
-**Etiquetas:** pdf, privacy, local, ocr, redact, compress, word, kdp, documents
+**Etiquetas:** pdf, recipes, privacy, local, kdp, ocr, redact, compress, word
 
 **Herramientas:** `pdf_list`, `pdf_inspect`, `kdp_check`, `word_to_pdf`, `recipe_plan`, `recipe_run`, `recipe_list` (si hay recetas guardadas)
 
-**Línea para awesome-mcp-servers:**
+**Línea para awesome-mcp-servers** (sección File Systems, antes de GuruPDF):
 
 ```markdown
-- [gethilvana/hilvana](https://github.com/gethilvana/hilvana) 📇 🏠 🍎 🪟 🐧 - Private, local PDF and Word workflows: merge, sign, OCR, redact, compress and check Amazon KDP books through verifiable recipes. Files never leave your computer.
+- [gethilvana/hilvana](https://github.com/gethilvana/hilvana) [![hilvana-mcp MCP server](https://glama.ai/mcp/servers/gethilvana/hilvana/badges/score.svg)](https://glama.ai/mcp/servers/gethilvana/hilvana) 📇 🏠 🍎 🪟 🐧 - Verifiable PDF recipes on your machine: the agent proposes the steps (merge, sign, OCR, redact, compress, prepare Amazon KDP interiors), Hilvana checks them against your files, runs them locally and verifies the result. The agent sees structure, never content. `npx -y hilvana-mcp <folder>`
 ```
 
 (📇 TypeScript, 🏠 servicio local, 🍎 🪟 🐧 macOS, Windows y Linux, según la leyenda de esa lista.)

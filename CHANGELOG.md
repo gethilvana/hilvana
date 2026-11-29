@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.3 · 2026-11-28
+
+- **No-network test** (decision D32): `packages/recipes/test/no-network.test.ts` runs every capability in a Node process where any socket, DNS lookup, HTTP request or fetch throws (`scripts/deny-net.mjs`). That covers Word to PDF, merge and stamps, image and certificate signatures, MozJPEG compression, OCR with the bundled models, redaction, protection and unlock, split, and KDP. It passes with no connection attempt, so "nothing leaves your machine" is now checked in CI.
+- **@hilvana/core**: redaction, text search, text layers and KDP checks accept Node `Buffer`s, as `fs.readFile` returns them. Before, pdf.js refused them. The MCP server and CLI already converted their inputs; library users did not.
+- **Positioning** (decisions D29 and D30): Hilvana is described as "verifiable PDF recipes, on your machine", with Amazon KDP as the first named use case. This applies to the README, the npm package, the MCP registry entry (`server.json`), the Claude Desktop extension manifest and `docs/distribucion-mcp.md`.
+
 ## 0.16.2 · 2026-11-28
 
 - **@hilvana/office**: math symbols are now actually drawn. In 0.16.1, «≥» was in the PDF's text, so search and copy worked, but it printed as a blank. Noto Sans Math builds ≥ ≤ ± ≈ from composite glyphs, and pdf-lib's font subsetting writes them broken. The package now ships `fonts/hilvana-math-400-normal.woff`, built by `scripts/fonts/build-math-font.py`:

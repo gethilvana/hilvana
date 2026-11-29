@@ -33,7 +33,7 @@ export interface LayerWord {
 /** Pages (1-based) whose text a reader would extract is shorter than `minChars`. */
 export async function pagesWithoutText(bytes: PdfBytes, minChars = 10): Promise<number[]> {
   const pdfjs = await openPdfJs();
-  const task = pdfjs.getDocument({ data: bytes.slice(), verbosity: 0, useSystemFonts: false });
+  const task = pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0, useSystemFonts: false }); // a plain copy: pdf.js refuses Node Buffers, and Buffer.slice() would share memory
   const out: number[] = [];
   try {
     const doc = await task.promise;

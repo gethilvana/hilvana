@@ -221,3 +221,12 @@ describe('redact', () => {
     await expect(redact(bytes, { areas: [] })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
   });
 });
+
+describe('Node Buffers', () => {
+  it('are accepted wherever PDF bytes are, as fs.readFile returns them', async () => {
+    const { makePdf } = await import('./helpers.js');
+    const { findText } = await import('@hilvana/core');
+    const pdf = Buffer.from(await makePdf(1, { label: 'Correo ana@example.com' }));
+    expect(await findText(pdf, { patterns: ['email'] })).toHaveLength(1);
+  });
+});

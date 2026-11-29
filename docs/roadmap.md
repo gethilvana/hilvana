@@ -53,6 +53,16 @@ Detalle en el análisis de mercados de entrada (documento del proyecto, v1.0). J
 - [x] Decisión D28: distribución del servidor MCP: registro oficial de MCP (`server.json`) y extensión `.mcpb` para Claude Desktop, publicados por el flujo de versión (0.16.0)
 - [ ] Decisión D28: inscripciones manuales en directorios (extensiones de Claude Desktop, Glama, awesome-mcp-servers, mcp.so, MCP Market; `docs/distribucion-mcp.md`)
 
+## Posicionamiento · Decisiones D29 a D32 (28 de noviembre)
+
+Detalle en el análisis de competencia v1.0 (documento del proyecto).
+
+- Decisión D29: Hilvana se presenta como **recetas de PDF verificables, en tu equipo**, con KDP como primer caso de uso. No compite por cantidad de herramientas.
+- [x] Decisión D30: fichas reescritas con ese mensaje: `server.json`, manifiesto de la extensión, paquete de npm, README, awesome-mcp-servers y `docs/distribucion-mcp.md` (0.16.3)
+- Decisión D31: la extracción de texto para el agente queda fuera a propósito, como parte de la promesa «el agente ve estructura, nunca contenido». Si llega, será un modo opcional, explícito y apagado por defecto, que diga que el texto irá al modelo.
+- [x] Decisión D32: el motor se prueba con la red bloqueada (`scripts/deny-net.mjs`, `packages/recipes/test/no-network.test.ts`): Word, firmas, compresión, OCR, tachado, protección, división y KDP (0.16.3)
+- [ ] Brechas que no rompen la promesa: llenar formularios como paso de receta; PDF a imágenes para KDP
+
 ## Motor de Word · Pendientes de la auditoría del 24 de noviembre
 
 Detalle y verificación en [`docs/qa/auditoria-2026-11-24.md`](qa/auditoria-2026-11-24.md). Corregidos en 0.11.0: respaldo `auto`, anchos de celda, tabulaciones, encabezados por sección y altos, metadatos XMP y en el MCP, imágenes horizontales y EXIF, nombres al dividir.

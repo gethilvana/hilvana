@@ -170,7 +170,7 @@ const covers = (b: Box, w: number, h: number) => b[2] - b[0] >= w * 0.9 && b[3] 
 
 async function pageGeometry(bytes: Uint8Array): Promise<PageGeometry[]> {
   const pdfjs = await openPdfJs();
-  const task = pdfjs.getDocument({ data: bytes.slice(), verbosity: 0, useSystemFonts: false });
+  const task = pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0, useSystemFonts: false }); // a plain copy: pdf.js refuses Node Buffers, and Buffer.slice() would share memory
   const doc = await task.promise;
   const OPS = pdfjs.OPS as Record<string, number>;
   const out: PageGeometry[] = [];
