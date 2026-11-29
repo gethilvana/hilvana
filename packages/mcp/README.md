@@ -1,6 +1,6 @@
 # hilvana-mcp
 
-MCP server that lets AI agents (Claude and others) run **private, local** PDF and Word workflows: list and inspect files, convert Word to PDF, and plan/run recipes (merge, sign, number, compress, clean metadata) with confirmation for destructive steps. Files never leave your computer, and the agent only sees structure, never content.
+**Verifiable PDF recipes for AI agents, run on your machine.** Describe the result; the agent proposes a recipe (merge, sign, number, compress, redact, OCR, prepare an Amazon KDP interior…), Hilvana checks it against your real files, asks before any step that removes information, runs it locally and verifies the goals at the end. Files never leave your computer, and the agent only sees structure, never content.
 
 **Claude Desktop:** download `hilvana-mcp-<version>.mcpb` from the [latest release](https://github.com/gethilvana/hilvana/releases/latest) and open it. Claude Desktop asks which folders Hilvana may use; the extension ships everything it needs, OCR included, and runs on Claude Desktop's own Node.js.
 

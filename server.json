@@ -2,19 +2,19 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.gethilvana/hilvana",
   "title": "Hilvana",
-  "description": "Private, local PDF workflows: merge, sign, OCR, redact, compress, KDP checks. Files stay on device.",
+  "description": "Verifiable PDF recipes on your machine: merge, sign, OCR, redact, compress, prepare KDP books.",
   "repository": {
     "url": "https://github.com/gethilvana/hilvana",
     "source": "github",
     "subfolder": "packages/mcp"
   },
-  "version": "0.16.2",
+  "version": "0.16.3",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "hilvana-mcp",
-      "version": "0.16.2",
+      "version": "0.16.3",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
@@ -41,7 +41,7 @@
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/gethilvana/hilvana/releases/download/v0.16.2/hilvana-mcp-0.16.2.mcpb",
+      "identifier": "https://github.com/gethilvana/hilvana/releases/download/v0.16.3/hilvana-mcp-0.16.3.mcpb",
       "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "transport": {
         "type": "stdio"

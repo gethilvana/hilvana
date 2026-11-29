@@ -4,7 +4,7 @@ This file tells coding agents (Claude Code and others) how to work in this repos
 
 ## Product principles (do not break)
 
-1. **Privacy first.** `@hilvana/core`, `@hilvana/office` and `@hilvana/recipes` must never make network calls (the optional LibreOffice engine is a local process with a throwaway profile). Nothing that touches document bytes may send them anywhere. Tools exposed to models return structure only, never page text or images.
+1. **Privacy first.** `@hilvana/core`, `@hilvana/office` and `@hilvana/recipes` must never make network calls (the optional LibreOffice engine is a local process with a throwaway profile). `packages/recipes/test/no-network.test.ts` runs every capability with the network blocked (`scripts/deny-net.mjs`); add new steps to `scripts/no-network-check.mjs`. Nothing that touches document bytes may send them anywhere. Tools exposed to models return structure only, never page text or images.
 2. **Inputs are immutable.** Every operation returns new bytes. Writers refuse to overwrite an input and only replace other files when explicitly asked.
 3. **Destructive steps need confirmation.** Keep `DESTRUCTIVE_OPS` in `packages/recipes/src/schema.ts` up to date when adding steps that drop content or overwrite information.
 4. **Bilingual.** Every user-facing message exists in Spanish and English (`packages/recipes/src/i18n.ts`). Errors carry stable codes; surfaces localize them.

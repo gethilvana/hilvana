@@ -640,7 +640,7 @@ export async function redactOnce(bytes: PdfBytes, opts: RedactOptions, strict: S
  */
 export async function textInAreas(bytes: PdfBytes, areas: RedactArea[]): Promise<Map<number, string>> {
   const pdfjs = await openPdfJs();
-  const task = pdfjs.getDocument({ data: bytes.slice(), verbosity: 0, useSystemFonts: false });
+  const task = pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0, useSystemFonts: false }); // a plain copy: pdf.js refuses Node Buffers, and Buffer.slice() would share memory
   const left = new Map<number, string>();
   try {
     const doc = await task.promise;
@@ -809,7 +809,7 @@ export async function findText(bytes: PdfBytes, query: TextQuery): Promise<TextM
   if (!regexes.length) return [];
 
   const pdfjs = await openPdfJs();
-  const task = pdfjs.getDocument({ data: bytes.slice(), verbosity: 0, useSystemFonts: false });
+  const task = pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0, useSystemFonts: false }); // a plain copy: pdf.js refuses Node Buffers, and Buffer.slice() would share memory
   const matches: TextMatch[] = [];
   try {
     const doc = await task.promise;
