@@ -2,6 +2,8 @@
 
 **Flujos de PDF para agentes, privados por diseño.** · **Agent-ready PDF workflows, private by design.**
 
+[![npm](https://img.shields.io/npm/v/hilvana-mcp?label=hilvana-mcp)](https://www.npmjs.com/package/hilvana-mcp) [![MCP registry](https://img.shields.io/badge/MCP%20registry-io.github.gethilvana%2Fhilvana-0f8577)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.gethilvana/hilvana) [![hilvana-mcp MCP server](https://glama.ai/mcp/servers/gethilvana/hilvana/badges/score.svg)](https://glama.ai/mcp/servers/gethilvana/hilvana)
+
 [Español](#español) · [English](#english)
 
 ---
