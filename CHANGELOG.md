@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0 · 2026-11-28
+
+- **Forms** (decision D29: a gap that keeps the privacy promise):
+  - **@hilvana/core**: `inspect()` now returns `form.fields`: name, type, pages, options, required, read-only, character limit, and whether a field already holds a value. It never returns the values themselves. `fillForm()` fills text fields, check boxes, radio buttons, dropdowns and lists, and can flatten the form. Every value is checked first. Values outside the standard font are drawn with the bundled fonts, and multiline fields with automatic size get a size that fits.
+  - **@hilvana/recipes**: new `fillForm` step. `plan` checks each value against the real form and refuses unknown, read-only and signature fields, wrong types, options the form does not offer (matched without case or accents) and text over the limit. It warns about overwritten values, required fields left empty, and XFA forms. Only `flatten` needs confirmation (`isDestructive()`). The integrated agent does not offer the step yet (`PLANNER_LATER_OPS`), so the prompt the harness measured stays pinned.
+  - **CLI**: `hilvana form <form.pdf>` lists the fields. With `--values values.json` or `--set field=value`, and optionally `--flatten`, it fills them.
+  - **MCP**: `pdf_inspect` describes the form, and `recipe_run` fills it.
+  - The no-network test covers forms too.
+
 ## 0.16.3 · 2026-11-28
 
 - **No-network test** (decision D32): `packages/recipes/test/no-network.test.ts` runs every capability in a Node process where any socket, DNS lookup, HTTP request or fetch throws (`scripts/deny-net.mjs`). That covers Word to PDF, merge and stamps, image and certificate signatures, MozJPEG compression, OCR with the bundled models, redaction, protection and unlock, split, and KDP. It passes with no connection attempt, so "nothing leaves your machine" is now checked in CI.

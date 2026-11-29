@@ -8,7 +8,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TINY_PNG, makePdf } from '../../core/test/helpers.js';
+import { TINY_PNG, makePdf, sampleForm } from '../../core/test/helpers.js';
 import { sampleContract } from '../../office/test/fixtures.js';
 
 const BIN = fileURLToPath(new URL('../dist/main.js', import.meta.url));
@@ -319,5 +319,25 @@ describe('version', () => {
       const out = execFileSync(process.execPath, [fileURLToPath(new URL(`${pkg}/${bin}`, root)), '--version'], { encoding: 'utf8' }).trim();
       expect(out).toBe(expected);
     }
+  });
+});
+
+describe('forms', () => {
+  it('lists the fields without their values, and fills them from --set or a JSON file', async () => {
+    await fs.writeFile(path.join(dir, 'solicitud.pdf'), await sampleForm());
+    const list = await hilvana('form', 'solicitud.pdf');
+    expect(list.out).toMatch(/ciudad {2}\(dropdown; p\. 1\): Bogotá \| Medellín \| Cali/);
+    expect(list.out).toMatch(/nombre {2}\(text, obligatorio; p\. 1\)/);
+    expect(list.out).not.toMatch(/Texto previo|R-001/);
+    const filled = await hilvana('form', 'solicitud.pdf', '--set', 'nombre=José Peña', '--set', 'ciudad=cali', '-o', 'llena.pdf');
+    expect(filled.code).toBe(0);
+    expect(filled.out).toMatch(/Se llenaron 2 campos del formulario/);
+    await fs.writeFile(path.join(dir, 'valores.json'), JSON.stringify({ nombre: 'Ana', acepta: true, dias: ['Lunes'] }));
+    const flat = await hilvana('form', 'solicitud.pdf', '--values', 'valores.json', '--flatten', '-o', 'plana.pdf');
+    expect(flat.out).toMatch(/formulario quedó aplanado/);
+    expect((await hilvana('form', 'plana.pdf')).out).toMatch(/no tiene campos de formulario/);
+    const bad = await hilvana('form', 'solicitud.pdf', '--set', 'ciudad=Quito', '-o', 'mal.pdf');
+    expect(bad.code).not.toBe(0);
+    expect(bad.err).toMatch(/no ofrece la opción "Quito"/);
   });
 });

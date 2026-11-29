@@ -32,6 +32,8 @@ Uso:
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <salida.pdf>
   hilvana ocr <escaneo.pdf> [--language spa|eng] [--force] -o <salida.pdf>
   hilvana kdp <libro.pdf> --trim 8.5x11 [--binding paperback|hardcover] [--bleed] [--ink black-white|black-cream|standard-color|premium-color] [--fix [--pad] [--no-fit] -o <salida.pdf>] [--json]
+  hilvana form <formulario.pdf> [--json]   (lista los campos, sin sus valores)
+  hilvana form <formulario.pdf> (--values <valores.json> | --set campo=valor ...) [--flatten] -o <salida.pdf>
   hilvana redact <archivo.pdf> [--find "texto"]... [--pattern email,card,number,phone] [--area "página:x,y,ancho,alto"]... [--list] -o <salida.pdf>
   hilvana protect <archivo.pdf> [--restrict print,copy,modify] -o <salida.pdf>
   hilvana certify <archivo.pdf> --cert <certificado.p12> [--reason "…"] [--location "…"] [--invisible] [--pages last] [--anchor bottom-right] -o <salida.pdf>
@@ -73,6 +75,8 @@ Usage:
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <out.pdf>
   hilvana ocr <scan.pdf> [--language spa|eng] [--force] -o <out.pdf>
   hilvana kdp <book.pdf> --trim 8.5x11 [--binding paperback|hardcover] [--bleed] [--ink black-white|black-cream|standard-color|premium-color] [--fix [--pad] [--no-fit] -o <out.pdf>] [--json]
+  hilvana form <form.pdf> [--json]   (lists the fields, never their values)
+  hilvana form <form.pdf> (--values <values.json> | --set field=value ...) [--flatten] -o <out.pdf>
   hilvana redact <file.pdf> [--find "text"]... [--pattern email,card,number,phone] [--area "page:x,y,width,height"]... [--list] -o <out.pdf>
   hilvana protect <file.pdf> [--restrict print,copy,modify] -o <out.pdf>
   hilvana certify <file.pdf> --cert <certificate.p12> [--reason "…"] [--location "…"] [--invisible] [--pages last] [--anchor bottom-right] -o <out.pdf>
@@ -137,6 +141,9 @@ const options = {
   fix: { type: 'boolean' },
   pad: { type: 'boolean' },
   'no-fit': { type: 'boolean' },
+  values: { type: 'string' },
+  set: { type: 'string', multiple: true },
+  flatten: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
@@ -455,6 +462,34 @@ async function main(argv: string[]) {
       if (v.json) process.stdout.write(JSON.stringify(report, null, 2) + '\n');
       else for (const g of kdpGoals(report, spec, lang)) process.stdout.write(`  ${g.message}\n`);
       if (!report.ok) process.exitCode = 1;
+      return;
+    }
+    case 'form': {
+      const [input] = rest;
+      if (!input) throw new UsageError(HELP[lang]);
+      const raw = await read(input);
+      if (!v.values && !v.set?.length) {
+        const info = (await core.inspect(await openPdf(input, raw, v, lang))).form;
+        if (v.json) { process.stdout.write(JSON.stringify(info ?? { fields: [] }, null, 2) + '\n'); return; }
+        if (!info) { process.stdout.write(`  ${t(lang, 'FORM_NO_FIELDS', { name: path.basename(input) })}\n`); process.exitCode = 1; return; }
+        for (const f of info.fields) {
+          const extra = [f.required ? (lang === 'es' ? 'obligatorio' : 'required') : '', f.readOnly ? (lang === 'es' ? 'solo lectura' : 'read-only') : '', f.hasValue ? (lang === 'es' ? 'con valor' : 'has a value') : '', f.maxLength ? `max ${f.maxLength}` : ''].filter(Boolean);
+          process.stdout.write(`  ${f.name}  (${f.type}${extra.length ? ', ' + extra.join(', ') : ''}; p. ${f.pages.join(',')})${f.options ? `: ${f.options.join(' | ')}` : ''}\n`);
+        }
+        return;
+      }
+      const values: Record<string, core.FormValue> = v.values ? JSON.parse(await fs.readFile(v.values, 'utf8')) : {};
+      for (const pair of v.set ?? []) {
+        const at = pair.indexOf('=');
+        if (at < 1) throw new UsageError(lang === 'es' ? `--set espera campo=valor: "${pair}"` : `--set expects field=value: "${pair}"`);
+        values[pair.slice(0, at)] = pair.slice(at + 1);
+      }
+      const step = { op: 'fillForm' as const, values, ...(v.flatten ? { flatten: true } : {}) };
+      // Asking for --flatten on this command is the confirmation.
+      const res = await run({ version: 1, steps: [step] }, [{ name: path.basename(input), bytes: raw, password: passwordOf(v) || undefined }], { lang, confirmed: true });
+      for (const w of res.warnings) process.stderr.write(`⚠ ${w}\n`);
+      await write(v.output ?? defaultOutput(input, lang === 'es' ? 'lleno' : 'filled'), res.bytes, [input], v.force, lang);
+      for (const n of res.notes) process.stdout.write(`  ${n}\n`);
       return;
     }
     case 'ocr': {

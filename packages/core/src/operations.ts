@@ -1,5 +1,6 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFString, PDFHexString, degrees, rgb, type PDFObject, type PDFPage } from 'pdf-lib';
 import { drawVisualText, prepareText, textWidth, visualFrame, type FontSource, type VisualFrame } from './text.js';
+import { describeForm, type FormInfo } from './forms.js';
 import { HilvanaError } from './errors.js';
 import { parsePageRange } from './pages.js';
 import { unlock, type Protection } from './unlock.js';
@@ -26,6 +27,8 @@ export interface PdfInfo {
    * repeat author, tool and file names, so they count as identifying metadata.
    */
   xmpStreams: number;
+  /** Form fields (names, types, options; never their values), when the document has a form. */
+  form?: FormInfo;
   /** True when any of the identifying metadata fields above is set, or the file carries XMP metadata. */
   hasMetadata: boolean;
   /**
@@ -173,6 +176,7 @@ export async function inspect(bytes: PdfBytes): Promise<PdfInfo> {
     producer: doc.getProducer(),
   };
   const clean = Object.fromEntries(Object.entries(metadata).filter(([, v]) => v !== undefined && v !== ''));
+  const form = describeForm(doc);
   return {
     pageCount: doc.getPageCount(),
     byteLength: bytes.byteLength,
@@ -184,6 +188,7 @@ export async function inspect(bytes: PdfBytes): Promise<PdfInfo> {
     encrypted: false,
     protection: 'none',
     ...missingPages(doc),
+    ...(form ? { form } : {}),
   };
 }
 

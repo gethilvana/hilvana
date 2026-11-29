@@ -132,6 +132,16 @@ export const KdpPrepareStep = KdpSpec.extend({
   padToMinimum: z.boolean().optional().describe('Add blank pages at the end up to KDP\'s minimum page count. Defaults to false.'),
 }).strict().describe('Prepares an Amazon KDP print interior: pages scaled to the trim size, content inside the margins, an even page count, and annotations, bookmarks and metadata removed. The result is then checked as goals.kdp.');
 
+export const FillFormStep = z.object({
+  op: z.literal('fillForm'),
+  values: z.record(
+    z.string().min(1).max(300),
+    z.union([z.string().max(10_000), z.boolean(), z.array(z.string().max(1_000)).min(1).max(100)]),
+  ).refine((v) => Object.keys(v).length > 0 && Object.keys(v).length <= 500, 'between 1 and 500 fields')
+    .describe('Field name → value. Text fields take text; check boxes take true or false; radio buttons and dropdowns take one of their options; lists take an option or several. Field names, types and options come from pdf_inspect (form.fields).'),
+  flatten: z.boolean().optional().describe('Merge the filled form into the page so it can no longer be edited. Defaults to false. Flattening removes the fields, so it needs confirmation.'),
+}).strict().describe('Fills the PDF form (AcroForm) of the one input document. Every value is checked against the real form before anything is written: unknown fields, read-only fields, wrong types, options the form does not offer and text over the field limit are refused.');
+
 export const Step = z.discriminatedUnion('op', [
   MergeStep,
   UnlockStep,
@@ -153,6 +163,7 @@ export const Step = z.discriminatedUnion('op', [
   ProtectStep,
   SignDigitalStep,
   KdpPrepareStep,
+  FillFormStep,
 ]);
 export type Step = z.infer<typeof Step>;
 
@@ -182,6 +193,17 @@ export const recipeJsonSchema = () => z.toJSONSchema(Recipe);
 
 /** Steps that drop content or overwrite information; running them requires explicit confirmation. */
 export const DESTRUCTIVE_OPS = new Set<Step['op']>(['select', 'remove', 'stripMetadata', 'setMetadata', 'redact', 'kdpPrepare']);
+
+/** Whether a step drops content or overwrites information: the ops above, and filling a form when it flattens it. */
+export function isDestructive(step: Step): boolean {
+  return DESTRUCTIVE_OPS.has(step.op) || (step.op === 'fillForm' && step.flatten === true);
+}
+
+/**
+ * Steps the integrated agent's planner does not offer yet: the agent harness has not measured them, and
+ * the prompt it measured is pinned (docs/agent-benchmark.md). They still run in recipes, the CLI and MCP.
+ */
+export const PLANNER_LATER_OPS = new Set<Step['op']>(['fillForm']);
 
 /** Steps that produce the final file(s); a recipe can end with at most one of them. */
 export const FINAL_OPS = new Set<Step['op']>(['split', 'protect', 'signDigital']);
