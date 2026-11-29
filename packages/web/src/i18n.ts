@@ -3,7 +3,7 @@ import type { Lang } from '@hilvana/recipes';
 export type ToolId =
   | 'merge' | 'pages' | 'split' | 'rotate'
   | 'word' | 'images' | 'ocr' | 'kdp'
-  | 'sign' | 'certify' | 'stamp' | 'number' | 'watermark'
+  | 'sign' | 'form' | 'certify' | 'stamp' | 'number' | 'watermark'
   | 'compress' | 'metadata' | 'redact' | 'protect' | 'unlock'
   | 'recipes';
 
@@ -157,6 +157,24 @@ const es = {
     nothing: 'Escribe qué tachar, elige un tipo de dato o dibuja un área.',
     how: 'Lo que quede bajo cada recuadro se elimina del archivo (texto, partes de imágenes y formas), no solo se tapa. Después se lee el resultado para comprobarlo.',
   },
+  form: {
+    how: 'Escribe solo lo que quieras cambiar: los campos que no toques quedan como están. Todo se llena en este equipo.',
+    noFields: 'Este PDF no tiene campos para llenar. Si es un escaneo o un PDF plano, usa Sellar texto para escribir encima.',
+    nothing: 'Llena al menos un campo.',
+    required: 'obligatorio',
+    readOnly: 'Solo lectura: el formulario no deja cambiarlo.',
+    signature: 'Campo de firma digital: se firma con la herramienta Firma digital.',
+    hasValue: 'Ya tiene un valor. Si escribes aquí, se reemplaza.',
+    choose: 'Elige una opción',
+    checked: 'Marcado',
+    max: (n: number) => `Máximo ${n} caracteres.`,
+    page: (p: string) => `Página ${p}`,
+    flatten: 'Dejarlo fijo (aplanar)',
+    flattenHint: 'Los campos pasan a ser parte de la página y ya no se pueden editar. Útil para enviar el formulario terminado.',
+    xfa: 'Este formulario también tiene una versión XFA (de Adobe LiveCycle). Se llena la versión estándar y la XFA se quita del resultado.',
+    clear: 'Borrar lo escrito en este campo',
+    count: (n: number, total: number) => (n === 1 ? `1 de ${total} campos con cambios.` : `${n} de ${total} campos con cambios.`),
+  },
   kdp: {
     binding: 'Encuadernación',
     paperback: 'Tapa blanda',
@@ -265,6 +283,7 @@ const es = {
     word: { name: 'Word a PDF', purpose: 'Convierte documentos .docx a PDF con texto seleccionable.', action: 'Convertir a PDF', busy: 'Convirtiendo…' },
     ocr: { name: 'Reconocer texto (OCR)', purpose: 'Convierte un escaneo en un PDF donde puedes buscar, copiar y tachar el texto. Se ve igual que antes.', action: 'Reconocer texto', busy: 'Reconociendo…' },
     images: { name: 'Imágenes a PDF', purpose: 'Convierte fotos o capturas en un solo PDF.', action: 'Crear PDF', busy: 'Creando…' },
+    form: { name: 'Llenar formulario', purpose: 'Completa los campos de un formulario PDF (solicitudes, inscripciones, formatos) y, si quieres, déjalo fijo para que no se pueda editar.', action: 'Guardar formulario lleno', busy: 'Llenando…' },
     sign: { name: 'Firmar', purpose: 'Pon tu firma en la página que elijas.', action: 'Firmar documento', busy: 'Firmando…' },
     stamp: { name: 'Sello de texto', purpose: 'Agrega un texto como "Recibido" con la fecha de hoy.', action: 'Agregar sello', busy: 'Sellando…' },
     number: { name: 'Numerar páginas', purpose: 'Escribe el número de página en cada hoja.', action: 'Numerar páginas', busy: 'Numerando…' },
@@ -425,6 +444,24 @@ const en: Strings = {
     nothing: 'Type what to redact, choose a kind of data or draw an area.',
     how: 'Whatever lies under each box is removed from the file (text, parts of images and shapes), not just covered. The result is then read back to check it.',
   },
+  form: {
+    how: 'Only type what you want to change: fields you leave alone stay as they are. Everything is filled in on this device.',
+    noFields: 'This PDF has no fields to fill in. If it is a scan or a flat PDF, use Stamp text to write on it.',
+    nothing: 'Fill in at least one field.',
+    required: 'required',
+    readOnly: 'Read-only: the form does not let it change.',
+    signature: 'Digital signature field: sign it with the Digital signature tool.',
+    hasValue: 'It already has a value. Typing here replaces it.',
+    choose: 'Choose an option',
+    checked: 'Checked',
+    max: (n: number) => `Up to ${n} characters.`,
+    page: (p: string) => `Page ${p}`,
+    flatten: 'Lock it (flatten)',
+    flattenHint: 'The fields become part of the page and can no longer be edited. Useful to send the finished form.',
+    xfa: 'This form also has an XFA version (from Adobe LiveCycle). The standard version is filled in, and the XFA part is removed from the result.',
+    clear: 'Clear what was typed in this field',
+    count: (n: number, total: number) => (n === 1 ? `1 of ${total} fields changed.` : `${n} of ${total} fields changed.`),
+  },
   kdp: {
     binding: 'Binding',
     paperback: 'Paperback',
@@ -533,6 +570,7 @@ const en: Strings = {
     word: { name: 'Word to PDF', purpose: 'Convert .docx documents to PDF with selectable text.', action: 'Convert to PDF', busy: 'Converting…' },
     ocr: { name: 'Recognize text (OCR)', purpose: 'Turn a scan into a PDF whose text you can search, copy and redact. It looks the same as before.', action: 'Recognize text', busy: 'Recognizing…' },
     images: { name: 'Images to PDF', purpose: 'Turn photos or screenshots into a single PDF.', action: 'Create PDF', busy: 'Creating…' },
+    form: { name: 'Fill in a form', purpose: 'Complete the fields of a PDF form (applications, registrations, templates) and, if you like, lock it so it can no longer be edited.', action: 'Save filled form', busy: 'Filling in…' },
     sign: { name: 'Sign', purpose: 'Put your signature on the page you choose.', action: 'Sign document', busy: 'Signing…' },
     stamp: { name: 'Text stamp', purpose: 'Add a text such as "Received" with today\'s date.', action: 'Add stamp', busy: 'Stamping…' },
     number: { name: 'Number pages', purpose: 'Write the page number on every page.', action: 'Number pages', busy: 'Numbering…' },

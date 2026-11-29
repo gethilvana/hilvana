@@ -27,3 +27,5 @@ const doc = new Document({ sections: [{ children: [
   new Table({ rows: [new TableRow({ children: [new TableCell({ children: [new Paragraph('Servicio')] }), new TableCell({ children: [new Paragraph('Valor')] })] }), new TableRow({ children: [new TableCell({ children: [new Paragraph('Consultoría')] }), new TableCell({ children: [new Paragraph('$ 1.200.000')] })] })] }),
 ] }] });
 fs.writeFileSync(`${out}/contrato.docx`, await Packer.toBuffer(doc));
+
+// The request form (forms tool) is built by make-form.mjs.

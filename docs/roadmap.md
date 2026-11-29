@@ -61,7 +61,7 @@ Detalle en el análisis de competencia v1.0 (documento del proyecto).
 - [x] Decisión D30: fichas reescritas con ese mensaje: `server.json`, manifiesto de la extensión, paquete de npm, README, awesome-mcp-servers y `docs/distribucion-mcp.md` (0.16.3)
 - Decisión D31: la extracción de texto para el agente queda fuera a propósito, como parte de la promesa «el agente ve estructura, nunca contenido». Si llega, será un modo opcional, explícito y apagado por defecto, que diga que el texto irá al modelo.
 - [x] Decisión D32: el motor se prueba con la red bloqueada (`scripts/deny-net.mjs`, `packages/recipes/test/no-network.test.ts`): Word, firmas, compresión, OCR, tachado, protección, división y KDP (0.16.3)
-- [x] Llenar formularios como paso de receta (`fillForm`), en la CLI (`hilvana form`) y el MCP (0.17.0); en la web, pendiente
+- [x] Llenar formularios como paso de receta (`fillForm`), en la CLI (`hilvana form`) y el MCP (0.17.0), y en la web con la herramienta «Llenar formulario» (0.18.0)
 - [ ] PDF a imágenes para KDP
 
 ## Motor de Word · Pendientes de la auditoría del 24 de noviembre

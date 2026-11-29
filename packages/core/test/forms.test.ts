@@ -28,6 +28,15 @@ describe('forms', () => {
     expect(JSON.stringify(info)).not.toMatch(/Texto previo|R-001/);
   });
 
+  it('reads the field description (/TU) as its label', async () => {
+    const { PDFHexString, PDFName } = await import('pdf-lib');
+    const doc = await PDFDocument.load(await sampleForm());
+    doc.getForm().getTextField('cedula').acroField.dict.set(PDFName.of('TU'), PDFHexString.fromText('Número de cédula'));
+    const info = (await inspect(await doc.save())).form!;
+    expect(info.fields.find((f) => f.name === 'cedula')).toMatchObject({ label: 'Número de cédula' });
+    expect(info.fields.find((f) => f.name === 'nombre')!.label).toBeUndefined();
+  });
+
   it('has no form info for a document without fields', async () => {
     const doc = await PDFDocument.create();
     doc.addPage();
