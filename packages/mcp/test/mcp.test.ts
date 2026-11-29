@@ -6,7 +6,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { FolderGuard } from '../src/fsguard.js';
 import { createServer } from '../src/server.js';
-import { TINY_PNG, makePdf } from '../../core/test/helpers.js';
+import { TINY_PNG, makePdf, sampleForm } from '../../core/test/helpers.js';
 import { sampleContract } from '../../office/test/fixtures.js';
 
 let dir: string;
@@ -272,5 +272,17 @@ describe('hilvana-mcp', () => {
     expect(res.ran).toBe(true);
     expect((await fs.readFile(path.join(dir, 'reemplazar.pdf'))).subarray(0, 4).toString()).toBe('%PDF');
     expect((await fs.readdir(dir)).filter((f) => f.endsWith('.tmp'))).toEqual([]);
+  });
+
+  it('lists form fields without their values, and fills the form through a recipe', async () => {
+    await fs.writeFile(path.join(dir, 'solicitud.pdf'), await sampleForm());
+    const info = json(await call('pdf_inspect', { path: 'solicitud.pdf' }));
+    expect(info.form.fields.map((f: { name: string }) => f.name)).toContain('ciudad');
+    expect(JSON.stringify(info)).not.toMatch(/Texto previo|R-001/); // values already in the form stay out
+    const res = json(await call('recipe_run', { recipe: { version: 1, steps: [{ op: 'fillForm', values: { nombre: 'Ana', ciudad: 'Cali', acepta: true } }] }, files: [{ path: 'solicitud.pdf' }], output: 'solicitud-llena.pdf' }));
+    expect(res.ran).toBe(true);
+    expect(res.notes).toContain('Filled in 3 form fields.');
+    const flat = json(await call('recipe_run', { recipe: { version: 1, steps: [{ op: 'fillForm', values: { nombre: 'Ana' }, flatten: true }] }, files: [{ path: 'solicitud.pdf' }], output: 'solicitud-plana.pdf' }));
+    expect(flat.needsConfirmation).toBe(true); // flattening removes the fields
   });
 });

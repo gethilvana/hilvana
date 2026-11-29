@@ -17,7 +17,17 @@ export type HilvanaErrorCode =
   | 'UNSUPPORTED_CHARACTERS'
   | 'REDACTION_UNSUPPORTED'
   | 'REDACTION_INCOMPLETE'
-  | 'KDP_TRIM_UNSUPPORTED';
+  | 'KDP_TRIM_UNSUPPORTED'
+  | 'FORM_NO_FIELDS'
+  | 'FORM_UNKNOWN_FIELD'
+  | 'FORM_SIGNATURE_FIELD'
+  | 'FORM_READ_ONLY'
+  | 'FORM_VALUE_TYPE'
+  | 'FORM_TOO_LONG'
+  | 'FORM_NOT_MULTILINE'
+  | 'FORM_ONE_OPTION'
+  | 'FORM_UNKNOWN_OPTION'
+  | 'FORM_MIXED_SCRIPTS';
 
 /** Error with a stable code so every surface (web, CLI, MCP) can localize it. */
 export class HilvanaError extends Error {

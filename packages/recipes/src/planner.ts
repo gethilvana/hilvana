@@ -1,4 +1,4 @@
-import { recipeJsonSchema, SECRET_OPS } from './schema.js';
+import { PLANNER_LATER_OPS, recipeJsonSchema, SECRET_OPS } from './schema.js';
 
 /*
  * The planner contract of the integrated agent (PRD decision D9b, docs/agente-integrado.md): what
@@ -31,7 +31,7 @@ export interface PlannerInput {
 export function plannerSchema(): Record<string, any> {
   const schema = recipeJsonSchema() as Record<string, any>;
   const items = schema.properties.steps.items;
-  items.oneOf = items.oneOf.filter((s: any) => !SECRET_OPS.has(s.properties?.op?.const));
+  items.oneOf = items.oneOf.filter((s: any) => !SECRET_OPS.has(s.properties?.op?.const) && !PLANNER_LATER_OPS.has(s.properties?.op?.const));
   return schema;
 }
 

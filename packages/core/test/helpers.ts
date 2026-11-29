@@ -48,3 +48,38 @@ export async function makeSignedPdf(pages = 2, signatures = 1): Promise<Uint8Arr
   doc.catalog.set(PDFName.of('AcroForm'), ctx.obj({ Fields: fields, SigFlags: 3 }));
   return doc.save({ useObjectStreams: true });
 }
+
+/** A two-page form with every kind of field: text (required, limited, multiline, read-only), check box, radio, dropdown and list. */
+export async function sampleForm(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const p1 = doc.addPage([612, 792]);
+  const p2 = doc.addPage([612, 792]);
+  const form = doc.getForm();
+  const name = form.createTextField('nombre');
+  name.addToPage(p1, { x: 50, y: 700, width: 300, height: 20 });
+  name.enableRequired();
+  const id = form.createTextField('cedula');
+  id.setMaxLength(10);
+  id.addToPage(p1, { x: 50, y: 660, width: 150, height: 20 });
+  const notes = form.createTextField('observaciones');
+  notes.enableMultiline();
+  notes.setText('Texto previo confidencial');
+  notes.addToPage(p2, { x: 50, y: 600, width: 400, height: 80 });
+  const ok = form.createCheckBox('acepta');
+  ok.addToPage(p1, { x: 50, y: 620, width: 15, height: 15 });
+  const kind = form.createRadioGroup('tipo');
+  kind.addOptionToPage('Persona natural', p1, { x: 50, y: 580, width: 15, height: 15 });
+  kind.addOptionToPage('Empresa', p1, { x: 150, y: 580, width: 15, height: 15 });
+  const city = form.createDropdown('ciudad');
+  city.addOptions(['Bogotá', 'Medellín', 'Cali']);
+  city.addToPage(p1, { x: 50, y: 540, width: 150, height: 20 });
+  const days = form.createOptionList('dias');
+  days.addOptions(['Lunes', 'Martes', 'Miércoles']);
+  days.enableMultiselect();
+  days.addToPage(p2, { x: 50, y: 400, width: 150, height: 60 });
+  const fixed = form.createTextField('radicado');
+  fixed.setText('R-001');
+  fixed.enableReadOnly();
+  fixed.addToPage(p2, { x: 50, y: 300, width: 150, height: 20 });
+  return doc.save();
+}

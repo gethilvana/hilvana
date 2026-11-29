@@ -137,6 +137,28 @@ const messages: Record<Lang, Dict> = {
     'pages.all': 'todas las páginas',
     'pages.last': 'la última página',
     'pages.one': 'la página {p}',
+    // Forms
+    'step.fillForm': 'Llenar el formulario ({count} campos: {fields})',
+    'step.fillFormFlatten': 'Llenar el formulario ({count} campos: {fields}) y aplanarlo para que no se pueda editar',
+    'note.formFilled': 'Se llenaron {count} campos del formulario.',
+    'note.formFilled1': 'Se llenó 1 campo del formulario.',
+    'note.formFlattened1': 'Se llenó 1 campo y el formulario quedó aplanado: ya no se puede editar.',
+    'note.formFlattened': 'Se llenaron {count} campos y el formulario quedó aplanado: ya no se puede editar.',
+    'note.formXfaRemoved': 'El formulario traía además una versión XFA (de Adobe LiveCycle); se llenó la versión estándar y se quitó la XFA.',
+    FORM_ONE_DOCUMENT: 'Para llenar un formulario, la receta debe recibir un solo documento: al unir varios se pierden los campos.',
+    FORM_NO_FIELDS: '"{name}" no tiene campos de formulario para llenar.',
+    FORM_UNKNOWN_FIELD: 'El formulario no tiene un campo "{field}". Campos: {fields}.',
+    FORM_SIGNATURE_FIELD: 'El campo "{field}" es para firma digital: se firma con el paso signDigital, no se llena.',
+    FORM_READ_ONLY: 'El campo "{field}" es de solo lectura.',
+    FORM_VALUE_TYPE: 'El valor para "{field}" no es del tipo correcto (se espera {expected}).',
+    FORM_TOO_LONG: 'El valor para "{field}" supera los {max} caracteres que admite el campo.',
+    FORM_NOT_MULTILINE: 'El campo "{field}" es de una sola línea: el valor no puede tener saltos de línea.',
+    FORM_ONE_OPTION: 'El campo "{field}" admite una sola opción.',
+    FORM_UNKNOWN_OPTION: 'El campo "{field}" no ofrece la opción "{value}". Opciones: {options}.',
+    FORM_OVERWRITES: 'Estos campos ya tenían un valor y se reemplazará en el resultado: {fields}.',
+    FORM_XFA: 'El formulario tiene una versión XFA (de Adobe LiveCycle). Se llena la versión estándar y la XFA se quita del resultado.',
+    FORM_REQUIRED_EMPTY: 'Campos obligatorios que quedarán vacíos: {fields}.',
+    FORM_MIXED_SCRIPTS: 'Cada campo se dibuja con una sola fuente, y ninguna de las incluidas tiene a la vez todos sus caracteres. Faltan: {chars}. Separa los alfabetos en campos distintos.',
     // Amazon KDP
     'step.kdpPrepare': 'Preparar el interior para KDP ({book}): tamaño de corte, márgenes, número par de páginas, sin anotaciones, marcadores ni metadatos',
     'goal.kdp': 'Cumple los requisitos de KDP para {book}',
@@ -311,6 +333,28 @@ const messages: Record<Lang, Dict> = {
     'pages.all': 'all pages',
     'pages.last': 'the last page',
     'pages.one': 'page {p}',
+    // Forms
+    'step.fillForm': 'Fill in the form ({count} fields: {fields})',
+    'step.fillFormFlatten': 'Fill in the form ({count} fields: {fields}) and flatten it so it can no longer be edited',
+    'note.formFilled': 'Filled in {count} form fields.',
+    'note.formFilled1': 'Filled in 1 form field.',
+    'note.formFlattened1': 'Filled in 1 field and flattened the form: it can no longer be edited.',
+    'note.formFlattened': 'Filled in {count} fields and flattened the form: it can no longer be edited.',
+    'note.formXfaRemoved': 'The form also carried an XFA version (from Adobe LiveCycle); the standard version was filled and the XFA part removed.',
+    FORM_ONE_DOCUMENT: 'To fill in a form, the recipe must take one document: joining several drops their fields.',
+    FORM_NO_FIELDS: '"{name}" has no form fields to fill in.',
+    FORM_UNKNOWN_FIELD: 'The form has no field "{field}". Fields: {fields}.',
+    FORM_SIGNATURE_FIELD: 'Field "{field}" is for a digital signature: sign it with the signDigital step instead.',
+    FORM_READ_ONLY: 'Field "{field}" is read-only.',
+    FORM_VALUE_TYPE: 'The value for "{field}" has the wrong type ({expected} expected).',
+    FORM_TOO_LONG: 'The value for "{field}" is longer than the {max} characters the field allows.',
+    FORM_NOT_MULTILINE: 'Field "{field}" is a single line: the value cannot contain line breaks.',
+    FORM_ONE_OPTION: 'Field "{field}" takes one option only.',
+    FORM_UNKNOWN_OPTION: 'Field "{field}" does not offer "{value}". Options: {options}.',
+    FORM_OVERWRITES: 'These fields already had a value, which the result replaces: {fields}.',
+    FORM_XFA: 'The form has an XFA version (from Adobe LiveCycle). The standard version is filled, and the XFA part is removed from the result.',
+    FORM_REQUIRED_EMPTY: 'Required fields that will stay empty: {fields}.',
+    FORM_MIXED_SCRIPTS: 'Each field is drawn with one font, and none of the bundled ones has all of its characters. Missing: {chars}. Put each alphabet in its own field.',
     // Amazon KDP
     'step.kdpPrepare': 'Prepare the KDP interior ({book}): trim size, margins, even page count, no annotations, bookmarks or metadata',
     'goal.kdp': 'Meets KDP requirements for {book}',
@@ -417,6 +461,11 @@ export function describeStep(step: Step, lang: Lang): string {
     case 'signDigital': return t(lang, 'step.signDigital', { certificate: step.certificate });
     case 'ocr': return t(lang, step.force ? 'step.ocrForce' : 'step.ocr', { language: t(lang, `lang.${step.language ?? 'spa'}`) });
     case 'kdpPrepare': return t(lang, 'step.kdpPrepare', { book: kdpBook(step, lang) });
+    case 'fillForm': {
+      const names = Object.keys(step.values);
+      const fields = names.slice(0, 5).join(', ') + (names.length > 5 ? '…' : '');
+      return t(lang, step.flatten ? 'step.fillFormFlatten' : 'step.fillForm', { count: names.length, fields });
+    }
     case 'redact': {
       const what: string[] = [];
       const nt = step.terms?.length ?? 0;

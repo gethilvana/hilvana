@@ -1,0 +1,82 @@
+/** PDF forms: describing fields without their values, and filling them safely. */
+import { describe, expect, it } from 'vitest';
+import { PDFDocument } from 'pdf-lib';
+import { HilvanaError, checkFormValue, fillForm, formFields, inspect } from '@hilvana/core';
+import { sampleForm } from './helpers.js';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+
+const greekFonts = () => {
+  const require = createRequire(import.meta.url);
+  const dir = path.join(path.dirname(require.resolve('@fontsource/carlito/package.json')), 'files');
+  return ['latin', 'greek'].map((s) => new Uint8Array(readFileSync(path.join(dir, `carlito-${s}-400-normal.woff`))));
+};
+
+describe('forms', () => {
+  it('describes every field with its type, page and options, never its value', async () => {
+    const info = (await inspect(await sampleForm())).form!;
+    expect(info.xfa).toBe(false);
+    const byName = Object.fromEntries(info.fields.map((f) => [f.name, f]));
+    expect(byName.nombre).toMatchObject({ type: 'text', pages: [1], required: true, hasValue: false });
+    expect(byName.cedula).toMatchObject({ maxLength: 10 });
+    expect(byName.observaciones).toMatchObject({ pages: [2], multiline: true, hasValue: true });
+    expect(byName.tipo).toMatchObject({ type: 'radio', options: ['Persona natural', 'Empresa'] });
+    expect(byName.ciudad).toMatchObject({ type: 'dropdown', options: ['Bogotá', 'Medellín', 'Cali'] });
+    expect(byName.dias).toMatchObject({ type: 'list', multiple: true });
+    expect(byName.radicado).toMatchObject({ readOnly: true, hasValue: true });
+    expect(JSON.stringify(info)).not.toMatch(/Texto previo|R-001/);
+  });
+
+  it('has no form info for a document without fields', async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    expect((await inspect(await doc.save())).form).toBeUndefined();
+    expect(await formFields(await doc.save())).toBeUndefined();
+  });
+
+  it('fills every kind of field, matching options without case or accents', async () => {
+    const { bytes, report } = await fillForm(await sampleForm(), {
+      nombre: 'José Peña', cedula: '1020304050', acepta: 'sí', tipo: 'empresa', ciudad: 'medellin', dias: ['Lunes', 'miercoles'],
+      observaciones: 'Primera línea\nSegunda línea',
+    });
+    expect(report.filled).toHaveLength(7);
+    const form = (await PDFDocument.load(bytes)).getForm();
+    expect(form.getTextField('nombre').getText()).toBe('José Peña');
+    expect(form.getCheckBox('acepta').isChecked()).toBe(true);
+    expect(form.getRadioGroup('tipo').getSelected()).toBe('Empresa');
+    expect(form.getDropdown('ciudad').getSelected()).toEqual(['Medellín']);
+    expect(form.getOptionList('dias').getSelected()).toEqual(['Lunes', 'Miércoles']);
+  });
+
+  it('refuses values that do not fit, before writing anything', async () => {
+    const pdf = await sampleForm();
+    const code = async (values: Record<string, unknown>) => (await fillForm(pdf, values as never).catch((e: HilvanaError) => e)) as HilvanaError;
+    expect((await code({ apellido: 'x' })).code).toBe('FORM_UNKNOWN_FIELD');
+    expect((await code({ cedula: '12345678901' })).code).toBe('FORM_TOO_LONG');
+    expect((await code({ ciudad: 'Quito' })).code).toBe('FORM_UNKNOWN_OPTION');
+    expect((await code({ radicado: 'R-999' })).code).toBe('FORM_READ_ONLY');
+    expect((await code({ acepta: 'tal vez' })).code).toBe('FORM_VALUE_TYPE');
+    expect((await code({ nombre: 'a\nb' })).code).toBe('FORM_NOT_MULTILINE');
+    expect((await code({ tipo: ['Empresa', 'Persona natural'] })).code).toBe('FORM_ONE_OPTION');
+    expect(checkFormValue({ name: 'x', type: 'text', pages: [1], required: false, readOnly: false, hasValue: false }, 'ok')).toBeUndefined();
+  });
+
+  it('flattens the form into the page when asked: the values stay, the fields go', async () => {
+    const { bytes, report } = await fillForm(await sampleForm(), { nombre: 'Ana', acepta: true }, { flatten: true });
+    expect(report.flattened).toBe(true);
+    expect((await inspect(bytes)).form).toBeUndefined();
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const page = await (await pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0 }).promise).getPage(1);
+    const text = (await page.getTextContent()).items.map((i) => ('str' in i ? i.str : '')).join(' ');
+    expect(text).toContain('Ana');
+  });
+
+  it('draws values outside the standard fonts with a font that has them', async () => {
+    await expect(fillForm(await sampleForm(), { nombre: 'Ελένη' })).rejects.toMatchObject({ code: 'UNSUPPORTED_CHARACTERS' });
+    const { bytes } = await fillForm(await sampleForm(), { nombre: 'Ελένη' }, { fonts: greekFonts() });
+    expect((await PDFDocument.load(bytes)).getForm().getTextField('nombre').getText()).toBe('Ελένη');
+    // One font per field: Greek and Latin letters together have no single font among the bundled subsets.
+    await expect(fillForm(await sampleForm(), { nombre: 'Peña Ελένη' }, { fonts: greekFonts() })).rejects.toMatchObject({ code: 'FORM_MIXED_SCRIPTS' });
+  });
+});

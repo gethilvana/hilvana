@@ -1,7 +1,7 @@
 import * as core from '@hilvana/core';
 import { HilvanaError, parsePageRange } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, isDocx, makeSearchable, wordToPdf, type OcrAssets, type PageWords } from '@hilvana/office';
-import { DESTRUCTIVE_OPS, FINAL_OPS, Recipe, type Goals, type Step } from './schema.js';
+import { FINAL_OPS, Recipe, isDestructive, type Goals, type Step } from './schema.js';
 import { describeStep, formatBytes, kdpBook, localDate, t, wordWarning, type Lang } from './i18n.js';
 
 export type FileKind = 'pdf' | 'word' | 'image' | 'certificate' | 'other';
@@ -214,6 +214,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
   const inPlace = signsInPlace(recipe, docNames, kinds);
 
   const pageCounts = new Map<string, number>();
+  const forms = new Map<string, core.FormInfo>();
   const warnings: string[] = [...prepared.warnings];
   for (const name of docNames) {
     if (prepared.failed.has(name)) continue; // already explained
@@ -225,6 +226,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
       } else {
         const info = await core.inspect(byName.get(name)!.bytes);
         pageCounts.set(name, info.pageCount);
+        if (info.form) forms.set(name, info.form);
         if (info.signatures > 0) warnings.push(t(lang, inPlace ? 'SIGNATURES_KEPT' : 'SIGNED_INPUT', { name }));
         if (info.missingPages) warnings.push(t(lang, 'MISSING_PAGES', { name, count: info.missingPages }));
         // Signed in place, a protected file keeps its protection: earlier signatures depend on it.
@@ -328,6 +330,28 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
         }
         break;
       }
+      case 'fillForm': {
+        // Forms live in one document: joining several drops their fields.
+        if (docNames.length !== 1) { issues.push({ code: 'FORM_ONE_DOCUMENT', message: t(lang, 'FORM_ONE_DOCUMENT'), step: n }); break; }
+        const name = docNames[0]!;
+        if (prepared.failed.has(name)) break;
+        const form = forms.get(name);
+        if (!form) { issues.push({ code: 'FORM_NO_FIELDS', message: t(lang, 'FORM_NO_FIELDS', { name }), step: n }); break; }
+        const fields = new Map(form.fields.map((f) => [f.name, f]));
+        const overwritten: string[] = [];
+        for (const [field, value] of Object.entries(step.values)) {
+          const info = fields.get(field);
+          if (!info) { issues.push({ code: 'FORM_UNKNOWN_FIELD', message: t(lang, 'FORM_UNKNOWN_FIELD', { field, fields: form.fields.map((f) => f.name).slice(0, 30).join(', ') }), step: n }); continue; }
+          const problem = core.checkFormValue(info, value);
+          if (problem) issues.push({ code: problem.code, message: t(lang, problem.code, problem.details), step: n });
+          else if (info.hasValue) overwritten.push(field);
+        }
+        if (overwritten.length) warnings.push(t(lang, 'FORM_OVERWRITES', { fields: overwritten.join(', ') }));
+        if (form.xfa) warnings.push(t(lang, 'FORM_XFA'));
+        const missing = form.fields.filter((f) => f.required && !f.hasValue && !(f.name in step.values) && f.type !== 'signature').map((f) => f.name);
+        if (missing.length) warnings.push(t(lang, 'FORM_REQUIRED_EMPTY', { fields: missing.join(', ') }));
+        break;
+      }
       case 'split': {
         if (i !== steps.length - 1) issues.push({ code: 'SPLIT_NOT_LAST', message: t(lang, 'SPLIT_NOT_LAST', { index: n }), step: n });
         for (const r of step.ranges ?? []) {
@@ -383,7 +407,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
   }
 
   const destructiveSteps = recipe.steps
-    .map((s, i) => (DESTRUCTIVE_OPS.has(s.op) ? i + 1 : 0))
+    .map((s, i) => (isDestructive(s) ? i + 1 : 0))
     .filter(Boolean);
 
   return {
@@ -400,7 +424,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
         if (names.length === 1 && kinds.get(names[0]!) === 'word') text = t(lang, 'step.convertWord', { file: names[0] });
         else if (!s.files && hasWord) text = t(lang, 'step.mergeAllDocs');
       }
-      return `${i + 1}. ${text}${DESTRUCTIVE_OPS.has(s.op) ? ' ' + t(lang, 'destructive') : ''}`;
+      return `${i + 1}. ${text}${isDestructive(s) ? ' ' + t(lang, 'destructive') : ''}`;
     }),
     warnings,
     goals: describeGoals(recipe.goals, lang),
@@ -648,6 +672,12 @@ async function apply(
       ctx.notes.push(t(ctx.lang, 'note.signed', { name: res.signer.name, issuer: res.signer.issuer, to: localDate(res.signer.validTo) }));
       if (!res.visible) ctx.notes.push(t(ctx.lang, 'note.signedInvisible'));
       return res.bytes;
+    }
+    case 'fillForm': {
+      const { bytes, report } = await core.fillForm(need(), step.values, { flatten: step.flatten, fonts: ctx.fonts });
+      ctx.notes.push(t(ctx.lang, `${report.flattened ? 'note.formFlattened' : 'note.formFilled'}${report.filled.length === 1 ? '1' : ''}`, { count: report.filled.length }));
+      if (report.xfaRemoved) ctx.notes.push(t(ctx.lang, 'note.formXfaRemoved'));
+      return bytes;
     }
     case 'kdpPrepare': {
       const { lang } = ctx;

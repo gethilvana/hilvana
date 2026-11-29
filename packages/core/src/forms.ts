@@ -1,0 +1,246 @@
+/**
+ * PDF forms (AcroForm): what fields a document has, and filling them in.
+ *
+ * Privacy: formFields() describes structure only (names, types, options, whether a field is required
+ * or already filled), never the values typed into the document. That is what agents and the web see.
+ */
+import fontkit from '@pdf-lib/fontkit';
+import {
+  PDFCheckBox, PDFDocument, PDFDropdown, PDFName, PDFOptionList, PDFRadioGroup, PDFSignature, PDFTextField,
+  StandardFonts, type PDFField, type PDFFont,
+} from 'pdf-lib';
+import { HilvanaError } from './errors.js';
+import type { FontSource } from './text.js';
+
+export type FormFieldType = 'text' | 'checkbox' | 'radio' | 'dropdown' | 'list' | 'signature';
+
+export interface FormFieldInfo {
+  name: string;
+  type: FormFieldType;
+  /** Pages (1-based) where the field appears. */
+  pages: number[];
+  required: boolean;
+  readOnly: boolean;
+  /** Whether the field already holds a value. The value itself is never returned. */
+  hasValue: boolean;
+  /** Choices for radio buttons, dropdowns and lists (the labels the form offers). */
+  options?: string[];
+  /** Dropdowns that also accept free text. */
+  editable?: boolean;
+  /** Lists that accept several choices. */
+  multiple?: boolean;
+  /** Text fields: most characters allowed, when the form sets a limit. */
+  maxLength?: number;
+  multiline?: boolean;
+}
+
+export interface FormInfo {
+  fields: FormFieldInfo[];
+  /** The form also carries an XFA version (from Adobe LiveCycle). Hilvana fills the AcroForm and drops the XFA part. */
+  xfa: boolean;
+}
+
+/** A value for a field: text, true/false for a checkbox, an option for a radio or dropdown, several options for a list. */
+export type FormValue = string | boolean | string[];
+
+export interface FillFormOptions {
+  /** Merge the filled fields into the page content, so they can no longer be edited. Default false. */
+  flatten?: boolean;
+  /** Fonts for values outside the standard PDF fonts (Greek, Cyrillic, ✓…). */
+  fonts?: FontSource;
+}
+
+export interface FillFormReport {
+  filled: string[];
+  flattened: boolean;
+  /** The XFA part of the form was removed (only the AcroForm is filled). */
+  xfaRemoved: boolean;
+}
+
+const TRUE = new Set(['true', 'yes', 'y', 'sí', 'si', 's', 'x', 'on', '1', 'checked', 'marcado', 'marcar']);
+const FALSE = new Set(['false', 'no', 'n', 'off', '0', '', 'unchecked', 'desmarcado', 'desmarcar']);
+
+function typeOf(f: PDFField): FormFieldType | undefined {
+  if (f instanceof PDFTextField) return 'text';
+  if (f instanceof PDFCheckBox) return 'checkbox';
+  if (f instanceof PDFRadioGroup) return 'radio';
+  if (f instanceof PDFDropdown) return 'dropdown';
+  if (f instanceof PDFOptionList) return 'list';
+  if (f instanceof PDFSignature) return 'signature';
+  return undefined; // push buttons hold no value
+}
+
+function hasXfa(doc: PDFDocument): boolean {
+  return doc.catalog.getAcroForm()?.dict.has(PDFName.of('XFA')) ?? false;
+}
+
+/** The document's form, read once. undefined when the document has no form fields. */
+function formOf(doc: PDFDocument) {
+  if (!doc.catalog.getAcroForm()) return undefined; // getForm() would create an empty one
+  const form = doc.getForm();
+  return form.getFields().length ? form : undefined;
+}
+
+function pagesOf(doc: PDFDocument, f: PDFField): number[] {
+  const refs = doc.getPages().map((p) => p.ref);
+  const out = new Set<number>();
+  for (const w of f.acroField.getWidgets()) {
+    const p = w.P();
+    const i = p ? refs.findIndex((r) => r === p) : -1;
+    if (i >= 0) out.add(i + 1);
+    else {
+      // Widgets without /P: find the page whose annotations hold them.
+      doc.getPages().forEach((page, n) => {
+        const annots = page.node.Annots();
+        if (annots?.asArray().some((a) => doc.context.lookup(a) === w.dict)) out.add(n + 1);
+      });
+    }
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+/** Describes a loaded document's form fields, without their values. */
+export function describeForm(doc: PDFDocument): FormInfo | undefined {
+  const xfa = hasXfa(doc);
+  const form = formOf(doc);
+  if (!form) return undefined;
+  const fields: FormFieldInfo[] = [];
+  for (const f of form.getFields()) {
+    const type = typeOf(f);
+    if (!type) continue;
+    const info: FormFieldInfo = { name: f.getName(), type, pages: pagesOf(doc, f), required: f.isRequired(), readOnly: f.isReadOnly(), hasValue: false };
+    if (f instanceof PDFTextField) {
+      info.hasValue = !!f.getText();
+      const max = f.getMaxLength();
+      if (max !== undefined) info.maxLength = max;
+      if (f.isMultiline()) info.multiline = true;
+    } else if (f instanceof PDFCheckBox) info.hasValue = f.isChecked();
+    else if (f instanceof PDFRadioGroup) { info.options = f.getOptions(); info.hasValue = f.getSelected() !== undefined; }
+    else if (f instanceof PDFDropdown) { info.options = f.getOptions(); info.hasValue = f.getSelected().length > 0; if (f.isEditable()) info.editable = true; }
+    else if (f instanceof PDFOptionList) { info.options = f.getOptions(); info.hasValue = f.getSelected().length > 0; if (f.isMultiselect()) info.multiple = true; }
+    else if (f instanceof PDFSignature) info.hasValue = !!f.acroField.dict.get(PDFName.of('V'));
+    fields.push(info);
+  }
+  return fields.length ? { fields, xfa } : undefined;
+}
+
+/** The form of a PDF, structure only (see describeForm). */
+export async function formFields(bytes: Uint8Array): Promise<FormInfo | undefined> {
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false, ignoreEncryption: true });
+  return describeForm(doc);
+}
+
+/** Why a value does not fit a field, as a stable code with details; undefined when it fits. */
+export function checkFormValue(field: FormFieldInfo, value: FormValue): { code: string; details: Record<string, unknown> } | undefined {
+  const d = { field: field.name };
+  if (field.type === 'signature') return { code: 'FORM_SIGNATURE_FIELD', details: d };
+  if (field.readOnly) return { code: 'FORM_READ_ONLY', details: d };
+  switch (field.type) {
+    case 'text':
+      if (typeof value !== 'string') return { code: 'FORM_VALUE_TYPE', details: { ...d, expected: 'text' } };
+      if (field.maxLength !== undefined && [...value].length > field.maxLength) return { code: 'FORM_TOO_LONG', details: { ...d, max: field.maxLength } };
+      if (!field.multiline && /[\r\n]/.test(value)) return { code: 'FORM_NOT_MULTILINE', details: d };
+      return undefined;
+    case 'checkbox':
+      if (typeof value === 'boolean') return undefined;
+      if (typeof value === 'string' && (TRUE.has(value.trim().toLowerCase()) || FALSE.has(value.trim().toLowerCase()))) return undefined;
+      return { code: 'FORM_VALUE_TYPE', details: { ...d, expected: 'true/false' } };
+    case 'radio':
+    case 'dropdown':
+    case 'list': {
+      const values = Array.isArray(value) ? value : typeof value === 'string' ? [value] : undefined;
+      if (!values) return { code: 'FORM_VALUE_TYPE', details: { ...d, expected: 'option' } };
+      if (values.length > 1 && !field.multiple) return { code: 'FORM_ONE_OPTION', details: d };
+      if (field.editable) return undefined;
+      const bad = values.find((v) => !matchOption(field.options ?? [], v));
+      return bad === undefined ? undefined : { code: 'FORM_UNKNOWN_OPTION', details: { ...d, value: bad, options: (field.options ?? []).join(', ') } };
+    }
+  }
+}
+
+/** Options match exactly, or ignoring case and accents ("si" matches "Sí"). */
+function matchOption(options: string[], value: string): string | undefined {
+  if (options.includes(value)) return value;
+  const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+  return options.find((o) => norm(o) === norm(value));
+}
+
+function winAnsi(font: PDFFont, text: string): boolean {
+  try { font.encodeText(text); return true; } catch { return false; }
+}
+
+/**
+ * Fills form fields by name and returns a new PDF. Values are checked first (unknown fields, wrong
+ * types, options the form does not offer, text over the field's limit): nothing is written unless
+ * every value fits. With `flatten`, the filled form becomes part of the page and can no longer be edited.
+ */
+export async function fillForm(bytes: Uint8Array, values: Record<string, FormValue>, opts: FillFormOptions = {}): Promise<{ bytes: Uint8Array; report: FillFormReport }> {
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  const xfa = hasXfa(doc);
+  const info = describeForm(doc);
+  if (!info) throw new HilvanaError('FORM_NO_FIELDS');
+  const byName = new Map(info.fields.map((f) => [f.name, f]));
+  for (const [name, value] of Object.entries(values)) {
+    const field = byName.get(name);
+    if (!field) throw new HilvanaError('FORM_UNKNOWN_FIELD', { field: name, fields: info.fields.map((f) => f.name).slice(0, 30).join(', ') });
+    const problem = checkFormValue(field, value);
+    if (problem) throw new HilvanaError(problem.code as never, problem.details);
+  }
+
+  const form = doc.getForm(); // also drops any XFA part, which pdf-lib cannot fill
+  const helvetica = await doc.embedFont(StandardFonts.Helvetica);
+  let fallback: { font: PDFFont; has: (cp: number) => boolean }[] | undefined;
+  const fontFor = async (value: string): Promise<PDFFont> => {
+    const text = value.replace(/[\r\n\t]/g, ''); // line breaks are layout, not glyphs
+    if (winAnsi(helvetica, text)) return helvetica;
+    if (!opts.fonts) throw new HilvanaError('UNSUPPORTED_CHARACTERS', { chars: [...new Set([...text].filter((c) => !winAnsi(helvetica, c)))].join('') });
+    if (!fallback) {
+      doc.registerFontkit(fontkit);
+      const sources = typeof opts.fonts === 'function' ? await opts.fonts() : opts.fonts;
+      fallback = [];
+      for (const src of sources) {
+        const kit = fontkit.create(src as never) as unknown as { hasGlyphForCodePoint(cp: number): boolean };
+        fallback.push({ font: await doc.embedFont(src, { subset: true }), has: (cp) => kit.hasGlyphForCodePoint(cp) });
+      }
+    }
+    // A field is drawn with one font: the first that has every character of its value.
+    const cps = [...text].map((c) => c.codePointAt(0)!).filter((cp) => cp > 32);
+    const face = fallback.find((f) => cps.every((cp) => f.has(cp)));
+    if (face) return face.font;
+    // No single font has them all (say, Greek and Latin letters in one field): name what the closest one lacks.
+    const best = fallback.reduce((a, f) => (cps.filter((cp) => f.has(cp)).length > cps.filter((cp) => a.has(cp)).length ? f : a), fallback[0]!);
+    throw new HilvanaError('FORM_MIXED_SCRIPTS', { chars: [...new Set([...text].filter((c) => c.codePointAt(0)! > 32 && !best?.has(c.codePointAt(0)!)))].join('') });
+  };
+
+  const filled: string[] = [];
+  for (const [name, value] of Object.entries(values)) {
+    const f = form.getField(name);
+    if (f instanceof PDFTextField) {
+      const text = value as string;
+      f.setText(text);
+      // Multiline fields with automatic size: pdf-lib picks one that can cut the last line; Acrobat uses 12 pt.
+      const da = f.acroField.getDefaultAppearance() ?? '';
+      if (f.isMultiline() && /(^|\s)0(\.0+)?\s+Tf/.test(da)) f.setFontSize(10);
+      f.updateAppearances(await fontFor(text));
+    } else if (f instanceof PDFCheckBox) {
+      const on = typeof value === 'boolean' ? value : TRUE.has(String(value).trim().toLowerCase());
+      if (on) f.check(); else f.uncheck();
+    } else if (f instanceof PDFRadioGroup) {
+      f.select(matchOption(f.getOptions(), String(Array.isArray(value) ? value[0] : value))!);
+    } else if (f instanceof PDFDropdown) {
+      const v = String(Array.isArray(value) ? value[0] : value);
+      f.select(matchOption(f.getOptions(), v) ?? v);
+      f.updateAppearances(await fontFor(v));
+    } else if (f instanceof PDFOptionList) {
+      const vs = (Array.isArray(value) ? value : [String(value)]).map((v) => matchOption(f.getOptions(), v)!);
+      f.select(vs);
+      f.updateAppearances(await fontFor(f.getOptions().join('')));
+    }
+    filled.push(name);
+  }
+  if (opts.flatten) form.flatten();
+  // Appearances of text fields were drawn above with a font that has their characters; the rest
+  // (check boxes, radio buttons) need no font.
+  const out = await doc.save({ updateFieldAppearances: true, useObjectStreams: true });
+  return { bytes: out, report: { filled, flattened: !!opts.flatten, xfaRemoved: xfa } };
+}
