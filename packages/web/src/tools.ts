@@ -23,6 +23,7 @@ export const TOOLS: Tool[] = [
   { id: 'word', group: 'convert', accept: 'word', single: false },
   { id: 'images', group: 'convert', accept: 'images', single: false },
   { id: 'ocr', group: 'convert', accept: 'docs', single: true },
+  { id: 'toimages', group: 'convert', accept: 'docs', single: true },
   { id: 'kdp', group: 'convert', accept: 'docs', single: true },
   { id: 'sign', group: 'mark', accept: 'docs', single: true },
   { id: 'form', group: 'mark', accept: 'pdf', single: true },
@@ -99,6 +100,10 @@ export interface Options {
   formValues: Record<string, FormValue>;
   /** Merge the filled form into the page so it can no longer be edited. */
   formFlatten: boolean;
+  /** PDF to images: format, resolution in pixels per inch, and which pages. */
+  imgFormat: 'jpg' | 'png';
+  imgDpi: 72 | 150 | 300;
+  imgPages: PagesChoice;
 }
 
 export type FormValue = string | boolean | string[];
@@ -162,6 +167,9 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     kdpPad: false,
     formValues: {},
     formFlatten: false,
+    imgFormat: 'jpg',
+    imgDpi: 150,
+    imgPages: { mode: 'all', custom: '' },
   };
 }
 
@@ -258,9 +266,46 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
     }
     case 'ocr': return base([{ op: 'ocr', language: o.ocrLanguage }]);
     case 'recipes': throw new Error('Saved recipes are run as saved, not built from options.');
+    case 'toimages': throw new Error('Pages are drawn on this page, not by a recipe.');
     case 'split': {
       const ranges = splitRanges(o);
       return { version: 1, steps: [{ op: 'split', ...(ranges ? { ranges } : {}) }], output: out() };
     }
   }
+}
+
+/**
+ * Pages (1-based, in order) a page choice selects in a document of `count` pages, or undefined when the
+ * expression is invalid. The same syntax as @hilvana/core's parsePageRange ("1-3,5", "last", "last-1",
+ * "4-last", "odd", "even", "all"); a test keeps them in step. Here so the page does not load the engine.
+ */
+export function pagesOf(choice: PagesChoice, count: number): number[] | undefined {
+  const expr = pagesExpr(choice);
+  if (!expr || count < 1) return undefined;
+  const tokens = expr.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+  if (!tokens.length) return undefined;
+  const resolve = (tok: string): number | undefined => {
+    if (tok === 'last') return count;
+    const m = /^last-(\d+)$/.exec(tok);
+    if (m) return count - Number(m[1]);
+    return /^\d+$/.test(tok) ? Number(tok) : undefined;
+  };
+  const out: number[] = [];
+  for (const tok of tokens) {
+    if (tok === 'all') { for (let i = 1; i <= count; i++) out.push(i); continue; }
+    if (tok === 'odd' || tok === 'even') { for (let i = tok === 'odd' ? 1 : 2; i <= count; i += 2) out.push(i); continue; }
+    const range = /^(\d+|last(?:-\d+)?)-(\d+|last(?:-\d+)?)$/.exec(tok);
+    if (range && !/^last-\d+$/.test(tok)) {
+      const a = resolve(range[1]!);
+      const b = resolve(range[2]!);
+      if (a === undefined || b === undefined || a > b) return undefined;
+      for (let i = a; i <= b; i++) out.push(i);
+      continue;
+    }
+    const n = resolve(tok);
+    if (n === undefined) return undefined;
+    out.push(n);
+  }
+  if (out.some((n) => n < 1 || n > count)) return undefined;
+  return [...new Set(out)].sort((a, b) => a - b);
 }

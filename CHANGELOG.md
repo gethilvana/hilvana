@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0 · 2026-11-29
+
+- **Web**: new **PDF to images** tool (`#/toimages`).
+  - Saves the chosen pages as JPG or PNG at 72, 150 or 300 ppi, one file each, plus a .zip. It is meant for previews, social posts, a book's Amazon listing, or sending a single page.
+  - Pages are drawn in the browser with pdf.js, one at a time, on a white background. The images carry no metadata.
+  - Very large pages are limited to 6000 pixels a side.
+  - Result rows show each image as its own thumbnail, with its size in pixels.
+  - The web's page expressions (`pagesOf`) follow the engine's exactly: a property test compares them over 500 cases.
+  - Not in the CLI or MCP: drawing pages in Node needs a native module, and agents must not receive page images.
+
 ## 0.18.2 · 2026-11-29
 
 Found by testing the IRS W-9 through the Claude Desktop extension.

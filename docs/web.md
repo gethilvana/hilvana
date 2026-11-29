@@ -25,6 +25,7 @@ Las pruebas de navegador (`packages/web/e2e/privacy.spec.ts`) verifican la polí
 | | Imágenes a PDF | `fromImages` |
 | | Reconocer texto (OCR), en el navegador | `ocr` |
 | | Preparar para KDP (revisión en vivo y corrección) | `kdpPrepare` |
+| | PDF a imágenes (JPG o PNG, 72/150/300 ppp, páginas a elegir, .zip) | — (solo en la web: se dibuja en el navegador) |
 | Firmar y marcar | Firmar (dibujada o imagen) | `sign` |
 | | Llenar formulario (un campo por cada campo del PDF; solo se cambia lo que escribes; opción de aplanar) | `fillForm` |
 | | Firma digital (certificado .p12/.pfx) | `signDigital` |

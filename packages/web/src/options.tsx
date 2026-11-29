@@ -329,6 +329,15 @@ export function ToolOptions({ s, tool, o, set }: { s: Strings; tool: string; o: 
           <Range label={f.opacity} value={o.watermarkOpacity} min={0.05} max={0.6} step={0.05} format={(v) => `${Math.round(v * 100)} %`} onChange={(v) => set('watermarkOpacity', v)} />
         </div>
       );
+    case 'toimages':
+      return (
+        <div class="field-group">
+          <Select<Options['imgFormat']> label={s.toimages.format} value={o.imgFormat} onChange={(v) => set('imgFormat', v)} options={[['jpg', s.toimages.jpg], ['png', s.toimages.png]]} />
+          <Select<Options['imgDpi']> label={s.toimages.dpi} value={o.imgDpi} onChange={(v) => set('imgDpi', v)} options={[[72, s.toimages.dpi72], [150, s.toimages.dpi150], [300, s.toimages.dpi300]]} />
+          <PagesField s={s} value={o.imgPages} onChange={(v) => set('imgPages', v)} />
+          <p class="hint">{s.toimages.hint}</p>
+        </div>
+      );
     case 'compress':
       return (
         <div class="field-group">

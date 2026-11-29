@@ -22,9 +22,10 @@ function useObjectUrl(bytes: Uint8Array, type: string) {
 }
 
 function OutputRow({ s, out }: { s: Strings; out: Output }) {
-  const url = useObjectUrl(out.bytes, 'application/pdf');
+  const url = useObjectUrl(out.bytes, out.type ?? 'application/pdf');
   const [thumb, setThumb] = useState<string>();
   useEffect(() => {
+    if (out.type) { setThumb(url); return; } // an image is its own thumbnail
     let live = true;
     let destroy: (() => void) | undefined;
     // Previews are optional: if the result goes away while one is still drawing, pdf.js cancels it.
@@ -43,7 +44,7 @@ function OutputRow({ s, out }: { s: Strings; out: Output }) {
       <span class="thumb">{thumb ? <img src={thumb} alt="" /> : <span class="thumb-blank" />}</span>
       <div class="file-main">
         <span class="file-name">{out.name}</span>
-        <span class="file-meta">{[s.result.pages(out.pageCount), formatSize(out.bytes.byteLength)].join(', ')}</span>
+        <span class="file-meta">{[out.type ? s.result.pixels(out.width ?? 0, out.height ?? 0) : s.result.pages(out.pageCount), formatSize(out.bytes.byteLength)].join(', ')}</span>
       </div>
       <a class="btn btn-thread" href={url} download={out.name}>{s.result.download}</a>
     </li>

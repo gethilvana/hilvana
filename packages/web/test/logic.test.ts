@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { Recipe } from '@hilvana/recipes';
 import { KDP_TRIMS as CORE_KDP_TRIMS, parsePageRange } from '@hilvana/core';
 import { strings } from '../src/i18n';
-import { KDP_INKS, KDP_TRIMS, TOOLS, buildRecipe, compactRange, defaultOptions, pagesExpr, type Options } from '../src/tools';
+import { KDP_INKS, KDP_TRIMS, TOOLS, buildRecipe, compactRange, defaultOptions, pagesExpr, pagesOf, type Options } from '../src/tools';
 
 
 const anchor = fc.constantFrom('top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right', 'center' as const);
@@ -46,12 +46,15 @@ const options: fc.Arbitrary<Options> = fc.record({
   kdpPad: fc.boolean(),
   formValues: fc.dictionary(fc.constantFrom('nombre', 'ciudad', 'acepta', 'dias'), fc.oneof(text, fc.boolean(), fc.array(text, { minLength: 1, maxLength: 3 })), { maxKeys: 4 }),
   formFlatten: fc.boolean(),
+  imgFormat: fc.constantFrom('jpg', 'png' as const),
+  imgDpi: fc.constantFrom(72, 150, 300 as const),
+  imgPages: pagesChoice,
   redactPatterns: fc.subarray(['email', 'card', 'number', 'phone'] as const),
   redactAreas: fc.array(fc.record({ page: fc.integer({ min: 1, max: 50 }), x: fc.double({ min: -100, max: 1000, noNaN: true }), y: fc.double({ min: -100, max: 1000, noNaN: true }), width: fc.double({ min: 1, max: 600, noNaN: true }), height: fc.double({ min: 1, max: 600, noNaN: true }) }), { maxLength: 5 }),
 }) as fc.Arbitrary<Options>;
 
 describe('recipes built by the web tools', () => {
-  const recipeTools = TOOLS.filter((t) => t.id !== 'recipes'); // every tool but saved recipes builds one
+  const recipeTools = TOOLS.filter((t) => t.id !== 'recipes' && t.id !== 'toimages'); // saved recipes run as saved; images are drawn on the page
 
   it('are always valid against the recipe schema, for any option the UI can produce', () => {
     fc.assert(fc.property(options, fc.constantFrom(...recipeTools.map((t) => t.id)), fc.constantFrom('es', 'en' as const), (o, tool, lang) => {
@@ -226,5 +229,25 @@ describe('the page stays light', async () => {
     const { hidePasswords } = await import('../src/saved');
     const r = { version: 1 as const, steps: [{ op: 'merge' as const }, { op: 'protect' as const, password: 'x', allowCopy: false }] };
     expect(hidePasswords(r)).toEqual(redactRecipe(r));
+  });
+});
+
+describe('pagesOf (PDF to images)', () => {
+  const expr = fc.oneof(
+    fc.constantFrom('all', 'last', 'odd', 'even', 'last-1', '2-last', '1,,3', ' 3 , 1 ', '1 - 3', 'x', '0', '5-2', 'last-9'),
+    fc.array(fc.oneof(fc.integer({ min: 0, max: 12 }).map(String), fc.tuple(fc.integer({ min: 0, max: 12 }), fc.integer({ min: 0, max: 12 })).map(([a, b]) => `${a}-${b}`)), { minLength: 1, maxLength: 4 }).map((a) => a.join(',')),
+  );
+  it('reads page expressions exactly as the engine does', () => {
+    fc.assert(fc.property(expr, fc.integer({ min: 1, max: 10 }), (e, count) => {
+      let engine: number[] | undefined;
+      try { engine = parsePageRange(e, count).map((i) => i + 1); } catch { engine = undefined; }
+      expect(pagesOf({ mode: 'custom', custom: e }, count)).toEqual(engine);
+    }), { numRuns: 500 });
+  });
+  it('covers the page choices of the menu', () => {
+    expect(pagesOf({ mode: 'all', custom: '' }, 3)).toEqual([1, 2, 3]);
+    expect(pagesOf({ mode: 'first', custom: '' }, 3)).toEqual([1]);
+    expect(pagesOf({ mode: 'last', custom: '' }, 3)).toEqual([3]);
+    expect(pagesOf({ mode: 'custom', custom: '' }, 3)).toBeUndefined();
   });
 });

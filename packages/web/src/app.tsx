@@ -5,6 +5,7 @@ import { Engine } from './engine';
 import { DropZone, FileList, type Doc } from './files';
 import { initialLang, saveLang, strings, type ToolId } from './i18n';
 import { PageGrid, SignaturePad, ToolOptions } from './options';
+import type { Output } from './protocol';
 import { ResultPanel, type Result } from './result';
 import { CertificatePanel, ProtectPanel, type Certificate } from './security';
 import { RecipesPanel, type ApplyMode } from './recipes';
@@ -13,7 +14,7 @@ import { KdpPanel } from './kdp';
 import { RedactPanel } from './redact';
 import { hidePasswords, imagesIn, loadRecipes, saveRecipe, secretIn, type SavedRecipe } from './saved';
 import { openPreview } from './thumbs';
-import { GROUPS, TOOLS, accepts, buildRecipe, defaultOptions, redactTerms, splitRanges, type Options } from './tools';
+import { GROUPS, TOOLS, accepts, buildRecipe, defaultOptions, pagesOf, redactTerms, splitRanges, type Options } from './tools';
 import { Dialog, PrivacyNote, Stitch, Wordmark } from './ui';
 
 const SOURCE = 'https://github.com/gethilvana/hilvana';
@@ -188,6 +189,8 @@ export function App() {
   else if (tool.id === 'split' && options.splitMode === 'ranges' && !splitRanges(options)) blocker = s.needRanges;
   else if (tool.id === 'certify' && cert?.status !== 'ready') blocker = s.certify.missing;
   else if (tool.id === 'redact' && !redactTerms(options).length && !options.redactPatterns.length && !options.redactAreas.length) blocker = s.redact.nothing;
+  else if (tool.id === 'toimages' && first && !first.preview) blocker = s.toimages.noPreview;
+  else if (tool.id === 'toimages' && first?.preview && !pagesOf(options.imgPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'form' && first?.info && !first.info.form) blocker = s.form.noFields;
   else if (tool.id === 'form' && !Object.keys(options.formValues).length) blocker = s.form.nothing;
   else if (tool.id === 'recipes' && !savedRecipe) blocker = s.saved.pick;
@@ -223,6 +226,21 @@ export function App() {
         }
         const recipe = buildRecipe('ocr', options, [first!.name], lang);
         res = { ...(await engine.run(recipe, [{ id: first!.id, name: first!.name }], lang, words)), recipe };
+      } else if (tool.id === 'toimages') {
+        // Drawn here, one page at a time, like OCR: no recipe, nothing leaves the page.
+        const preview = first!.preview!;
+        const pages = pagesOf(options.imgPages, preview.pageCount)!;
+        const type = options.imgFormat === 'png' ? 'image/png' as const : 'image/jpeg' as const;
+        const stem = first!.name.replace(/\.[^.]+$/, '');
+        const width = String(preview.pageCount).length;
+        const outputs: Output[] = [];
+        for (const [i, n] of pages.entries()) {
+          if (mine !== runId.current) return;
+          setProgress(s.toimages.progress(i + 1, pages.length));
+          const img = await preview.image(n, options.imgDpi, type);
+          outputs.push({ name: `${stem}-${lang === 'es' ? 'pagina' : 'page'}-${String(n).padStart(width, '0')}.${options.imgFormat}`, bytes: img.bytes, pageCount: 1, type, width: img.width, height: img.height });
+        }
+        res = { outputs, notes: [s.toimages.done(outputs.length, options.imgDpi)], warnings: [], zipName: `${stem}-${lang === 'es' ? 'imagenes' : 'images'}.zip` };
       } else if (tool.id === 'recipes') {
         const recipe = savedRecipe!.recipe;
         const files = [...usable.map((d) => ({ id: d.id, name: d.name })), ...imagesIn(recipe).map((n) => ({ id: `img:${n}`, name: n }))];
