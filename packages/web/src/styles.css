@@ -205,6 +205,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .redact textarea:focus { border-color: var(--thread); }
 .redact-status { font-weight: 700; min-height: 1.4em; }
 .kdp-report { display: grid; gap: 0.5rem; }
+.form-fields label, .form-fields legend { overflow-wrap: anywhere; }
 .kdp-report h3 { margin: 0; font-size: var(--t-m); }
 .kdp-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
 .kdp-lines li { display: flex; gap: 0.5rem; align-items: baseline; }

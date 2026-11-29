@@ -38,7 +38,6 @@ function FieldInput({ s, id, field, value, onChange }: { s: Strings; id: string;
   const f = s.form;
   const label = `${field.label ?? field.name}${field.required ? ` (${f.required})` : ''}`;
   const notes = [
-    field.label ? field.name : '',
     field.pages.length ? f.page(field.pages.join(', ')) : '',
     field.type === 'signature' ? f.signature : field.readOnly ? f.readOnly : field.hasValue && field.type !== 'checkbox' ? f.hasValue : '',
     field.maxLength !== undefined ? f.max(field.maxLength) : '',
