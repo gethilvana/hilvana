@@ -44,6 +44,8 @@ const options: fc.Arbitrary<Options> = fc.record({
   kdpInk: fc.constantFrom(...KDP_INKS),
   kdpFit: fc.boolean(),
   kdpPad: fc.boolean(),
+  formValues: fc.dictionary(fc.constantFrom('nombre', 'ciudad', 'acepta', 'dias'), fc.oneof(text, fc.boolean(), fc.array(text, { minLength: 1, maxLength: 3 })), { maxKeys: 4 }),
+  formFlatten: fc.boolean(),
   redactPatterns: fc.subarray(['email', 'card', 'number', 'phone'] as const),
   redactAreas: fc.array(fc.record({ page: fc.integer({ min: 1, max: 50 }), x: fc.double({ min: -100, max: 1000, noNaN: true }), y: fc.double({ min: -100, max: 1000, noNaN: true }), width: fc.double({ min: 1, max: 600, noNaN: true }), height: fc.double({ min: 1, max: 600, noNaN: true }) }), { maxLength: 5 }),
 }) as fc.Arbitrary<Options>;
@@ -54,6 +56,7 @@ describe('recipes built by the web tools', () => {
   it('are always valid against the recipe schema, for any option the UI can produce', () => {
     fc.assert(fc.property(options, fc.constantFrom(...recipeTools.map((t) => t.id)), fc.constantFrom('es', 'en' as const), (o, tool, lang) => {
       if (tool === 'pages' && !o.pagesOrder) return; // the button is disabled until something changes
+      if (tool === 'form' && !Object.keys(o.formValues).length) return; // likewise, until a field is filled in
       if ((tool === 'sign' || tool === 'stamp') && (o.signPages.mode === 'custom' || o.stampPages.mode === 'custom') && !o.signPages.custom.trim() && !o.stampPages.custom.trim()) return;
       const r = buildRecipe(tool, o, ['a.pdf', 'b.pdf'], lang);
       const parsed = Recipe.safeParse(r);
@@ -63,13 +66,13 @@ describe('recipes built by the web tools', () => {
 
   it('use the default options of each language without errors', () => {
     for (const lang of ['es', 'en'] as const) {
-      const o = { ...defaultOptions(strings[lang]), pagesOrder: [2, 1] };
+      const o = { ...defaultOptions(strings[lang]), pagesOrder: [2, 1], formValues: { nombre: 'Ana' } };
       for (const t of recipeTools) expect(Recipe.safeParse(buildRecipe(t.id, o, ['a.pdf'], lang)).success).toBe(true);
     }
   });
 
   it('name outputs per language without unsafe characters', () => {
-    const o = { ...defaultOptions(strings.es), pagesOrder: [1] };
+    const o = { ...defaultOptions(strings.es), pagesOrder: [1], formValues: { nombre: 'Ana' } };
     for (const t of recipeTools) {
       for (const lang of ['es', 'en'] as const) expect(buildRecipe(t.id, o, ['a.pdf'], lang).output?.filename).toMatch(/^\{name\}(-[a-z-]+)?$/);
     }
@@ -107,6 +110,12 @@ describe('recipes built by the web tools', () => {
 
   it('offer the same KDP trim sizes as the engine', () => {
     expect(KDP_TRIMS).toEqual(CORE_KDP_TRIMS);
+  });
+
+  it('fill in only the form fields the person changed, flattening only when asked', () => {
+    const o = { ...defaultOptions(strings.es), formValues: { nombre: 'Ana', acepta: true } };
+    expect(buildRecipe('form', o, ['solicitud.pdf'], 'es').steps).toEqual([{ op: 'fillForm', values: { nombre: 'Ana', acepta: true } }]);
+    expect(buildRecipe('form', { ...o, formFlatten: true }, ['solicitud.pdf'], 'en').steps).toEqual([{ op: 'fillForm', values: { nombre: 'Ana', acepta: true }, flatten: true }]);
   });
 
   it('rotate every page when none is chosen', () => {

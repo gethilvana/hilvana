@@ -6,7 +6,7 @@
  */
 import fontkit from '@pdf-lib/fontkit';
 import {
-  PDFCheckBox, PDFDocument, PDFDropdown, PDFName, PDFOptionList, PDFRadioGroup, PDFSignature, PDFTextField,
+  PDFCheckBox, PDFDocument, PDFDropdown, PDFHexString, PDFName, PDFString, PDFOptionList, PDFRadioGroup, PDFSignature, PDFTextField,
   StandardFonts, type PDFField, type PDFFont,
 } from 'pdf-lib';
 import { HilvanaError } from './errors.js';
@@ -16,6 +16,8 @@ export type FormFieldType = 'text' | 'checkbox' | 'radio' | 'dropdown' | 'list' 
 
 export interface FormFieldInfo {
   name: string;
+  /** The field's description in the form (its tooltip, /TU), often the human label when names are like "Text1". */
+  label?: string;
   type: FormFieldType;
   /** Pages (1-based) where the field appears. */
   pages: number[];
@@ -109,6 +111,9 @@ export function describeForm(doc: PDFDocument): FormInfo | undefined {
     const type = typeOf(f);
     if (!type) continue;
     const info: FormFieldInfo = { name: f.getName(), type, pages: pagesOf(doc, f), required: f.isRequired(), readOnly: f.isReadOnly(), hasValue: false };
+    const tu = f.acroField.dict.lookup(PDFName.of('TU'));
+    const label = tu instanceof PDFString || tu instanceof PDFHexString ? tu.decodeText().trim() : '';
+    if (label && label !== info.name) info.label = label.slice(0, 200);
     if (f instanceof PDFTextField) {
       info.hasValue = !!f.getText();
       const max = f.getMaxLength();

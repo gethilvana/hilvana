@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 · 2026-11-28
+
+- **Web**: new **Fill in a form** tool (`#/form`).
+  - One input per PDF field, of the kind the field asks for: text (with its limit), multiline text, dropdown, radio buttons, single or multiple list, and check box. Read-only and signature fields are shown but disabled.
+  - Only the fields the person changes go into the recipe; the rest keep what the PDF already says, which the page never reads out.
+  - The form can be flattened, and the PDF's own field descriptions are used as labels.
+  - Like every tool, it runs on the device with no external requests. WCAG 2.1 AA is checked.
+- **@hilvana/core**: `FormFieldInfo.label` takes the field's description in the form (`/TU`), the human label when fields are named like "Text1". The CLI shows it in `hilvana form`.
+
 ## 0.17.0 · 2026-11-28
 
 - **Forms** (decision D29: a gap that keeps the privacy promise):

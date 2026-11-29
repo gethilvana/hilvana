@@ -474,7 +474,7 @@ async function main(argv: string[]) {
         if (!info) { process.stdout.write(`  ${t(lang, 'FORM_NO_FIELDS', { name: path.basename(input) })}\n`); process.exitCode = 1; return; }
         for (const f of info.fields) {
           const extra = [f.required ? (lang === 'es' ? 'obligatorio' : 'required') : '', f.readOnly ? (lang === 'es' ? 'solo lectura' : 'read-only') : '', f.hasValue ? (lang === 'es' ? 'con valor' : 'has a value') : '', f.maxLength ? `max ${f.maxLength}` : ''].filter(Boolean);
-          process.stdout.write(`  ${f.name}  (${f.type}${extra.length ? ', ' + extra.join(', ') : ''}; p. ${f.pages.join(',')})${f.options ? `: ${f.options.join(' | ')}` : ''}\n`);
+          process.stdout.write(`  ${f.name}${f.label ? ` «${f.label}»` : ''}  (${f.type}${extra.length ? ', ' + extra.join(', ') : ''}; p. ${f.pages.join(',')})${f.options ? `: ${f.options.join(' | ')}` : ''}\n`);
         }
         return;
       }

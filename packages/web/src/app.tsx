@@ -8,6 +8,7 @@ import { PageGrid, SignaturePad, ToolOptions } from './options';
 import { ResultPanel, type Result } from './result';
 import { CertificatePanel, ProtectPanel, type Certificate } from './security';
 import { RecipesPanel, type ApplyMode } from './recipes';
+import { FormPanel } from './form';
 import { KdpPanel } from './kdp';
 import { RedactPanel } from './redact';
 import { hidePasswords, imagesIn, loadRecipes, saveRecipe, secretIn, type SavedRecipe } from './saved';
@@ -83,7 +84,7 @@ export function App() {
     setBusy(false);
     setResult(null);
     setError(null);
-    setOptions((o) => ({ ...o, pagesOrder: null, rotatePages: [], redactAreas: [] }));
+    setOptions((o) => ({ ...o, pagesOrder: null, rotatePages: [], redactAreas: [], formValues: {} }));
     clearSecrets();
     setRecipes(loadRecipes()); // another tab may have saved some
     setDocs((current) => {
@@ -145,7 +146,7 @@ export function App() {
       if (tool.single) list.forEach(drop);
       return tool.single ? fresh : [...list, ...fresh];
     });
-    if (tool.id === 'pages' || tool.id === 'rotate' || tool.id === 'redact') setOptions((o) => ({ ...o, pagesOrder: null, rotatePages: [], redactAreas: [] }));
+    if (tool.id === 'pages' || tool.id === 'rotate' || tool.id === 'redact' || tool.id === 'form') setOptions((o) => ({ ...o, pagesOrder: null, rotatePages: [], redactAreas: [], formValues: {} }));
     await Promise.all(chosen.map(async (file, i) => {
       const doc = fresh[i]!;
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -187,6 +188,8 @@ export function App() {
   else if (tool.id === 'split' && options.splitMode === 'ranges' && !splitRanges(options)) blocker = s.needRanges;
   else if (tool.id === 'certify' && cert?.status !== 'ready') blocker = s.certify.missing;
   else if (tool.id === 'redact' && !redactTerms(options).length && !options.redactPatterns.length && !options.redactAreas.length) blocker = s.redact.nothing;
+  else if (tool.id === 'form' && first?.info && !first.info.form) blocker = s.form.noFields;
+  else if (tool.id === 'form' && !Object.keys(options.formValues).length) blocker = s.form.nothing;
   else if (tool.id === 'recipes' && !savedRecipe) blocker = s.saved.pick;
   else if (tool.id === 'recipes' && imagesIn(savedRecipe!.recipe).some((n) => !recipeImages[n])) blocker = s.saved.imageMissing(imagesIn(savedRecipe!.recipe).find((n) => !recipeImages[n])!);
   else if (tool.id === 'protect' && newPassword && newPassword !== newPassword2) blocker = s.protect.mismatch;
@@ -336,7 +339,7 @@ export function App() {
               onRemove={(id) => setDocs((list) => {
                 const d = list.find((x) => x.id === id);
                 if (d) drop(d);
-                if (tool.id === 'pages' || tool.id === 'rotate' || tool.id === 'redact') setOptions((o) => ({ ...o, pagesOrder: null, rotatePages: [], redactAreas: [] }));
+                if (tool.id === 'pages' || tool.id === 'rotate' || tool.id === 'redact' || tool.id === 'form') setOptions((o) => ({ ...o, pagesOrder: null, rotatePages: [], redactAreas: [], formValues: {} }));
                 return list.filter((x) => x.id !== id);
               })}
               onUnlock={unlockFile}
@@ -365,6 +368,7 @@ export function App() {
               manyFiles={usable.length > 1} images={recipeImages} onImage={chooseRecipeImage} />
             )}
 
+            {tool.id === 'form' && first?.info?.form && <FormPanel key={first.id} s={s} form={first.info.form} o={options} set={setOption} />}
             {tool.id === 'kdp' && first && <KdpPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} o={options} set={setOption} />}
             {tool.id === 'redact' && first && <RedactPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} preview={first.preview} o={options} set={setOption} />}
 
@@ -414,7 +418,7 @@ export function App() {
               setDocs((list) => { list.forEach(drop); return []; });
               setSignature(null);
               clearSecrets();
-              setOptions((o) => ({ ...o, pagesOrder: null, rotatePages: [], redactAreas: [] }));
+              setOptions((o) => ({ ...o, pagesOrder: null, rotatePages: [], redactAreas: [], formValues: {} }));
             }} />}
           </div>
         </main>
