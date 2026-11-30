@@ -14,7 +14,7 @@ Hilvana une, divide, firma, numera y limpia PDFs, y convierte Word a PDF, **en t
 
 Lo distinto es que trabaja con **recetas**: describes el resultado y Hilvana encadena los pasos, los valida antes de tocar nada y comprueba al final que se cumplió el objetivo. Tu agente de IA (por ejemplo Claude) puede usarlo directamente a través de un servidor **MCP**.
 
-> Estado: **v0.1 publicada en npm**. El motor, las recetas, la CLI y el servidor MCP funcionan. La **aplicación web** (fase 1) procesa todo en el navegador, sin subir archivos, y funciona sin conexión ([docs/web.md](docs/web.md), [hoja de ruta](docs/roadmap.md)).
+> Estado: **publicado** en npm, en el registro oficial de MCP y como extensión de Claude Desktop; la versión vigente está en la insignia de npm. El motor, las recetas, la CLI y el servidor MCP funcionan. La **aplicación web** (fase 1) procesa todo en el navegador, sin subir archivos, y funciona sin conexión ([docs/web.md](docs/web.md), [hoja de ruta](docs/roadmap.md)).
 
 ### Qué puede hacer hoy
 
@@ -127,7 +127,7 @@ Hilvana merges, splits, signs, numbers and cleans PDFs, and converts Word to PDF
 
 What makes it different is **recipes**: you describe the result, Hilvana chains the steps, validates them before touching anything, and checks at the end that the goal was met. Your AI agent (Claude, for example) can use it directly through an **MCP** server.
 
-> Status: **v0.1 on npm**. The engine, recipes, CLI and MCP server work. The **web app** (phase 1) processes everything in the browser, never uploads files, and works offline ([docs/web.md](docs/web.md), [roadmap](docs/roadmap.md)).
+> Status: **published** on npm, in the official MCP registry and as a Claude Desktop extension; the npm badge shows the current version. The engine, recipes, CLI and MCP server work. The **web app** (phase 1) processes everything in the browser, never uploads files, and works offline ([docs/web.md](docs/web.md), [roadmap](docs/roadmap.md)).
 
 ### Quick start
 

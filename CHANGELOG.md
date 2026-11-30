@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.1 · 2026-11-29
+
+Found by preparing a real book interior exported from a web app.
+
+- **KDP: browser headers and footers are now reported** (`KDP_BROWSER_HEADERS`, an error). A PDF printed from Chrome, Edge, Firefox or Safari with "Headers and footers" on carries the date and time, the page title, the page's web address and a counter like "3/21" at its edges. `kdpPrepare` could only shrink them into the margins, so they would have been printed in the book, and the counter would have been wrong once blank pages were added. The check needs two of these signs (address, date with time, a counter matching the page number) at the same page's top or bottom edge, on at least half the pages with text. An author's website or a plain page number in a running footer is not reported. The report names only the kinds of sign found, never the text, so agents still see structure, not content.
+- README: the status line no longer says "v0.1".
+
 ## 0.19.0 · 2026-11-29
 
 - **Web**: new **PDF to images** tool (`#/toimages`).

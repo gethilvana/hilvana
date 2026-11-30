@@ -6,6 +6,8 @@ import { TINY_PNG } from './helpers.js';
 
 const LETTER: KdpSpec = { binding: 'paperback', trim: '8.5x11' };
 const codes = (r: { issues: { code: string }[] }) => r.issues.map((i) => i.code);
+/** pdf-lib's standard fonts are never embedded; tests that only draw text for its position skip that issue. */
+const notFonts = (c: string) => c !== 'KDP_FONTS_NOT_EMBEDDED';
 
 /** A book of `pages` pages of `w`×`h` points, each with a drawing inside the KDP margins. */
 async function book(pages: number, w = 612, h = 792, draw?: (p: import('pdf-lib').PDFPage, i: number, doc: PDFDocument) => Promise<void> | void) {
@@ -91,6 +93,35 @@ describe('kdpCheck', () => {
   it('rejects formats KDP does not offer', async () => {
     expect(codes(await kdpCheck(await book(24), { binding: 'hardcover', trim: '8.5x11' }))).toContain('KDP_TRIM_UNSUPPORTED');
     expect(codes(await kdpCheck(await book(80, 6 * 72, 9 * 72), { binding: 'hardcover', trim: '6x9', ink: 'standard-color' }))).toContain('KDP_INK_UNSUPPORTED');
+  });
+
+  it("recognizes a browser's print header and footer, without reporting their text", async () => {
+    // As Chrome and Edge print it: date and title at the top, address and "n/N" at the bottom.
+    const printed = await book(24, 612, 792, async (p, i, doc) => {
+      const f = await doc.embedFont(StandardFonts.Helvetica);
+      p.drawText('29/11/26, 2:28 a. m.', { x: 24, y: 776, size: 8, font: f });
+      p.drawText('Mi libro', { x: 280, y: 776, size: 8, font: f });
+      p.drawText('localhost:3000/books/7cf1/formatter?trim=8.5x11', { x: 24, y: 12, size: 8, font: f });
+      p.drawText(`${i + 1}/24`, { x: 570, y: 12, size: 8, font: f });
+    });
+    const r = await kdpCheck(printed, LETTER);
+    const issue = r.issues.find((x) => x.code === 'KDP_BROWSER_HEADERS');
+    expect(issue).toMatchObject({ severity: 'error', details: { signs: 'counter,datetime,url' } });
+    expect(issue?.pages).toHaveLength(24);
+    expect(JSON.stringify(r)).not.toContain('localhost');
+    // kdpPrepare can only shrink it into the margins: it is still there afterwards.
+    const { bytes } = await kdpPrepare(printed, LETTER);
+    expect(codes(await kdpCheck(bytes, LETTER)).filter(notFonts)).toEqual(['KDP_BROWSER_HEADERS']);
+  });
+
+  it("leaves an ordinary running footer alone: a page number, or the author's website", async () => {
+    const footer = await book(24, 612, 792, async (p, i, doc) => {
+      const f = await doc.embedFont(StandardFonts.Helvetica);
+      p.drawText('www.autora.com', { x: 40, y: 24, size: 9, font: f });
+      p.drawText(String(i + 1), { x: 560, y: 24, size: 9, font: f });
+      p.drawText(`Capítulo ${i + 1} · 12/03/2026`, { x: 40, y: 760, size: 9, font: f }); // a date, but no time
+    });
+    expect(codes(await kdpCheck(footer, LETTER)).filter(notFonts)).toEqual([]);
   });
 });
 

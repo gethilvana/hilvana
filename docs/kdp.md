@@ -41,6 +41,7 @@ En una receta · In a recipe:
 | Transparencias aplanadas | Aviso | No |
 | Sin anotaciones, comentarios, marcadores ni metadatos; sin protección | Sí | Quita anotaciones, marcadores y metadatos |
 | Páginas sin girar | Sí | No |
+| Sin encabezados ni pies del navegador (fecha, dirección web, «n/N»), que salen al imprimir desde Chrome, Edge, Firefox o Safari con «Encabezados y pies de página» activado | Sí: dos de esas señales en el mismo borde de página, en al menos la mitad de las páginas con texto. Solo se informa el tipo de señal, nunca el texto | No (hay que imprimir de nuevo sin ellos) |
 
 **Formatos que KDP no ofrece** (por ejemplo, tapa dura de 8,5×11", o color estándar en A4) se rechazan antes de procesar.
 
