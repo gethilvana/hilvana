@@ -23,7 +23,7 @@ Detalle completo en el PRD del producto (versión 0.4). · Full detail in the pr
 - [x] QA por riesgos de la web y del motor: 7 defectos corregidos, 88 pruebas por navegador (`docs/qa/fase-1-web.md`)
 - [x] Publicación en pdf.jorgegrajales.dev (Cloudflare) y `v0.1.1` en npm
 - [ ] Agente integrado con enrutador de modelos (solo instrucción y metadatos; proveedores con retención cero o mínima). Decisión D9b: gpt-oss-120b en Workers AI como principal, gpt-oss-20b al acercarse al tope de gasto y Groq de respaldo (`docs/agent-benchmark.md`). Diseño aprobado en `docs/agente-integrado.md` (decisiones D19 a D22)
-- [x] Imágenes → PDF en la web (PNG y JPEG; falta HEIC)
+- [x] Imágenes → PDF en la web (PNG, JPEG y HEIC desde 0.23.0)
 - [ ] PDF → Word, PDF → imágenes
 - [ ] Word → PDF: cuadros de texto, notas al pie, columnas, encabezado de primera página
 - [ ] Arnés de calidad v1: corpus de PDFs, fidelidad, compresión, acierto del agente (corpus, OCR, tachado y compresión listos en el benchmark; arnés del agente corrido: 96,4 % con gpt-oss-120b, `docs/agent-benchmark.md`; falta SSIM)
@@ -70,7 +70,7 @@ Detalle en el análisis de competencia v1.0 (documento del proyecto).
 - [x] F-28 Extraer imágenes: JPEG tal cual, el resto en PNG con transparencia; JBIG2, CCITT y JPEG 2000 con pdf.js. Web y CLI (0.21.0). No es paso de receta ni herramienta del MCP: produce imágenes, y el agente no debe recibirlas
 - [x] Robustez: las 11 operaciones del motor terminan con los 200 PDF reales del corpus de pdf.js (0.21.1)
 - [x] F-09 Renombrar con patrones: `{n}`, `{date:…}`, `{pages}`, `{part}`, `{title}` y `{field:campo}` en el nombre de salida; en la web, campo «Nombre de los archivos» en Mis recetas (0.22.0)
-- [ ] F-23 HEIC a PDF
+- [x] F-23 HEIC a PDF, en la web y con el decodificador del navegador o del sistema (Safari; Chrome y Edge con HEVC por hardware). Sin bibliotecas LGPL ni decodificador HEVC propio. La CLI y el MCP responden `HEIC_NOT_SUPPORTED` (0.23.0). Detalle en [`docs/web.md`](web.md#fotos-heic-iphone)
 
 ## Motor de Word · Pendientes de la auditoría del 24 de noviembre
 

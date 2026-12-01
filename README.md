@@ -30,7 +30,7 @@ Lo distinto es que trabaja con **recetas**: describes el resultado y Hilvana enc
 | Numerar páginas | `hilvana number` | `numberPages` |
 | Borrar metadatos (autor, herramientas) | `hilvana strip` | `stripMetadata` |
 | Comprimir (o llegar a un peso objetivo) sin rasterizar el texto | `hilvana compress` | `compress` |
-| Imágenes a PDF | `hilvana images` | `fromImages` |
+| Imágenes a PDF (en la web, también fotos HEIC del iPhone) | `hilvana images` | `fromImages` |
 | Firma digital con certificado (.p12/.pfx, PAdES) | `hilvana certify` | `signDigital` |
 | Reconocer texto de escaneos (OCR en español e inglés, en tu equipo) | `hilvana ocr` | `ocr` |
 | Tachar de verdad (texto, imágenes y formas bajo cada zona) | `hilvana redact` | `redact` |

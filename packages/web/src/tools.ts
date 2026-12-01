@@ -56,7 +56,7 @@ export const FILE_INPUT_ACCEPT: Record<Accept, string> = {
   docs: '.pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   pdf: '.pdf,application/pdf',
   word: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  images: 'image/png,image/jpeg,.png,.jpg,.jpeg',
+  images: 'image/png,image/jpeg,.png,.jpg,.jpeg,image/heic,image/heif,.heic,.heif,image/avif,.avif',
 };
 
 export interface Options {

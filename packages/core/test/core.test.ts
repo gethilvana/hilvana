@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isHeif,
   HilvanaError,
   burst,
   imagesToPdf,
@@ -93,6 +94,13 @@ describe('operations', () => {
 
   it('rejects images that are not PNG or JPEG', async () => {
     await expect(stampImage(await makePdf(1), { image: new Uint8Array([1, 2, 3]) })).rejects.toThrow(/UNSUPPORTED_IMAGE/);
+  });
+
+  it('recognizes iPhone photos (HEIC) and says so instead of a generic error', async () => {
+    const heic = Uint8Array.from([0, 0, 0, 24, ...new TextEncoder().encode('ftypheic'), 0, 0, 0, 0, ...new TextEncoder().encode('mif1heic')]);
+    expect(isHeif(heic)).toBe(true);
+    expect(isHeif(new Uint8Array([0xff, 0xd8, 0xff]))).toBe(false);
+    await expect(stampImage(await makePdf(1), { image: heic })).rejects.toThrow(/HEIC_NOT_SUPPORTED/);
   });
 
   it('strips identifying metadata', async () => {

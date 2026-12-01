@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.23.0 · 2026-12-01
+
+PRD gap F-23: **iPhone photos (HEIC) to PDF**, on the web.
+
+- **Images to PDF accepts HEIC** (and AVIF). Photos become JPEG in the page, upright and cropped as the camera meant, before the engine sees them. Nothing leaves the device.
+  - Safari decodes HEIC itself.
+  - Chrome and Edge use WebCodecs with the system's HEVC decoder (Mac, Windows with HEVC, Android, ChromeOS; on Linux, only with VA-API).
+  - Where no decoder exists (Firefox, or Chrome without HEVC), the photo says what to do: open it in Safari, or share it as JPEG.
+- **No LGPL code and no bundled HEVC decoder.** Every browser HEIC library bundles libheif and libde265 (LGPL-3.0), and the `heic` Rust crate is AGPL-3.0. Hilvana instead reads the HEIF container with its own MIT code (`packages/web/src/heif.ts`): grids, identity items, crop, rotation, mirror, and a thumbnail marked as primary. The system decoder handles the HEVC tiles. The reader was checked against Nokia's 63 HEIF conformance files: 47 match libheif pixel for pixel, 4 that libheif cannot open read fine, and 12 (sequences, AVC) are refused clearly.
+- **CLI and MCP**: a HEIC photo gets `HEIC_NOT_SUPPORTED`, which points to the web or to JPEG, instead of "must be PNG or JPEG". `@hilvana/core` exports `isHeif()`.
+- **Web fix**: PNG and JPG files now show their thumbnail in the file list (it was set after the list item appeared and never shown).
+
 ## 0.22.0 · 2026-12-01
 
 PRD gap F-09: **rename with patterns**.
