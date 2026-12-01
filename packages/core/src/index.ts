@@ -10,3 +10,5 @@ export * from './textlayer.js';
 export * from './kdp.js';
 export * from './forms.js';
 export * from './cleanup.js';
+export * from './images.js';
+export { encodePng } from './png.js';

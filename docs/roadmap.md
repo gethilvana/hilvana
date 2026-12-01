@@ -67,7 +67,7 @@ Detalle en el análisis de competencia v1.0 (documento del proyecto).
 ## Brechas P1 del PRD (sección 7.3)
 
 - [x] F-25 Recortar páginas, F-26 Aplanar formularios y anotaciones y F-27 Sanear (scripts, adjuntos, enlaces externos): pasos `crop`, `flatten` y `sanitize`, CLI y web (0.20.0). `pdf_inspect` cuenta el contenido activo (`active`)
-- [ ] F-28 Extraer imágenes
+- [x] F-28 Extraer imágenes: JPEG tal cual, el resto en PNG con transparencia; JBIG2, CCITT y JPEG 2000 con pdf.js. Web y CLI (0.21.0). No es paso de receta ni herramienta del MCP: produce imágenes, y el agente no debe recibirlas
 - [ ] F-09 Renombrar con patrones
 - [ ] F-23 HEIC a PDF
 

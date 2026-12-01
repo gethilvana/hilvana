@@ -101,6 +101,11 @@ export class Engine {
     return this.job<KdpCheck>((job) => ({ type: 'kdpCheck', job, id, spec, lang }));
   }
 
+  /** Extracts the images embedded in a file already added under `id`. */
+  extractImages(id: string, pages: string | undefined, lang: Lang) {
+    return this.job<{ outputs: Output[]; notes: string[]; warnings: string[] }>((job) => ({ type: 'extractImages', job, id, pages, lang }));
+  }
+
   /** Validates a recipe and describes its steps, without any file. */
   describe(recipe: unknown, lang: Lang) {
     return this.job<string[]>((job) => ({ type: 'describe', job, recipe, lang }));

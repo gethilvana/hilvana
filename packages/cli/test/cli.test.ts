@@ -72,6 +72,18 @@ describe('hilvana CLI', { timeout: 60_000 }, () => {
     expect((await hilvana('sanitize', 'a.pdf', '--keep', 'cookies', '-o', 'y.pdf')).code).toBe(2);
   });
 
+  it('extracts embedded images into a folder', async () => {
+    const { PDFDocument } = await import('pdf-lib');
+    const doc = await PDFDocument.create();
+    doc.addPage([300, 300]).drawImage(await doc.embedPng(TINY_PNG), { x: 0, y: 0, width: 100, height: 100 });
+    await fs.writeFile(path.join(dir, 'foto.pdf'), await doc.save());
+    const r = await hilvana('extract-images', 'foto.pdf', '--min-size', '1');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('Se extrajo 1 imagen.');
+    expect((await fs.readdir(path.join(dir, 'foto-imagenes')))).toEqual(['foto-pagina-1-imagen-1.png']);
+    expect((await hilvana('extract-images', 'foto.pdf', '--min-size', '1')).code).toBe(2); // exists: needs --force
+  });
+
   it('never overwrites an input, not even with --force or through a link', async () => {
     const before = await md5('a.pdf');
     expect((await hilvana('rotate', 'a.pdf', '-o', './a.pdf', '--force')).err).toMatch(/No sobrescribo archivos de entrada/);

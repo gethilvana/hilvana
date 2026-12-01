@@ -169,6 +169,27 @@ async function handle(msg: ToWorker): Promise<void> {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }
     }
+    case 'extractImages': {
+      try {
+        const file = files.get(msg.id);
+        if (!file) return post({ type: 'failed', job: msg.job, error: 'missing file' });
+        // pdf.js's JBIG2 and JPEG 2000 decoders come from this site, like the page previews'.
+        const report = await core.extractImages(file.bytes, { pages: msg.pages, wasmUrl: new URL('../pdfjs/wasm/', self.location.href).href });
+        const stem = file.name.replace(/\.[^.]+$/, '');
+        const outputs: Output[] = report.images.map((img) => ({
+          name: msg.lang === 'es' ? `${stem}-pagina-${img.page}-imagen-${img.index}.${img.format}` : `${stem}-page-${img.page}-image-${img.index}.${img.format}`,
+          bytes: img.bytes, pageCount: 1, type: img.format === 'jpg' ? 'image/jpeg' : 'image/png', width: img.width, height: img.height,
+        }));
+        const notes = [t(msg.lang, !outputs.length ? 'note.extractNone' : outputs.length === 1 ? 'note.extract1' : 'note.extract', { count: outputs.length })];
+        const warnings = [
+          ...(report.small ? [t(msg.lang, 'note.extractSmallWeb', { count: report.small })] : []),
+          ...(report.unreadable ? [t(msg.lang, 'note.extractUnreadable', { count: report.unreadable })] : []),
+        ];
+        return post({ type: 'done', job: msg.job, outputs, notes, warnings }, outputs.map((o) => o.bytes.buffer));
+      } catch (err) {
+        return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
+      }
+    }
     case 'describe': {
       const parsed = Recipe.safeParse(msg.recipe);
       if (!parsed.success) {

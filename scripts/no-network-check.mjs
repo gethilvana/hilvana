@@ -1,10 +1,11 @@
 // Runs the whole engine with the network blocked (node --import ./scripts/deny-net.mjs): Word to PDF,
 // merge, number, stamp, sign with an image and with a certificate, compress (MozJPEG), OCR (Tesseract, bundled models), redact,
-// protect and unlock, metadata, split, forms and KDP. Prints one JSON line; the test reads it. Run `npm run build` first.
+// protect and unlock, metadata, split, forms, KDP, crop, flatten, sanitize and image extraction (pdf.js WebAssembly decoders included). Prints one JSON line; the test reads it. Run `npm run build` first.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
 import { run } from '@hilvana/recipes';
+import { extractImages } from '@hilvana/core';
 
 const fx = (name) => readFileSync(fileURLToPath(new URL(name.endsWith('.p12') ? `../packages/core/test/fixtures/certificates/${name}` : `../packages/web/e2e/fixtures/${name}`, import.meta.url)));
 const results = {};
@@ -39,5 +40,16 @@ for (const [name, [recipe, files]] of Object.entries(cases)) {
   } catch (e) {
     results[name] = { ok: false, error: String(e.message).slice(0, 300) };
   }
+}
+// Image extraction is not a recipe step: called directly. A JPEG 2000 image goes through pdf.js's WebAssembly decoder.
+try {
+  const imgDoc = await PDFDocument.create();
+  imgDoc.addPage([300, 300]).drawImage(await imgDoc.embedPng(fx('foto.png')), { x: 0, y: 0, width: 200, height: 200 });
+  const r = await extractImages(await imgDoc.save(), { minSize: 1 });
+  let jpx = 0;
+  try { jpx = (await extractImages(new Uint8Array(readFileSync(fileURLToPath(new URL('../bench/.cache/pdfjs/test/pdfs/bug_jpx.pdf', import.meta.url)))))).images.length; } catch { jpx = -1; }
+  results.extractImages = { ok: r.images.length === 1 && jpx !== 0, outputs: r.images.length, jpx };
+} catch (e) {
+  results.extractImages = { ok: false, error: String(e.message).slice(0, 300) };
 }
 console.log(JSON.stringify({ blocked, attempts: globalThis.__hilvanaNetworkAttempts ?? [], results }));

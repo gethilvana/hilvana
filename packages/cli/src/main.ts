@@ -30,6 +30,7 @@ Uso:
   hilvana crop <archivo.pdf> (--margins <mm> | --auto [--padding <mm>]) [--pages <rango>] -o <salida.pdf>   (--margins: "10" o "arriba,derecha,abajo,izquierda")
   hilvana flatten <archivo.pdf> [--only forms|annotations] -o <salida.pdf>   (formularios y anotaciones pasan a ser parte de la página)
   hilvana sanitize <archivo.pdf> [--keep javascript,attachments,links] -o <salida.pdf>   (quita scripts, adjuntos y enlaces externos)
+  hilvana extract-images <archivo.pdf> [--pages <rango>] [--min-size 32] [-o <carpeta>]   (las fotos JPEG salen tal cual; el resto, en PNG)
   hilvana unlock <archivo.pdf> [--password …] -o <salida.pdf>   (quita contraseña y restricciones)
   hilvana compress <archivo.pdf> [--level lossless|balanced|strong|max] [--target 2MB] -o <salida.pdf>
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <salida.pdf>
@@ -76,6 +77,7 @@ Usage:
   hilvana crop <file.pdf> (--margins <mm> | --auto [--padding <mm>]) [--pages <range>] -o <out.pdf>   (--margins: "10" or "top,right,bottom,left")
   hilvana flatten <file.pdf> [--only forms|annotations] -o <out.pdf>   (forms and annotations become part of the page)
   hilvana sanitize <file.pdf> [--keep javascript,attachments,links] -o <out.pdf>   (removes scripts, attachments and external links)
+  hilvana extract-images <file.pdf> [--pages <range>] [--min-size 32] [-o <folder>]   (JPEG photos come out as they are; the rest as PNG)
   hilvana unlock <file.pdf> [--password …] -o <out.pdf>   (removes password and restrictions)
   hilvana compress <file.pdf> [--level lossless|balanced|strong|max] [--target 2MB] -o <out.pdf>
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <out.pdf>
@@ -154,6 +156,7 @@ const options = {
   auto: { type: 'boolean' },
   padding: { type: 'string' },
   only: { type: 'string' },
+  'min-size': { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
@@ -476,6 +479,32 @@ async function main(argv: string[]) {
       }
       const out = await core.merge(parts);
       return write(v.output ?? defaultOutput(rest[0]!, 'merged'), out, rest, v.force, lang);
+    }
+    case 'extract-images': {
+      const [input] = rest;
+      if (!input) throw new UsageError(HELP[lang]);
+      const src = await openPdf(input, await read(input), v, lang);
+      const minSize = v['min-size'] !== undefined ? Number(v['min-size']) : undefined;
+      if (minSize !== undefined && (!Number.isInteger(minSize) || minSize < 1)) throw new UsageError(lang === 'es' ? '--min-size debe ser un número entero de píxeles.' : '--min-size must be a whole number of pixels.');
+      const report = await core.extractImages(src, { pages: v.pages, minSize });
+      const parsed = path.parse(input);
+      const dir = v.output ?? path.join(parsed.dir, `${parsed.name}-${lang === 'es' ? 'imagenes' : 'images'}`);
+      await fs.mkdir(dir, { recursive: true });
+      for (const img of report.images) {
+        const name = lang === 'es' ? `${parsed.name}-pagina-${img.page}-imagen-${img.index}.${img.format}` : `${parsed.name}-page-${img.page}-image-${img.index}.${img.format}`;
+        const target = path.resolve(dir, name);
+        try {
+          await safeWrite(target, img.bytes, { inputs: [path.resolve(input)], overwrite: v.force });
+        } catch (err) {
+          if (err instanceof UnsafeOutputError && err.code === 'OUTPUT_EXISTS') throw new UsageError(lang === 'es' ? `${target} ya existe. Usa --force para reemplazarlo.` : `${target} already exists. Use --force to replace it.`);
+          throw err;
+        }
+        process.stdout.write(`✓ ${path.join(dir, name)} · ${img.width} × ${img.height} px\n`);
+      }
+      process.stdout.write(`  ${t(lang, report.images.length === 1 ? 'note.extract1' : 'note.extract', { count: report.images.length })}\n`);
+      if (report.small) process.stdout.write(`  ${t(lang, 'note.extractSmall', { count: report.small })}\n`);
+      if (report.unreadable) process.stdout.write(`  ⚠ ${t(lang, 'note.extractUnreadable', { count: report.unreadable })}\n`);
+      return;
     }
     case 'images': {
       if (rest.length < 1) throw new UsageError(HELP[lang]);

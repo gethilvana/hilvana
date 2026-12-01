@@ -6,7 +6,7 @@ import { addFiles, open, runTool } from './helpers';
 const TOOLS: [string, string[]][] = [
   ['merge', ['factura-octubre.pdf', 'contrato.docx']], ['pages', ['escaneo.pdf']], ['split', ['escaneo.pdf']], ['rotate', ['escaneo.pdf']],
   ['word', ['contrato.docx']], ['images', ['foto.png']], ['sign', ['factura-octubre.pdf']], ['stamp', ['factura-octubre.pdf']],
-  ['number', ['factura-octubre.pdf']], ['watermark', ['factura-octubre.pdf']], ['compress', ['escaneo.pdf']], ['metadata', ['factura-octubre.pdf']], ['kdp', ['escaneo.pdf']], ['form', ['formulario.pdf']], ['toimages', ['escaneo.pdf']], ['crop', ['factura-octubre.pdf']], ['flatten', ['formulario.pdf']], ['sanitize', ['factura-octubre.pdf']],
+  ['number', ['factura-octubre.pdf']], ['watermark', ['factura-octubre.pdf']], ['compress', ['escaneo.pdf']], ['metadata', ['factura-octubre.pdf']], ['kdp', ['escaneo.pdf']], ['form', ['formulario.pdf']], ['toimages', ['escaneo.pdf']], ['extract', ['factura-octubre.pdf']], ['crop', ['factura-octubre.pdf']], ['flatten', ['formulario.pdf']], ['sanitize', ['factura-octubre.pdf']],
 ];
 
 const axe = (page: import('@playwright/test').Page) => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
