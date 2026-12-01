@@ -700,6 +700,7 @@ async function apply(
       });
       ctx.notes.push(report.cropped.length ? t(ctx.lang, 'note.crop', { list: formatPages(report.cropped) }) : t(ctx.lang, 'note.cropNothing'));
       if (report.blank.length) ctx.notes.push(t(ctx.lang, 'note.cropBlank', { list: formatPages(report.blank) }));
+      if (report.unmeasured.length) ctx.notes.push(t(ctx.lang, 'note.cropUnmeasured', { list: formatPages(report.unmeasured) }));
       return bytes;
     }
     case 'flatten': {

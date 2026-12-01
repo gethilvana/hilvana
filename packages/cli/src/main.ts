@@ -360,6 +360,7 @@ async function single(cmd: string, positionals: string[], v: Values, lang: Lang)
       out = bytes;
       process.stdout.write(`  ${report.cropped.length ? t(lang, 'note.crop', { list: formatPages(report.cropped) }) : t(lang, 'note.cropNothing')}\n`);
       if (report.blank.length) process.stdout.write(`  ${t(lang, 'note.cropBlank', { list: formatPages(report.blank) })}\n`);
+      if (report.unmeasured.length) process.stdout.write(`  ⚠ ${t(lang, 'note.cropUnmeasured', { list: formatPages(report.unmeasured) })}\n`);
       process.stdout.write(`  ⚠ ${t(lang, 'CROP_HIDES')}\n`);
       break;
     }

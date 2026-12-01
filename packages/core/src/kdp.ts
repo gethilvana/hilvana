@@ -40,7 +40,8 @@ export type KdpCode =
   | 'KDP_ANNOTATIONS'
   | 'KDP_BOOKMARKS'
   | 'KDP_METADATA'
-  | 'KDP_BROWSER_HEADERS';
+  | 'KDP_BROWSER_HEADERS'
+  | 'KDP_UNMEASURED';
 
 export interface KdpIssue {
   code: KdpCode;
@@ -197,74 +198,88 @@ function browserSigns(edgeText: string[], pageNumber: number): Set<'url' | 'date
  */
 const covers = (b: Box, w: number, h: number) => b[2] - b[0] >= w * 0.9 && b[3] - b[1] >= h * 0.9;
 
-async function pageGeometry(bytes: Uint8Array): Promise<PageGeometry[]> {
+/**
+ * One entry per page, or undefined for a page pdf.js could not read (a damaged content stream, or a
+ * file pdf.js cannot open at all while pdf-lib can). Callers treat those pages as unmeasured.
+ */
+async function pageGeometry(bytes: Uint8Array): Promise<(PageGeometry | undefined)[]> {
   const pdfjs = await openPdfJs();
   const task = pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0, useSystemFonts: false }); // a plain copy: pdf.js refuses Node Buffers, and Buffer.slice() would share memory
-  const doc = await task.promise;
+  const out: (PageGeometry | undefined)[] = [];
+  let doc: Awaited<typeof task.promise>;
+  try {
+    doc = await task.promise;
+  } catch {
+    await task.destroy();
+    return out;
+  }
   const OPS = pdfjs.OPS as Record<string, number>;
-  const out: PageGeometry[] = [];
   try {
     for (let n = 1; n <= doc.numPages; n++) {
-      const page = await doc.getPage(n);
-      const [vx0, vy0, vx1, vy1] = page.view as number[];
-      const origin: Matrix = [1, 0, 0, 1, -vx0!, -vy0!];
-      const g: PageGeometry = { width: vx1! - vx0!, height: vy1! - vy0!, rotation: page.rotate, text: [], art: [], images: [], edgeText: [], originX: vx0!, originY: vy0! };
-      // Page content only: annotations (fields, comments) are drawn by viewers, and checked on their own.
-      const ol = await page.getOperatorList({ annotationMode: (pdfjs as unknown as { AnnotationMode: { DISABLE: number } }).AnnotationMode.DISABLE });
-      let ctm: Matrix = [1, 0, 0, 1, 0, 0];
-      const stack: Matrix[] = [];
-      const imageAt = (pxW: number, pxH: number) => {
-        const m = mul(ctm, origin);
-        const box = boxThrough(m, [0, 0, 1, 1]);
-        const wIn = Math.hypot(ctm[0], ctm[1]) / 72;
-        const hIn = Math.hypot(ctm[2], ctm[3]) / 72;
-        if (wIn > 0 && hIn > 0) g.images.push({ box, dpi: Math.min(pxW / wIn, pxH / hIn) });
-        else g.art.push(box);
-      };
-      for (let i = 0; i < ol.fnArray.length; i++) {
-        const fn = ol.fnArray[i];
-        const args = ol.argsArray[i] as unknown[];
-        if (fn === OPS.save) stack.push(ctm);
-        else if (fn === OPS.restore) ctm = stack.pop() ?? ctm;
-        else if (fn === OPS.transform) ctm = mul(args as unknown as Matrix, ctm);
-        else if (fn === OPS.paintFormXObjectBegin) {
-          stack.push(ctm);
-          const matrix = args[0] as Matrix | null;
-          if (matrix) ctm = mul(Array.from(matrix) as Matrix, ctm);
-        } else if (fn === OPS.paintFormXObjectEnd) ctm = stack.pop() ?? ctm;
-        else if (fn === OPS.constructPath) {
-          const paint = Number(args[0]);
-          const mm = args[2] as ArrayLike<number> | null;
-          // A path that only clips draws nothing; a filled (not stroked) path that covers the page is a background.
-          if (paint === OPS.endPath || !mm || !Number.isFinite(mm[0]) || mm[0]! > mm[2]!) continue;
-          const box = boxThrough(mul(ctm, origin), [mm[0]!, mm[1]!, mm[2]!, mm[3]!]);
-          if ((paint === OPS.fill || paint === OPS.eoFill) && covers(box, g.width, g.height)) continue;
-          g.art.push(box);
-        } else if (fn === OPS.paintImageXObject || fn === OPS.paintImageXObjectRepeat) {
-          imageAt(Number(args[1]) || 0, Number(args[2]) || 0);
-        } else if (fn === OPS.paintInlineImageXObject) {
-          const img = args[0] as { width?: number; height?: number } | undefined;
-          imageAt(img?.width ?? 0, img?.height ?? 0);
-        } else if (fn === OPS.paintImageMaskXObject || fn === OPS.paintSolidColorImageMask) {
-          g.art.push(boxThrough(mul(ctm, origin), [0, 0, 1, 1]));
+      try {
+        const page = await doc.getPage(n);
+        const [vx0, vy0, vx1, vy1] = page.view as number[];
+        const origin: Matrix = [1, 0, 0, 1, -vx0!, -vy0!];
+        const g: PageGeometry = { width: vx1! - vx0!, height: vy1! - vy0!, rotation: page.rotate, text: [], art: [], images: [], edgeText: [], originX: vx0!, originY: vy0! };
+        // Page content only: annotations (fields, comments) are drawn by viewers, and checked on their own.
+        const ol = await page.getOperatorList({ annotationMode: (pdfjs as unknown as { AnnotationMode: { DISABLE: number } }).AnnotationMode.DISABLE });
+        let ctm: Matrix = [1, 0, 0, 1, 0, 0];
+        const stack: Matrix[] = [];
+        const imageAt = (pxW: number, pxH: number) => {
+          const m = mul(ctm, origin);
+          const box = boxThrough(m, [0, 0, 1, 1]);
+          const wIn = Math.hypot(ctm[0], ctm[1]) / 72;
+          const hIn = Math.hypot(ctm[2], ctm[3]) / 72;
+          if (wIn > 0 && hIn > 0) g.images.push({ box, dpi: Math.min(pxW / wIn, pxH / hIn) });
+          else g.art.push(box);
+        };
+        for (let i = 0; i < ol.fnArray.length; i++) {
+          const fn = ol.fnArray[i];
+          const args = ol.argsArray[i] as unknown[];
+          if (fn === OPS.save) stack.push(ctm);
+          else if (fn === OPS.restore) ctm = stack.pop() ?? ctm;
+          else if (fn === OPS.transform) ctm = mul(args as unknown as Matrix, ctm);
+          else if (fn === OPS.paintFormXObjectBegin) {
+            stack.push(ctm);
+            const matrix = args[0] as Matrix | null;
+            if (matrix) ctm = mul(Array.from(matrix) as Matrix, ctm);
+          } else if (fn === OPS.paintFormXObjectEnd) ctm = stack.pop() ?? ctm;
+          else if (fn === OPS.constructPath) {
+            const paint = Number(args[0]);
+            const mm = args[2] as ArrayLike<number> | null;
+            // A path that only clips draws nothing; a filled (not stroked) path that covers the page is a background.
+            if (paint === OPS.endPath || !mm || !Number.isFinite(mm[0]) || mm[0]! > mm[2]!) continue;
+            const box = boxThrough(mul(ctm, origin), [mm[0]!, mm[1]!, mm[2]!, mm[3]!]);
+            if ((paint === OPS.fill || paint === OPS.eoFill) && covers(box, g.width, g.height)) continue;
+            g.art.push(box);
+          } else if (fn === OPS.paintImageXObject || fn === OPS.paintImageXObjectRepeat) {
+            imageAt(Number(args[1]) || 0, Number(args[2]) || 0);
+          } else if (fn === OPS.paintInlineImageXObject) {
+            const img = args[0] as { width?: number; height?: number } | undefined;
+            imageAt(img?.width ?? 0, img?.height ?? 0);
+          } else if (fn === OPS.paintImageMaskXObject || fn === OPS.paintSolidColorImageMask) {
+            g.art.push(boxThrough(mul(ctm, origin), [0, 0, 1, 1]));
+          }
         }
+        const text = await page.getTextContent();
+        for (const it of text.items) {
+          if (!('str' in it) || !it.str.trim()) continue;
+          const [a, b, , , e, f] = it.transform as number[];
+          const angle = Math.atan2(b!, a!);
+          const w = it.width;
+          const h = it.height || Math.hypot(a!, b!);
+          // Baseline from (e, f) along the text direction; boxes allow for descenders.
+          const cos = Math.cos(angle), sin = Math.sin(angle);
+          const corners = [[0, -0.25 * h], [w, -0.25 * h], [0, h], [w, h]].map(([u, v]) => [e! + u! * cos - v! * sin - vx0!, f! + u! * sin + v! * cos - vy0!]);
+          const box: Box = [Math.min(...corners.map((c) => c[0]!)), Math.min(...corners.map((c) => c[1]!)), Math.max(...corners.map((c) => c[0]!)), Math.max(...corners.map((c) => c[1]!))];
+          g.text.push(box);
+          if (box[3] <= EDGE_BAND || box[1] >= g.height - EDGE_BAND) g.edgeText.push(it.str);
+        }
+        page.cleanup();
+        out.push(g);
+      } catch {
+        out[n - 1] = undefined;
       }
-      const text = await page.getTextContent();
-      for (const it of text.items) {
-        if (!('str' in it) || !it.str.trim()) continue;
-        const [a, b, , , e, f] = it.transform as number[];
-        const angle = Math.atan2(b!, a!);
-        const w = it.width;
-        const h = it.height || Math.hypot(a!, b!);
-        // Baseline from (e, f) along the text direction; boxes allow for descenders.
-        const cos = Math.cos(angle), sin = Math.sin(angle);
-        const corners = [[0, -0.25 * h], [w, -0.25 * h], [0, h], [w, h]].map(([u, v]) => [e! + u! * cos - v! * sin - vx0!, f! + u! * sin + v! * cos - vy0!]);
-        const box: Box = [Math.min(...corners.map((c) => c[0]!)), Math.min(...corners.map((c) => c[1]!)), Math.max(...corners.map((c) => c[0]!)), Math.max(...corners.map((c) => c[1]!))];
-        g.text.push(box);
-        if (box[3] <= EDGE_BAND || box[1] >= g.height - EDGE_BAND) g.edgeText.push(it.str);
-      }
-      page.cleanup();
-      out.push(g);
     }
   } finally {
     await task.destroy();
@@ -294,12 +309,14 @@ function contentBox(g: PageGeometry, bleed: boolean): Box | undefined {
 
 /**
  * What each page draws (text, vector art and images), as one box in the page's own coordinates (the
- * same space as its MediaBox), or undefined for a page with nothing on it. Read with pdf.js, on the
+ * same space as its MediaBox), undefined for a page with nothing on it, or null for a page pdf.js could not read. Read with pdf.js, on the
  * device; no text is returned. Full-page background fills do not count as content.
  */
-export async function contentBoxes(bytes: Uint8Array): Promise<([number, number, number, number] | undefined)[]> {
+export async function contentBoxes(bytes: Uint8Array, pageCount?: number): Promise<([number, number, number, number] | undefined | null)[]> {
   const geometry = await pageGeometry(bytes);
-  return geometry.map((g) => {
+  const n = Math.max(pageCount ?? 0, geometry.length);
+  return Array.from({ length: n }, (_, i) => geometry[i]).map((g) => {
+    if (!g) return null; // could not be measured
     const b = contentBox(g, false);
     return b ? [b[0] + g.originX, b[1] + g.originY, b[2] + g.originX, b[3] + g.originY] : undefined;
   });
@@ -410,8 +427,11 @@ export async function kdpCheck(bytes: Uint8Array, spec: KdpSpec): Promise<KdpRep
   const rotated: number[] = [];
   const crossing: number[] = [];
   const lowDpi: number[] = [];
+  const unmeasured: number[] = [];
   let minDpi = Infinity;
+  for (let i = 0; i < pageCount; i++) if (!geometry[i]) unmeasured.push(i + 1);
   geometry.forEach((g, i) => {
+    if (!g) return;
     const n = i + 1;
     if (g.rotation % 180 !== 0) rotated.push(n);
     const sized = Math.abs(g.width - pageSize.width * 72) <= SIZE_TOLERANCE && Math.abs(g.height - pageSize.height * 72) <= SIZE_TOLERANCE;
@@ -434,13 +454,15 @@ export async function kdpCheck(bytes: Uint8Array, spec: KdpSpec): Promise<KdpRep
   if (rotated.length) add('KDP_PAGE_ROTATED', 'error', rotated);
   if (crossing.length) add('KDP_MARGINS', 'error', crossing, { inside: margins.inside, outside: margins.outside });
   if (lowDpi.length) add('KDP_LOW_RESOLUTION', 'error', lowDpi, { dpi: Math.round(minDpi), min: MIN_DPI });
+  if (unmeasured.length) add('KDP_UNMEASURED', 'warning', unmeasured);
   // Two signs on the same page, on at least half the pages with text: one alone (an author's website
   // in the footer, a plain page number) is a normal running footer. Only the kinds of sign are reported,
   // never the text itself, which is the document's content.
-  const withText = geometry.filter((g) => g.text.length).length;
+  const withText = geometry.filter((g) => g?.text.length).length;
   const printed: number[] = [];
   const kinds = new Set<string>();
   geometry.forEach((g, i) => {
+    if (!g) return;
     const signs = browserSigns(g.edgeText, i + 1);
     if (signs.size >= 2) {
       printed.push(i + 1);
@@ -525,6 +547,7 @@ export async function kdpPrepare(bytes: Uint8Array, spec: KdpSpec, opts: KdpPrep
     const fitted = await PDFDocument.load(out, { updateMetadata: false });
     let changed = false;
     geometry.forEach((g, i) => {
+      if (!g) return; // not measured: left as it is (kdpCheck reports it)
       const n = i + 1;
       const c = contentBox(g, false);
       const safe = safeBox(n, g.width, g.height, margins);

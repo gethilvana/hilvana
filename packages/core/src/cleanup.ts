@@ -55,6 +55,8 @@ export interface CropReport {
   cropped: number[];
   /** Pages left as they were because they draw nothing (automatic mode). */
   blank: number[];
+  /** Pages left as they were because their content could not be measured (automatic mode, damaged pages). */
+  unmeasured: number[];
 }
 
 /**
@@ -67,9 +69,9 @@ export async function crop(bytes: Uint8Array, opts: CropOptions): Promise<{ byte
   if (m && Object.values(m).some((v) => v !== undefined && (!Number.isFinite(v) || v < 0))) throw new HilvanaError('INVALID_ARGUMENT', { margins: JSON.stringify(m) });
   const doc = await load(bytes);
   const targets = parsePageRange(opts.pages ?? 'all', doc.getPageCount());
-  const boxes = opts.auto ? await contentBoxes(bytes) : [];
+  const boxes = opts.auto ? await contentBoxes(bytes, doc.getPageCount()) : [];
   const pad = opts.padding ?? 9;
-  const report: CropReport = { cropped: [], blank: [] };
+  const report: CropReport = { cropped: [], blank: [], unmeasured: [] };
   for (const i of targets) {
     const page = doc.getPage(i);
     const b = page.getCropBox();
@@ -77,7 +79,8 @@ export async function crop(bytes: Uint8Array, opts: CropOptions): Promise<{ byte
     let next: Rect;
     if (opts.auto) {
       // Form fields and comments are drawn by the viewer, not by the page: they count as content too.
-      const c = unite(boxes[i], ...annotationRects(doc, page));
+      if (boxes[i] === null) { report.unmeasured.push(i + 1); continue; }
+      const c = unite(boxes[i] ?? undefined, ...annotationRects(doc, page));
       if (!c) { report.blank.push(i + 1); continue; }
       next = [Math.max(base[0], c[0] - pad), Math.max(base[1], c[1] - pad), Math.min(base[2], c[2] + pad), Math.min(base[3], c[3] + pad)];
       next = atLeast(next, base, MIN_CROPPED_SIDE);
@@ -85,7 +88,8 @@ export async function crop(bytes: Uint8Array, opts: CropOptions): Promise<{ byte
       const side = boxSides(page.getRotation().angle, m!);
       next = [base[0] + side.left, base[1] + side.bottom, base[2] - side.right, base[3] - side.top];
     }
-    if (next[2] - next[0] < MIN_CROPPED_SIDE || next[3] - next[1] < MIN_CROPPED_SIDE) throw new HilvanaError('CROP_TOO_SMALL', { page: i + 1 });
+    // Margins that eat the page are a mistake; a page already smaller than the minimum (a label, a strip) is not.
+    if (!opts.auto && (next[2] - next[0] < MIN_CROPPED_SIDE || next[3] - next[1] < MIN_CROPPED_SIDE)) throw new HilvanaError('CROP_TOO_SMALL', { page: i + 1 });
     if (next.every((v, k) => Math.abs(v - base[k]!) < 0.01)) continue;
     const [x0, y0, x1, y1] = next;
     page.setMediaBox(x0, y0, x1 - x0, y1 - y0);

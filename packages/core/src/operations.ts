@@ -143,9 +143,38 @@ function repairResources(doc: PDFDocument) {
   }
 }
 
+/**
+ * Points every node of the page tree back at the node that lists it in /Kids. Some files (found by the
+ * public benchmark) give pages a /Parent that is the catalog or another page: every inherited
+ * attribute (size, rotation, resources) then fails to read.
+ */
+function repairParents(doc: PDFDocument) {
+  const root = doc.catalog.get(PDFName.of('Pages'));
+  if (!(root instanceof PDFRef)) return;
+  const seen = new Set<string>();
+  const walk = (ref: PDFRef, depth: number) => {
+    if (depth > 64 || seen.has(String(ref))) return;
+    seen.add(String(ref));
+    const node = doc.context.lookup(ref);
+    if (!(node instanceof PDFDict)) return;
+    const kids = node.lookupMaybe(PDFName.of('Kids'), PDFArray);
+    for (let i = 0; i < (kids?.size() ?? 0); i++) {
+      const kid = kids!.get(i);
+      if (!(kid instanceof PDFRef)) continue;
+      const child = doc.context.lookup(kid);
+      if (!(child instanceof PDFDict)) continue;
+      const parent = child.get(PDFName.of('Parent'));
+      if (!(parent instanceof PDFRef) || parent.objectNumber !== ref.objectNumber || parent.generationNumber !== ref.generationNumber) child.set(PDFName.of('Parent'), ref);
+      walk(kid, depth + 1);
+    }
+  };
+  walk(root, 0);
+}
+
 function assertStructure(doc: PDFDocument) {
   try {
     if (!doc.catalog || doc.getPageCount() < 1) throw new Error('no pages');
+    repairParents(doc);
     doc.getPages();
     repairResources(doc);
   } catch (err) {
@@ -161,7 +190,12 @@ export async function load(bytes: PdfBytes): Promise<PDFDocument> {
     const message = String((err as Error)?.message ?? err);
     // Files with only usage restrictions open without a password: unlock them and carry on.
     // A file that needs a password raises PASSWORD_REQUIRED; callers unlock it first with unlock().
-    if (/encrypt/i.test(message)) return load((await unlock(bytes)).bytes);
+    if (/encrypt/i.test(message)) {
+      const open = await unlock(bytes);
+      // unlock() could not tell how it is protected (a damaged file, say): stop here instead of retrying forever.
+      if (open.protection === 'none') throw new HilvanaError('ENCRYPTED');
+      return load(open.bytes);
+    }
     throw new HilvanaError('INVALID_PDF', { reason: message.slice(0, 200) });
   }
   assertStructure(doc);

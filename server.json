@@ -8,13 +8,13 @@
     "source": "github",
     "subfolder": "packages/mcp"
   },
-  "version": "0.21.0",
+  "version": "0.21.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "hilvana-mcp",
-      "version": "0.21.0",
+      "version": "0.21.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
@@ -41,7 +41,7 @@
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/gethilvana/hilvana/releases/download/v0.21.0/hilvana-mcp-0.21.0.mcpb",
+      "identifier": "https://github.com/gethilvana/hilvana/releases/download/v0.21.1/hilvana-mcp-0.21.1.mcpb",
       "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "transport": {
         "type": "stdio"
