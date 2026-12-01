@@ -9,6 +9,10 @@ import { addFiles, download, fx, open, runTool } from './helpers';
  * checks and shows the plan, and that it runs in the browser.
  */
 
+// Playwright cannot route requests from a page a service worker controls in WebKit. The app's
+// service worker ignores POSTs anyway, so these tests run without it.
+test.use({ serviceWorkers: 'block' });
+
 type Reply = { status?: number; body: Record<string, unknown> };
 const recipe = (r: unknown, extra: Record<string, unknown> = {}): Reply => ({ body: { answer: JSON.stringify({ recipe: r, ...extra }), model: 'gpt-oss-120b', promptVersion: 2 } });
 const said = (key: 'question' | 'unsupported', text: string): Reply => ({ body: { answer: JSON.stringify({ [key]: text }), model: 'gpt-oss-120b', promptVersion: 2 } });
