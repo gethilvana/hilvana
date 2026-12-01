@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.21.1 · 2026-12-01
+
+Damaged files found by running every operation on the 200 real PDFs of the pdf.js corpus. All 11 operations now finish on all of them. The only exceptions are files that need a password, which say so.
+
+- **Pages whose `/Parent` is not the page tree** (`filled-background.pdf`): pages pointed at the catalog. Every inherited attribute failed ("Parent.ascend is not a function"), so every operation failed, `inspect` included. The page tree is now repaired when a file is opened: each node points back at the node that lists it.
+- **An encrypted, damaged file no longer hangs** (`encrypted-attachment.pdf`). When the protection could not be read, opening the file retried forever, and `rotate`, `compress` and every other operation never finished. It now stops at once with `ENCRYPTED`, as `inspect` already did.
+- **Pages pdf.js cannot read no longer fail crop and the KDP check** (`issue22011.pdf`, `poppler-90-0-fuzzed.pdf`). They are reported as unmeasured instead. Crop leaves them as they are and says so; the KDP check gives a warning (`KDP_UNMEASURED`) asking to look at them in KDP's previewer.
+- **Automatic crop accepts pages already smaller than half an inch** (`issue4402_reduced.pdf`, a 28 pt strip): it trims what it can and keeps the rest. Fixed margins that would eat the page are still refused.
+
 ## 0.21.0 · 2026-12-01
 
 PRD gap F-28: **extract images**.

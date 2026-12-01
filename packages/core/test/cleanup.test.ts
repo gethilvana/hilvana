@@ -29,7 +29,7 @@ describe('crop', () => {
   it('cuts to what each page draws, with padding, and leaves blank pages alone', async () => {
     const src = await pagesWith((p, i) => { if (i === 0) p.drawRectangle({ x: 100, y: 200, width: 100, height: 50, color: rgb(0, 0, 0) }); });
     const { bytes, report } = await crop(src, { auto: true, padding: 10 });
-    expect(report).toEqual({ cropped: [1], blank: [2] });
+    expect(report).toEqual({ cropped: [1], blank: [2], unmeasured: [] });
     expect(box((await open(bytes)).getPage(0))).toEqual([90, 190, 120, 70]);
   });
 
@@ -44,6 +44,13 @@ describe('crop', () => {
     expect([x, y, h]).toEqual([300, 392, 36]); // the field is 20 high: grown to 36 around its middle (410)
     expect(Math.abs(w! - 200)).toBeLessThanOrEqual(1);
     expect(box(out.getPage(1))).toEqual([282, 282, 36, 36]); // a 4 pt dot at (300, 300), grown to 36 around it
+  });
+
+  it('leaves a page already smaller than the minimum alone in automatic mode (issue4402_reduced.pdf)', async () => {
+    const doc = await PDFDocument.create({ updateMetadata: false });
+    doc.addPage([215, 28]).drawRectangle({ x: 10, y: 5, width: 100, height: 10, color: rgb(0, 0, 0) });
+    const { report } = await crop(await doc.save(), { auto: true, padding: 0 });
+    expect(report.cropped).toEqual([1]); // trimmed sideways; its 28 pt height stays
   });
 
   it('only the chosen pages, and never down to nothing', async () => {

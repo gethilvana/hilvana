@@ -222,4 +222,35 @@ describe('damaged files from the public benchmark', () => {
     const { inspect } = await import('@hilvana/core');
     expect((await inspect(await doc.save())).missingPages).toBe(1);
   });
+
+  it('repairs pages whose /Parent is the catalog instead of the page tree (filled-background.pdf)', async () => {
+    const { PDFDocument, PDFName } = await import('pdf-lib');
+    const doc = await PDFDocument.create();
+    doc.addPage([300, 200]); doc.addPage([300, 200]);
+    doc.getPage(1).node.set(PDFName.of('Parent'), doc.context.getObjectRef(doc.catalog)!);
+    const bytes = await doc.save();
+    const { inspect, rotate, crop, extractImages } = await import('@hilvana/core');
+    expect((await inspect(bytes)).pages).toHaveLength(2);
+    await expect(rotate(bytes, 90)).resolves.toBeInstanceOf(Uint8Array);
+    await expect(crop(bytes, { margins: { top: 10 } })).resolves.toBeTruthy();
+    await expect(extractImages(bytes)).resolves.toBeTruthy();
+  });
+
+  it('reports pages pdf.js cannot read as unmeasured instead of failing (issue22011.pdf)', async () => {
+    const { readFileSync } = await import('node:fs');
+    let bytes: Uint8Array;
+    try { bytes = new Uint8Array(readFileSync(new URL('../../../bench/.cache/pdfjs/test/pdfs/issue22011.pdf', import.meta.url))); } catch { return; }
+    const { kdpCheck, crop } = await import('@hilvana/core');
+    const r = await kdpCheck(bytes, { binding: 'paperback', trim: '8.5x11' });
+    expect(r.issues.find((i) => i.code === 'KDP_UNMEASURED')).toMatchObject({ severity: 'warning', pages: [40] });
+    expect((await crop(bytes, { auto: true })).report.unmeasured).toEqual([40]);
+  }, 60_000);
+
+  it('stops with ENCRYPTED, instead of retrying forever, when the protection cannot be read (encrypted-attachment.pdf)', async () => {
+    const { readFileSync } = await import('node:fs');
+    let bytes: Uint8Array;
+    try { bytes = new Uint8Array(readFileSync(new URL('../../../bench/.cache/pdfjs/test/pdfs/encrypted-attachment.pdf', import.meta.url))); } catch { return; } // the corpus is downloaded by npm run bench
+    const { rotate } = await import('@hilvana/core');
+    await expect(rotate(bytes, 90)).rejects.toMatchObject({ code: 'ENCRYPTED' });
+  }, 20_000);
 });
