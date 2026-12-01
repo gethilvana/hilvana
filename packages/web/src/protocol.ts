@@ -32,7 +32,22 @@ export type ToWorker =
   | { type: 'describe'; job: number; recipe: unknown; lang: Lang }
   | { type: 'find'; job: number; id: string; terms: string[]; patterns: string[]; lang: Lang }
   | { type: 'kdpCheck'; job: number; id: string; spec: KdpSpec; lang: Lang }
-  | { type: 'extractImages'; job: number; id: string; pages?: string; lang: Lang };
+  | { type: 'extractImages'; job: number; id: string; pages?: string; lang: Lang }
+  | { type: 'plan'; job: number; recipe: unknown; files: { id: string; name: string }[]; lang: Lang };
+
+/** A recipe checked against the real files, as the agent panel shows it. */
+export interface CheckedPlan {
+  ok: boolean;
+  recipe?: unknown;
+  steps: string[];
+  destructiveSteps: number[];
+  predictedPages?: number[];
+  outputCount?: number;
+  warnings: string[];
+  issues: string[];
+  /** The same issues in English, for the model's one retry. */
+  issuesEn: string[];
+}
 
 export type FromWorker =
   | { type: 'added'; id: string; kind: Kind; info?: PdfInfo; preview?: Uint8Array; warnings?: string[]; error?: string; needsPassword?: boolean }
@@ -42,4 +57,5 @@ export type FromWorker =
   | { type: 'found'; job: number; matches: TextMatch[] }
   | { type: 'kdpReport'; job: number; check: KdpCheck }
   | { type: 'ocrWords'; job: number; words: PageWords }
+  | { type: 'planned'; job: number; plan: CheckedPlan }
   | { type: 'failed'; job: number; error: string; code?: string };

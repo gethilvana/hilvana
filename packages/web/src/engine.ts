@@ -2,7 +2,7 @@ import type { CertificateInfo, KdpSpec, TextMatch } from '@hilvana/core';
 import type { PageWords } from '@hilvana/office';
 import type { Raster } from './thumbs';
 import type { Lang } from '@hilvana/recipes';
-import type { FromWorker, KdpCheck, Output, ToWorker } from './protocol';
+import type { CheckedPlan, FromWorker, KdpCheck, Output, ToWorker } from './protocol';
 
 type Added = Extract<FromWorker, { type: 'added' }>;
 export interface JobResult { outputs: Output[]; notes: string[]; warnings: string[] }
@@ -38,6 +38,7 @@ export class Engine {
     else if (m.type === 'found') job.resolve(m.matches);
     else if (m.type === 'kdpReport') job.resolve(m.check);
     else if (m.type === 'ocrWords') job.resolve(m.words);
+    else if (m.type === 'planned') job.resolve(m.plan);
     else job.reject(Object.assign(new Error(m.error), { code: m.code }));
   }
 
@@ -104,6 +105,11 @@ export class Engine {
   /** Extracts the images embedded in a file already added under `id`. */
   extractImages(id: string, pages: string | undefined, lang: Lang) {
     return this.job<{ outputs: Output[]; notes: string[]; warnings: string[] }>((job) => ({ type: 'extractImages', job, id, pages, lang }));
+  }
+
+  /** Checks a recipe against files already added (the agent's answer), without running it. */
+  plan(recipe: unknown, files: { id: string; name: string }[], lang: Lang) {
+    return this.job<CheckedPlan>((job) => ({ type: 'plan', job, recipe, files, lang }));
   }
 
   /** Validates a recipe and describes its steps, without any file. */

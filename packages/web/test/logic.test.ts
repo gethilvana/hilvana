@@ -66,7 +66,7 @@ const options: fc.Arbitrary<Options> = fc.record({
 }) as fc.Arbitrary<Options>;
 
 describe('recipes built by the web tools', () => {
-  const recipeTools = TOOLS.filter((t) => t.id !== 'recipes' && t.id !== 'toimages' && t.id !== 'extract'); // saved recipes run as saved; images are drawn on the page
+  const recipeTools = TOOLS.filter((t) => t.id !== 'recipes' && t.id !== 'agent' && t.id !== 'toimages' && t.id !== 'extract'); // saved recipes run as saved; images are drawn on the page
 
   it('are always valid against the recipe schema, for any option the UI can produce', () => {
     fc.assert(fc.property(options, fc.constantFrom(...recipeTools.map((t) => t.id)), fc.constantFrom('es', 'en' as const), (o, tool, lang) => {

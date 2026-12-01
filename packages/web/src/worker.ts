@@ -5,7 +5,7 @@
 import * as core from '@hilvana/core';
 import { HilvanaError } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, placeWords, recognize, wordToPdf, type FontLoader, type OcrAssets } from '@hilvana/office';
-import { Recipe, describeStep, kdpGoals, kindOf, run, runBatch, RecipeError, t, wordWarning, type InputFile, type KdpHints, type Lang, type WordConverter } from '@hilvana/recipes';
+import { Recipe, describeStep, plan, kdpGoals, kindOf, run, runBatch, RecipeError, t, wordWarning, type InputFile, type KdpHints, type Lang, type WordConverter } from '@hilvana/recipes';
 import type { FromWorker, KdpCheck, ToWorker, Output } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -186,6 +186,23 @@ async function handle(msg: ToWorker): Promise<void> {
           ...(report.unreadable ? [t(msg.lang, 'note.extractUnreadable', { count: report.unreadable })] : []),
         ];
         return post({ type: 'done', job: msg.job, outputs, notes, warnings }, outputs.map((o) => o.bytes.buffer));
+      } catch (err) {
+        return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
+      }
+    }
+    case 'plan': {
+      try {
+        const inputs: InputFile[] = msg.files.map((f) => {
+          const file = files.get(f.id)!;
+          return { name: f.name, bytes: file.original, password: file.password };
+        });
+        const opts = { word: convertOnce, kdpHints: KDP_HINTS[msg.lang] };
+        const p = await plan(msg.recipe, inputs, { ...opts, lang: msg.lang });
+        const en = p.ok ? [] : msg.lang === 'en' ? p.issues : (await plan(msg.recipe, inputs, { ...opts, lang: 'en' })).issues;
+        return post({ type: 'planned', job: msg.job, plan: {
+          ok: p.ok, recipe: p.recipe, steps: p.steps, destructiveSteps: p.destructiveSteps, predictedPages: p.predictedPages,
+          outputCount: p.outputCount, warnings: p.warnings, issues: p.issues.map((i) => i.message), issuesEn: en.map((i) => i.message),
+        } });
       } catch (err) {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }
