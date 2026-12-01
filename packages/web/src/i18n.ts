@@ -1,10 +1,10 @@
 import type { Lang } from '@hilvana/recipes';
 
 export type ToolId =
-  | 'merge' | 'pages' | 'split' | 'rotate'
+  | 'merge' | 'pages' | 'split' | 'rotate' | 'crop'
   | 'word' | 'images' | 'ocr' | 'kdp' | 'toimages'
   | 'sign' | 'form' | 'certify' | 'stamp' | 'number' | 'watermark'
-  | 'compress' | 'metadata' | 'redact' | 'protect' | 'unlock'
+  | 'compress' | 'metadata' | 'redact' | 'protect' | 'unlock' | 'flatten' | 'sanitize'
   | 'recipes';
 
 interface ToolText {
@@ -171,6 +171,27 @@ const es = {
     done: (n: number, dpi: number) => (n === 1 ? `1 imagen a ${dpi} ppp.` : `${n} imágenes a ${dpi} ppp.`),
     hint: 'Las imágenes se dibujan en este equipo y no llevan metadatos. Páginas muy grandes se limitan a 6000 píxeles por lado.',
   },
+  crop: {
+    mode: 'Cómo recortar',
+    auto: 'Quitar los bordes en blanco',
+    margins: 'Márgenes fijos',
+    top: 'Arriba', right: 'Derecha', bottom: 'Abajo', left: 'Izquierda',
+    nothing: 'Elige al menos un margen mayor que cero.',
+    hint: 'La página queda más pequeña. Lo que cae fuera se oculta, pero sigue en el archivo: para borrar algo de verdad, usa «Tachar información».',
+  },
+  flatten: {
+    forms: 'Formularios (los campos dejan de ser editables)',
+    annotations: 'Comentarios, resaltados, sellos y dibujos',
+    nothing: 'Elige al menos una de las dos.',
+    hint: 'Se ven igual que antes, pero pasan a ser parte de la página. Los enlaces se conservan.',
+  },
+  sanitize: {
+    javascript: 'Scripts y acciones automáticas',
+    attachments: 'Archivos adjuntos',
+    links: 'Enlaces externos (web, otros archivos, programas)',
+    nothing: 'Elige al menos una cosa para quitar.',
+    hint: 'Lo que se ve en las páginas no cambia. Los enlaces dentro del documento (por ejemplo, un índice) se conservan.',
+  },
   form: {
     how: 'Escribe solo lo que quieras cambiar: los campos que no toques quedan como están. Todo se llena en este equipo.',
     noFields: 'Este PDF no tiene campos para llenar. Si es un escaneo o un PDF plano, usa Sellar texto para escribir encima.',
@@ -295,6 +316,7 @@ const es = {
     pages: { name: 'Organizar páginas', purpose: 'Quita páginas o cambia su orden.', action: 'Guardar páginas', busy: 'Guardando…' },
     split: { name: 'Dividir', purpose: 'Separa un PDF en varios archivos.', action: 'Dividir archivo', busy: 'Dividiendo…' },
     rotate: { name: 'Girar páginas', purpose: 'Endereza páginas escaneadas de lado o al revés.', action: 'Girar páginas', busy: 'Girando…' },
+    crop: { name: 'Recortar páginas', purpose: 'Quita bordes en blanco o márgenes de las páginas.', action: 'Recortar páginas', busy: 'Recortando…' },
     word: { name: 'Word a PDF', purpose: 'Convierte documentos .docx a PDF con texto seleccionable.', action: 'Convertir a PDF', busy: 'Convirtiendo…' },
     ocr: { name: 'Reconocer texto (OCR)', purpose: 'Convierte un escaneo en un PDF donde puedes buscar, copiar y tachar el texto. Se ve igual que antes.', action: 'Reconocer texto', busy: 'Reconociendo…' },
     images: { name: 'Imágenes a PDF', purpose: 'Convierte fotos o capturas en un solo PDF.', action: 'Crear PDF', busy: 'Creando…' },
@@ -312,6 +334,8 @@ const es = {
     redact: { name: 'Tachar información', purpose: 'Elimina de verdad números de cuenta, nombres o cualquier parte de la página antes de compartir el PDF.', action: 'Tachar y guardar', busy: 'Tachando…' },
     protect: { name: 'Proteger con contraseña', purpose: 'Cifra el PDF para que solo se abra con una contraseña, o limita lo que se puede hacer con él.', action: 'Proteger PDF', busy: 'Protegiendo…' },
     unlock: { name: 'Quitar contraseña', purpose: 'Guarda una copia del PDF sin contraseña ni restricciones (por ejemplo, un extracto que no deja copiar o imprimir). No cambia nada más.', action: 'Quitar protección', busy: 'Desbloqueando…' },
+    flatten: { name: 'Aplanar formularios', purpose: 'Convierte formularios y comentarios en parte de la página, para que se vean igual pero ya no se puedan editar. Útil antes de enviar un documento lleno o firmado.', action: 'Aplanar PDF', busy: 'Aplanando…' },
+    sanitize: { name: 'Sanear PDF', purpose: 'Quita lo que puede actuar por su cuenta: scripts, archivos adjuntos y enlaces a sitios externos. Útil antes de abrir o reenviar un PDF que no conoces.', action: 'Sanear PDF', busy: 'Saneando…' },
   } satisfies Record<ToolId, ToolText>,
 };
 
@@ -474,6 +498,27 @@ const en: Strings = {
     done: (n: number, dpi: number) => (n === 1 ? `1 image at ${dpi} ppi.` : `${n} images at ${dpi} ppi.`),
     hint: 'Images are drawn on this device and carry no metadata. Very large pages are limited to 6000 pixels a side.',
   },
+  crop: {
+    mode: 'How to crop',
+    auto: 'Trim blank borders',
+    margins: 'Fixed margins',
+    top: 'Top', right: 'Right', bottom: 'Bottom', left: 'Left',
+    nothing: 'Choose at least one margin above zero.',
+    hint: 'The page gets smaller. What falls outside is hidden but stays in the file: to really delete something, use "Redact information".',
+  },
+  flatten: {
+    forms: 'Forms (fields can no longer be edited)',
+    annotations: 'Comments, highlights, stamps and drawings',
+    nothing: 'Choose at least one of the two.',
+    hint: 'They look the same as before, but become part of the page. Links are kept.',
+  },
+  sanitize: {
+    javascript: 'Scripts and automatic actions',
+    attachments: 'Attached files',
+    links: 'External links (web, other files, programs)',
+    nothing: 'Choose at least one thing to remove.',
+    hint: 'What the pages show does not change. Links inside the document (a table of contents, say) are kept.',
+  },
   form: {
     how: 'Only type what you want to change: fields you leave alone stay as they are. Everything is filled in on this device.',
     noFields: 'This PDF has no fields to fill in. If it is a scan or a flat PDF, use Stamp text to write on it.',
@@ -598,6 +643,7 @@ const en: Strings = {
     pages: { name: 'Arrange pages', purpose: 'Remove pages or change their order.', action: 'Save pages', busy: 'Saving…' },
     split: { name: 'Split', purpose: 'Break a PDF into several files.', action: 'Split file', busy: 'Splitting…' },
     rotate: { name: 'Rotate pages', purpose: 'Straighten scanned pages that are sideways or upside down.', action: 'Rotate pages', busy: 'Rotating…' },
+    crop: { name: 'Crop pages', purpose: 'Trim blank borders or margins from pages.', action: 'Crop pages', busy: 'Cropping…' },
     word: { name: 'Word to PDF', purpose: 'Convert .docx documents to PDF with selectable text.', action: 'Convert to PDF', busy: 'Converting…' },
     ocr: { name: 'Recognize text (OCR)', purpose: 'Turn a scan into a PDF whose text you can search, copy and redact. It looks the same as before.', action: 'Recognize text', busy: 'Recognizing…' },
     images: { name: 'Images to PDF', purpose: 'Turn photos or screenshots into a single PDF.', action: 'Create PDF', busy: 'Creating…' },
@@ -615,6 +661,8 @@ const en: Strings = {
     redact: { name: 'Redact', purpose: 'Truly remove account numbers, names or any part of the page before you share the PDF.', action: 'Redact and save', busy: 'Redacting…' },
     protect: { name: 'Password protect', purpose: 'Encrypt the PDF so it only opens with a password, or limit what can be done with it.', action: 'Protect PDF', busy: 'Protecting…' },
     unlock: { name: 'Remove password', purpose: 'Save a copy of the PDF without its password or restrictions (for example, a statement that blocks copying or printing). Nothing else changes.', action: 'Remove protection', busy: 'Unlocking…' },
+    flatten: { name: 'Flatten forms', purpose: 'Turn forms and comments into part of the page, so they look the same but can no longer be edited. Useful before sending a filled-in or signed document.', action: 'Flatten PDF', busy: 'Flattening…' },
+    sanitize: { name: 'Sanitize PDF', purpose: 'Remove what can act on its own: scripts, attached files and links to outside sites. Useful before opening or forwarding a PDF you do not know.', action: 'Sanitize PDF', busy: 'Sanitizing…' },
   },
 };
 

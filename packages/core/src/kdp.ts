@@ -159,6 +159,9 @@ interface PageGeometry {
   images: { box: Box; dpi: number }[];
   /** Text near the top and bottom edges (within EDGE_BAND), one entry per text run. */
   edgeText: string[];
+  /** Where the visible box starts in page space: boxes above are relative to it. */
+  originX: number;
+  originY: number;
 }
 
 /** How far from the top or bottom edge a browser prints its header and footer: about half an inch. */
@@ -205,8 +208,9 @@ async function pageGeometry(bytes: Uint8Array): Promise<PageGeometry[]> {
       const page = await doc.getPage(n);
       const [vx0, vy0, vx1, vy1] = page.view as number[];
       const origin: Matrix = [1, 0, 0, 1, -vx0!, -vy0!];
-      const g: PageGeometry = { width: vx1! - vx0!, height: vy1! - vy0!, rotation: page.rotate, text: [], art: [], images: [], edgeText: [] };
-      const ol = await page.getOperatorList();
+      const g: PageGeometry = { width: vx1! - vx0!, height: vy1! - vy0!, rotation: page.rotate, text: [], art: [], images: [], edgeText: [], originX: vx0!, originY: vy0! };
+      // Page content only: annotations (fields, comments) are drawn by viewers, and checked on their own.
+      const ol = await page.getOperatorList({ annotationMode: (pdfjs as unknown as { AnnotationMode: { DISABLE: number } }).AnnotationMode.DISABLE });
       let ctm: Matrix = [1, 0, 0, 1, 0, 0];
       const stack: Matrix[] = [];
       const imageAt = (pxW: number, pxH: number) => {
@@ -286,6 +290,19 @@ function union(boxes: Box[]): Box | undefined {
 function contentBox(g: PageGeometry, bleed: boolean): Box | undefined {
   const boxes = bleed ? g.text : [...g.text, ...g.art, ...g.images.map((i) => i.box)];
   return union(boxes.filter((b) => b[2] > b[0] && b[3] > b[1]));
+}
+
+/**
+ * What each page draws (text, vector art and images), as one box in the page's own coordinates (the
+ * same space as its MediaBox), or undefined for a page with nothing on it. Read with pdf.js, on the
+ * device; no text is returned. Full-page background fills do not count as content.
+ */
+export async function contentBoxes(bytes: Uint8Array): Promise<([number, number, number, number] | undefined)[]> {
+  const geometry = await pageGeometry(bytes);
+  return geometry.map((g) => {
+    const b = contentBox(g, false);
+    return b ? [b[0] + g.originX, b[1] + g.originY, b[2] + g.originX, b[3] + g.originY] : undefined;
+  });
 }
 
 const outside = (b: Box, s: Box) => b[0] < s[0] - 0.5 || b[1] < s[1] - 0.5 || b[2] > s[2] + 0.5 || b[3] > s[3] + 0.5;

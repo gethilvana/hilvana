@@ -198,6 +198,10 @@ export function App() {
   else if (tool.id === 'protect' && newPassword && newPassword !== newPassword2) blocker = s.protect.mismatch;
   else if (tool.id === 'unlock' && usable[0]?.info?.protection === 'none') blocker = s.unlock.nothing;
   else if (tool.id === 'protect' && !newPassword && options.allowPrint && options.allowCopy && options.allowModify) blocker = s.protect.nothing;
+  else if (tool.id === 'crop' && options.cropMode === 'margins' && !(options.cropTop || options.cropRight || options.cropBottom || options.cropLeft)) blocker = s.crop.nothing;
+  else if (tool.id === 'crop' && first?.preview && !pagesOf(options.cropPages, first.preview.pageCount)) blocker = s.toimages.badPages;
+  else if (tool.id === 'flatten' && !options.flattenForms && !options.flattenAnnotations) blocker = s.flatten.nothing;
+  else if (tool.id === 'sanitize' && !options.sanitizeJs && !options.sanitizeFiles && !options.sanitizeLinks) blocker = s.sanitize.nothing;
   const nothingToDo = tool.id === 'pages' && !options.pagesOrder;
   const canRun = !blocker && !reading && !busy && !nothingToDo;
 

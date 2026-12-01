@@ -37,6 +37,9 @@ Lo distinto es que trabaja con **recetas**: describes el resultado y Hilvana enc
 | Proteger con contraseña (AES-256) o restringir el uso | `hilvana protect` | `protect` |
 | Quitar la contraseña o las restricciones, sin cambiar nada más | `hilvana unlock` | `unlock` |
 | Llenar formularios PDF (y aplanarlos si quieres) | `hilvana form` | `fillForm` |
+| Recortar páginas (bordes en blanco o márgenes fijos) | `hilvana crop` | `crop` |
+| Aplanar formularios y anotaciones (se ven igual, ya no se editan) | `hilvana flatten` | `flatten` |
+| Sanear: quitar scripts, adjuntos y enlaces externos | `hilvana sanitize` | `sanitize` |
 | Revisar y preparar un libro para Amazon KDP (tapa blanda o dura; en la web, «Preparar para KDP») | `hilvana kdp` | `kdpPrepare`, meta `kdp` |
 | Ejecutar una receta completa | `hilvana run` | — |
 | Aplicar una receta a cada archivo (lote) | `hilvana run --each` | — |

@@ -8,7 +8,7 @@ import * as core from '@hilvana/core';
 import { UnsafeOutputError, safeWrite } from './safewrite.js';
 import { HilvanaError } from '@hilvana/core';
 import { convertWord, fallbackTextFonts, isDocx, makeSearchable, type WordEngine } from '@hilvana/office';
-import { RecipeError, kdpGoals, localDate, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type Lang, type WordConverter } from '@hilvana/recipes';
+import { RecipeError, formatPages, kdpGoals, localDate, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type Lang, type WordConverter } from '@hilvana/recipes';
 
 // Read from the package itself (dist/ sits next to package.json), so it never drifts from the release.
 const VERSION: string = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
@@ -27,6 +27,9 @@ Uso:
   hilvana watermark <archivo.pdf> --text "CONFIDENCIAL" -o <salida.pdf>
   hilvana number <archivo.pdf> [--format "{n} / {total}"] -o <salida.pdf>
   hilvana strip <archivo.pdf> -o <salida.pdf>
+  hilvana crop <archivo.pdf> (--margins <mm> | --auto [--padding <mm>]) [--pages <rango>] -o <salida.pdf>   (--margins: "10" o "arriba,derecha,abajo,izquierda")
+  hilvana flatten <archivo.pdf> [--only forms|annotations] -o <salida.pdf>   (formularios y anotaciones pasan a ser parte de la página)
+  hilvana sanitize <archivo.pdf> [--keep javascript,attachments,links] -o <salida.pdf>   (quita scripts, adjuntos y enlaces externos)
   hilvana unlock <archivo.pdf> [--password …] -o <salida.pdf>   (quita contraseña y restricciones)
   hilvana compress <archivo.pdf> [--level lossless|balanced|strong|max] [--target 2MB] -o <salida.pdf>
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <salida.pdf>
@@ -70,6 +73,9 @@ Usage:
   hilvana watermark <file.pdf> --text "CONFIDENTIAL" -o <out.pdf>
   hilvana number <file.pdf> [--format "{n} / {total}"] -o <out.pdf>
   hilvana strip <file.pdf> -o <out.pdf>
+  hilvana crop <file.pdf> (--margins <mm> | --auto [--padding <mm>]) [--pages <range>] -o <out.pdf>   (--margins: "10" or "top,right,bottom,left")
+  hilvana flatten <file.pdf> [--only forms|annotations] -o <out.pdf>   (forms and annotations become part of the page)
+  hilvana sanitize <file.pdf> [--keep javascript,attachments,links] -o <out.pdf>   (removes scripts, attachments and external links)
   hilvana unlock <file.pdf> [--password …] -o <out.pdf>   (removes password and restrictions)
   hilvana compress <file.pdf> [--level lossless|balanced|strong|max] [--target 2MB] -o <out.pdf>
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <out.pdf>
@@ -144,6 +150,10 @@ const options = {
   values: { type: 'string' },
   set: { type: 'string', multiple: true },
   flatten: { type: 'boolean' },
+  margins: { type: 'string' },
+  auto: { type: 'boolean' },
+  padding: { type: 'string' },
+  only: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
@@ -293,7 +303,7 @@ function printWarnings(name: string, warnings: string[], lang: Lang, missingChar
   for (const w of warnings) process.stdout.write(`  ⚠ ${name}: ${wordWarning(lang, w, missingChars)}\n`);
 }
 
-const SINGLE = ['pages', 'rotate', 'sign', 'stamp', 'watermark', 'number', 'strip', 'unlock', 'compress'];
+const SINGLE = ['pages', 'rotate', 'sign', 'stamp', 'watermark', 'number', 'strip', 'unlock', 'compress', 'crop', 'flatten', 'sanitize'];
 
 async function single(cmd: string, positionals: string[], v: Values, lang: Lang) {
   if (!SINGLE.includes(cmd)) throw new UsageError(`✗ ${lang === 'es' ? `Comando desconocido: "${cmd}". Usa hilvana --help.` : `Unknown command: "${cmd}". Run hilvana --help.`}`);
@@ -333,6 +343,39 @@ async function single(cmd: string, positionals: string[], v: Values, lang: Lang)
     case 'strip':
       out = await core.stripMetadata(src);
       break;
+    case 'crop': {
+      const mmToPt = (x: number) => (x * 72) / 25.4;
+      let margins: core.CropOptions['margins'];
+      if (v.margins !== undefined) {
+        const n = v.margins.split(',').map((x) => Number(x.trim()));
+        if (![1, 2, 4].includes(n.length) || n.some((x) => !Number.isFinite(x) || x < 0)) throw new UsageError(lang === 'es' ? '--margins: un número de milímetros, dos (vertical,horizontal) o cuatro (arriba,derecha,abajo,izquierda).' : '--margins: one number of millimeters, two (vertical,horizontal) or four (top,right,bottom,left).');
+        const [top, right, bottom, left] = n.length === 1 ? [n[0]!, n[0]!, n[0]!, n[0]!] : n.length === 2 ? [n[0]!, n[1]!, n[0]!, n[1]!] : n;
+        margins = { top: mmToPt(top!), right: mmToPt(right!), bottom: mmToPt(bottom!), left: mmToPt(left!) };
+      }
+      if (!!margins === !!v.auto) throw new UsageError(lang === 'es' ? 'Usa --margins o --auto (uno de los dos).' : 'Use either --margins or --auto.');
+      const { bytes, report } = await core.crop(src, { margins, auto: v.auto, padding: v.padding ? mmToPt(Number(v.padding)) : undefined, pages: v.pages });
+      out = bytes;
+      process.stdout.write(`  ${report.cropped.length ? t(lang, 'note.crop', { list: formatPages(report.cropped) }) : t(lang, 'note.cropNothing')}\n`);
+      if (report.blank.length) process.stdout.write(`  ${t(lang, 'note.cropBlank', { list: formatPages(report.blank) })}\n`);
+      process.stdout.write(`  ⚠ ${t(lang, 'CROP_HIDES')}\n`);
+      break;
+    }
+    case 'flatten': {
+      if (v.only && !['forms', 'annotations'].includes(v.only)) throw new UsageError(lang === 'es' ? '--only debe ser forms o annotations.' : '--only must be forms or annotations.');
+      const { bytes, report } = await core.flatten(src, { forms: v.only !== 'annotations', annotations: v.only !== 'forms' });
+      out = bytes;
+      process.stdout.write(`  ${report.fields || report.annotations ? t(lang, 'note.flatten', { fields: report.fields, annotations: report.annotations }) : t(lang, 'note.flattenNothing')}\n`);
+      break;
+    }
+    case 'sanitize': {
+      const keep = new Set((v.keep ?? '').split(',').map((x) => x.trim()).filter(Boolean));
+      if ([...keep].some((k) => !['javascript', 'attachments', 'links'].includes(k))) throw new UsageError(lang === 'es' ? '--keep acepta javascript, attachments y links.' : '--keep takes javascript, attachments and links.');
+      const { bytes, report } = await core.sanitize(src, { javascript: !keep.has('javascript'), attachments: !keep.has('attachments'), links: !keep.has('links') });
+      out = bytes;
+      const what = (['javascript', 'attachments', 'links'] as const).filter((k) => report[k]).map((k) => t(lang, `sanitize.${k}`, { count: report[k] }));
+      process.stdout.write(`  ${what.length ? t(lang, 'note.sanitize', { what: what.join(', ') }) : t(lang, 'note.sanitizeNothing')}\n`);
+      break;
+    }
     case 'unlock':
       // openPdf already said what was removed; an unprotected file comes back as the same bytes.
       if (src === raw) process.stderr.write(`⚠ ${t(lang, 'NOT_PROTECTED', { name: path.basename(input) })}\n`);
@@ -399,8 +442,8 @@ async function main(argv: string[]) {
       const info = { ...(await core.inspect(open.bytes)), byteLength: raw.byteLength, encrypted: open.protection !== 'none', protection: open.protection };
       if (v.json) return void process.stdout.write(JSON.stringify(info, null, 2) + '\n');
       const lines = lang === 'es'
-        ? [`Páginas: ${info.pageCount}`, `Tamaño: ${(info.byteLength / 1024).toFixed(1)} KB`, `Protegido: ${{ none: 'no', permissions: 'sí, solo restricciones de uso', password: 'sí, con contraseña' }[info.protection]}`, `Metadatos: ${info.hasMetadata ? [Object.keys(info.metadata).length ? JSON.stringify(info.metadata) : '', info.xmpStreams ? `${info.xmpStreams} bloque(s) XMP` : ''].filter(Boolean).join(' + ') : 'ninguno'}`, `Firmas digitales: ${info.signatures}`, ...(info.missingPages ? [`⚠ Dañado: ${info.missingPages} página(s) declarada(s) no se pudieron leer`] : [])]
-        : [`Pages: ${info.pageCount}`, `Size: ${(info.byteLength / 1024).toFixed(1)} KB`, `Encrypted: ${{ none: 'no', permissions: 'yes, usage restrictions only', password: 'yes, with a password' }[info.protection]}`, `Metadata: ${info.hasMetadata ? [Object.keys(info.metadata).length ? JSON.stringify(info.metadata) : '', info.xmpStreams ? `${info.xmpStreams} XMP block(s)` : ''].filter(Boolean).join(' + ') : 'none'}`, `Digital signatures: ${info.signatures}`, ...(info.missingPages ? [`⚠ Damaged: ${info.missingPages} declared page(s) could not be read`] : [])];
+        ? [`Páginas: ${info.pageCount}`, `Tamaño: ${(info.byteLength / 1024).toFixed(1)} KB`, `Protegido: ${{ none: 'no', permissions: 'sí, solo restricciones de uso', password: 'sí, con contraseña' }[info.protection]}`, `Metadatos: ${info.hasMetadata ? [Object.keys(info.metadata).length ? JSON.stringify(info.metadata) : '', info.xmpStreams ? `${info.xmpStreams} bloque(s) XMP` : ''].filter(Boolean).join(' + ') : 'ninguno'}`, `Firmas digitales: ${info.signatures}`, `Contenido activo: ${info.active.javascript ? 'scripts' : 'sin scripts'}, ${info.active.attachments} adjunto(s), ${info.active.externalLinks} enlace(s) externo(s)`, ...(info.missingPages ? [`⚠ Dañado: ${info.missingPages} página(s) declarada(s) no se pudieron leer`] : [])]
+        : [`Pages: ${info.pageCount}`, `Size: ${(info.byteLength / 1024).toFixed(1)} KB`, `Encrypted: ${{ none: 'no', permissions: 'yes, usage restrictions only', password: 'yes, with a password' }[info.protection]}`, `Metadata: ${info.hasMetadata ? [Object.keys(info.metadata).length ? JSON.stringify(info.metadata) : '', info.xmpStreams ? `${info.xmpStreams} XMP block(s)` : ''].filter(Boolean).join(' + ') : 'none'}`, `Digital signatures: ${info.signatures}`, `Active content: ${info.active.javascript ? 'scripts' : 'no scripts'}, ${info.active.attachments} attachment(s), ${info.active.externalLinks} external link(s)`, ...(info.missingPages ? [`⚠ Damaged: ${info.missingPages} declared page(s) could not be read`] : [])];
       return void process.stdout.write(lines.join('\n') + '\n');
     }
     case 'word': {

@@ -1,5 +1,6 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFString, PDFHexString, degrees, rgb, type PDFObject, type PDFPage } from 'pdf-lib';
 import { drawVisualText, prepareText, textWidth, visualFrame, type FontSource, type VisualFrame } from './text.js';
+import { activeContent } from './cleanup.js';
 import { describeForm, type FormInfo } from './forms.js';
 import { HilvanaError } from './errors.js';
 import { parsePageRange } from './pages.js';
@@ -47,6 +48,11 @@ export interface PdfInfo {
    * works on the readable pages only, so the result would lack these: say so before going on.
    */
   missingPages?: number;
+  /**
+   * What sanitize() removes, counted: scripts or automatic actions, embedded files, and links that leave
+   * the document. Never their code, names or addresses.
+   */
+  active: { javascript: boolean; attachments: number; externalLinks: number };
 }
 
 function isSignatureDict(obj: unknown): obj is PDFDict {
@@ -206,6 +212,7 @@ export async function inspect(bytes: PdfBytes): Promise<PdfInfo> {
     encrypted: false,
     protection: 'none',
     ...missingPages(doc),
+    active: activeContent(doc),
     ...(form ? { form } : {}),
   };
 }

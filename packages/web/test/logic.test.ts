@@ -49,6 +49,17 @@ const options: fc.Arbitrary<Options> = fc.record({
   imgFormat: fc.constantFrom('jpg', 'png' as const),
   imgDpi: fc.constantFrom(72, 150, 300 as const),
   imgPages: pagesChoice,
+  cropMode: fc.constantFrom('auto', 'margins' as const),
+  cropTop: fc.integer({ min: 0, max: 60 }),
+  cropRight: fc.integer({ min: 0, max: 60 }),
+  cropBottom: fc.integer({ min: 0, max: 60 }),
+  cropLeft: fc.integer({ min: 0, max: 60 }),
+  cropPages: pagesChoice,
+  flattenForms: fc.boolean(),
+  flattenAnnotations: fc.boolean(),
+  sanitizeJs: fc.boolean(),
+  sanitizeFiles: fc.boolean(),
+  sanitizeLinks: fc.boolean(),
   redactPatterns: fc.subarray(['email', 'card', 'number', 'phone'] as const),
   redactAreas: fc.array(fc.record({ page: fc.integer({ min: 1, max: 50 }), x: fc.double({ min: -100, max: 1000, noNaN: true }), y: fc.double({ min: -100, max: 1000, noNaN: true }), width: fc.double({ min: 1, max: 600, noNaN: true }), height: fc.double({ min: 1, max: 600, noNaN: true }) }), { maxLength: 5 }),
 }) as fc.Arbitrary<Options>;
@@ -60,6 +71,11 @@ describe('recipes built by the web tools', () => {
     fc.assert(fc.property(options, fc.constantFrom(...recipeTools.map((t) => t.id)), fc.constantFrom('es', 'en' as const), (o, tool, lang) => {
       if (tool === 'pages' && !o.pagesOrder) return; // the button is disabled until something changes
       if (tool === 'form' && !Object.keys(o.formValues).length) return; // likewise, until a field is filled in
+      // Blocked in the page until there is something to do (see app.tsx).
+      if (tool === 'crop' && o.cropMode === 'margins' && !(o.cropTop || o.cropRight || o.cropBottom || o.cropLeft)) return;
+      if (tool === 'crop' && o.cropPages.mode === 'custom' && !o.cropPages.custom.trim()) return;
+      if (tool === 'flatten' && !o.flattenForms && !o.flattenAnnotations) return;
+      if (tool === 'sanitize' && !o.sanitizeJs && !o.sanitizeFiles && !o.sanitizeLinks) return;
       if ((tool === 'sign' || tool === 'stamp') && (o.signPages.mode === 'custom' || o.stampPages.mode === 'custom') && !o.signPages.custom.trim() && !o.stampPages.custom.trim()) return;
       const r = buildRecipe(tool, o, ['a.pdf', 'b.pdf'], lang);
       const parsed = Recipe.safeParse(r);

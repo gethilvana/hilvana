@@ -182,7 +182,7 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
     'pdf_inspect',
     {
       title: 'Inspect a PDF',
-      description: 'Returns structure only: page count, page sizes and rotation, encryption, which metadata fields are set (names only, never their values), signatures, file size, and form fields when there is a form (name, type, pages, options, required, read-only, whether it already has a value; never the values). Never returns text or images. Use form.fields to build a fillForm step.',
+      description: 'Returns structure only: page count, page sizes and rotation, encryption, which metadata fields are set (names only, never their values), signatures, file size, and form fields when there is a form (name, type, pages, options, required, read-only, whether it already has a value; never the values). It also counts active content (active: scripts, embedded files, external links; never their code, names or addresses), which a sanitize step removes. Never returns text or images. Use form.fields to build a fillForm step.',
       inputSchema: { path: z.string() },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

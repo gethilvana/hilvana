@@ -64,6 +64,13 @@ Detalle en el análisis de competencia v1.0 (documento del proyecto).
 - [x] Llenar formularios como paso de receta (`fillForm`), en la CLI (`hilvana form`) y el MCP (0.17.0), y en la web con la herramienta «Llenar formulario» (0.18.0)
 - [x] PDF a imágenes (web, 0.19.0): para vistas previas, redes y la ficha del libro en Amazon. En la CLI y el MCP queda fuera: dibujar en Node necesita un módulo nativo, y el agente no debe recibir imágenes de las páginas
 
+## Brechas P1 del PRD (sección 7.3)
+
+- [x] F-25 Recortar páginas, F-26 Aplanar formularios y anotaciones y F-27 Sanear (scripts, adjuntos, enlaces externos): pasos `crop`, `flatten` y `sanitize`, CLI y web (0.20.0). `pdf_inspect` cuenta el contenido activo (`active`)
+- [ ] F-28 Extraer imágenes
+- [ ] F-09 Renombrar con patrones
+- [ ] F-23 HEIC a PDF
+
 ## Motor de Word · Pendientes de la auditoría del 24 de noviembre
 
 Detalle y verificación en [`docs/qa/auditoria-2026-11-24.md`](qa/auditoria-2026-11-24.md). Corregidos en 0.11.0: respaldo `auto`, anchos de celda, tabulaciones, encabezados por sección y altos, metadatos XMP y en el MCP, imágenes horizontales y EXIF, nombres al dividir.

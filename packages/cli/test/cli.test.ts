@@ -56,6 +56,22 @@ describe('hilvana CLI', { timeout: 60_000 }, () => {
     expect((await hilvana('compress', 'a.pdf', '--target', '1MB', '-o', 'c.pdf')).out).toMatch(/→/);
   });
 
+  it('crops by margins or to the content, flattens and sanitizes', async () => {
+    const crop = await hilvana('crop', 'a.pdf', '--margins', '10,15', '-o', 'recortado.pdf');
+    expect(crop.code).toBe(0);
+    expect(crop.out).toMatch(/Se recortaron las páginas 1, 2, 3/);
+    expect(crop.out).toMatch(/no lo borra del archivo/);
+    expect((await hilvana('crop', 'a.pdf', '-o', 'x.pdf')).err).toMatch(/--margins o --auto/);
+    expect((await hilvana('crop', 'a.pdf', '--auto', '-o', 'auto.pdf')).code).toBe(0);
+    await fs.writeFile(path.join(dir, 'form.pdf'), await sampleForm());
+    const flat = await hilvana('flatten', 'form.pdf', '-o', 'plano.pdf');
+    expect(flat.out).toMatch(/Se aplanaron \d+ campos/);
+    expect((await hilvana('inspect', 'plano.pdf', '--json')).out).not.toContain('"form"');
+    const clean = await hilvana('sanitize', 'a.pdf', '-o', 'limpio.pdf', '--lang', 'en');
+    expect(clean.out).toContain('The file had no scripts, attachments or external links.');
+    expect((await hilvana('sanitize', 'a.pdf', '--keep', 'cookies', '-o', 'y.pdf')).code).toBe(2);
+  });
+
   it('never overwrites an input, not even with --force or through a link', async () => {
     const before = await md5('a.pdf');
     expect((await hilvana('rotate', 'a.pdf', '-o', './a.pdf', '--force')).err).toMatch(/No sobrescribo archivos de entrada/);

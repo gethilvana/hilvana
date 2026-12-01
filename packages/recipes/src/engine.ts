@@ -367,6 +367,13 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
         outputCount = step.ranges ? step.ranges.length : pages;
         break;
       }
+      case 'crop': {
+        const margins = step.margins ? Object.values(step.margins).filter((v) => v !== undefined) : [];
+        if (!!step.auto === !!step.margins || (step.margins && !margins.some((v) => v > 0))) issues.push({ code: 'CROP_MODE', message: t(lang, 'CROP_MODE'), step: n });
+        checkRange(step.pages);
+        warnings.push(t(lang, 'CROP_HIDES'));
+        break;
+      }
       case 'rotate':
       case 'stampText':
       case 'watermark':
@@ -594,7 +601,7 @@ export function kdpGoals(report: core.KdpReport, spec: core.KdpSpec, lang: Lang,
 }
 
 /** "1, 2, 3 y 7 más" style list, short enough for a status line. */
-function formatPages(pages: number[]): string {
+export function formatPages(pages: number[]): string {
   const shown = pages.slice(0, 12).join(', ');
   return pages.length > 12 ? `${shown}… (${pages.length})` : shown;
 }
@@ -683,6 +690,32 @@ async function apply(
       const { bytes, report } = await core.fillForm(need(), step.values, { flatten: step.flatten, fonts: ctx.fonts });
       ctx.notes.push(t(ctx.lang, `${report.flattened ? 'note.formFlattened' : 'note.formFilled'}${report.filled.length === 1 ? '1' : ''}`, { count: report.filled.length }));
       if (report.xfaRemoved) ctx.notes.push(t(ctx.lang, 'note.formXfaRemoved'));
+      return bytes;
+    }
+    case 'crop': {
+      const pt = (v: number | undefined) => (v === undefined ? undefined : (v * 72) / 25.4);
+      const { bytes, report } = await core.crop(need(), {
+        ...(step.auto ? { auto: true, padding: pt(step.padding ?? 3) } : { margins: { top: pt(step.margins?.top), right: pt(step.margins?.right), bottom: pt(step.margins?.bottom), left: pt(step.margins?.left) } }),
+        pages: step.pages,
+      });
+      ctx.notes.push(report.cropped.length ? t(ctx.lang, 'note.crop', { list: formatPages(report.cropped) }) : t(ctx.lang, 'note.cropNothing'));
+      if (report.blank.length) ctx.notes.push(t(ctx.lang, 'note.cropBlank', { list: formatPages(report.blank) }));
+      return bytes;
+    }
+    case 'flatten': {
+      const { bytes, report } = await core.flatten(need(), { forms: step.forms, annotations: step.annotations });
+      ctx.notes.push(report.fields || report.annotations ? t(ctx.lang, 'note.flatten', { fields: report.fields, annotations: report.annotations }) : t(ctx.lang, 'note.flattenNothing'));
+      return bytes;
+    }
+    case 'sanitize': {
+      const { lang } = ctx;
+      const { bytes, report } = await core.sanitize(need(), { javascript: step.javascript, attachments: step.attachments, links: step.links });
+      const what = [
+        report.javascript ? t(lang, 'sanitize.javascript', { count: report.javascript }) : '',
+        report.attachments ? t(lang, 'sanitize.attachments', { count: report.attachments }) : '',
+        report.links ? t(lang, 'sanitize.links', { count: report.links }) : '',
+      ].filter(Boolean);
+      ctx.notes.push(what.length ? t(lang, 'note.sanitize', { what: what.length > 1 ? `${what.slice(0, -1).join(', ')}${t(lang, 'list.and')}${what.at(-1)}` : what[0] }) : t(lang, 'note.sanitizeNothing'));
       return bytes;
     }
     case 'kdpPrepare': {
