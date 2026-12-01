@@ -48,8 +48,26 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run build:web
-      - run: npx playwright install --with-deps chromium firefox webkit
+      # Ubuntu's mirrors sometimes time out (the job then failed after ~10 minutes of downloads): apt
+      # retries each file, the whole step retries, and the browsers are cached between runs.
+      - name: Make apt retry slow mirrors
+        run: printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-retries
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install browsers and their system libraries
         working-directory: packages/web
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps chromium firefox webkit && exit 0
+            echo "::warning::Playwright install failed (attempt $attempt); retrying in 30 s"
+            sleep 30
+          done
+          exit 1
       - run: sudo apt-get install -y poppler-utils
       - run: npm run e2e -w @hilvana/web
       - uses: actions/upload-artifact@v4
