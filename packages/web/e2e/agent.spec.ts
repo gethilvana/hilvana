@@ -1,0 +1,193 @@
+import { readFile } from 'node:fs/promises';
+import type { Page } from '@playwright/test';
+import { test, expect } from './test';
+import { addFiles, download, fx, open, runTool } from './helpers';
+
+/*
+ * "Ask in words" (PRD F-12) against a simulated /api/plan. The real Worker and model are covered by
+ * packages/worker's tests and scripts/agent-smoke.mjs; here the page's side: what it sends, how it
+ * checks and shows the plan, and that it runs in the browser.
+ */
+
+// Playwright cannot route requests from a page a service worker controls in WebKit. The app's
+// service worker ignores POSTs anyway, so these tests run without it.
+test.use({ serviceWorkers: 'block' });
+
+type Reply = { status?: number; body: Record<string, unknown> };
+const recipe = (r: unknown, extra: Record<string, unknown> = {}): Reply => ({ body: { answer: JSON.stringify({ recipe: r, ...extra }), model: 'gpt-oss-120b', promptVersion: 2 } });
+const said = (key: 'question' | 'unsupported', text: string): Reply => ({ body: { answer: JSON.stringify({ [key]: text }), model: 'gpt-oss-120b', promptVersion: 2 } });
+
+/** Turns the agent on for this browser (test key) and answers /api/plan with the replies in order. */
+async function withAgent(page: Page, ...replies: Reply[]) {
+  const bodies: { raw: string; json: Record<string, any>; headers: Record<string, string> }[] = [];
+  await page.addInitScript(() => localStorage.setItem('hilvana.agentKey', 'test-key'));
+  await page.route('**/api/plan', async (route) => {
+    const raw = route.request().postData() ?? '';
+    bodies.push({ raw, json: JSON.parse(raw), headers: route.request().headers() });
+    const reply = replies.shift() ?? { status: 503, body: { error: 'UNAVAILABLE' } };
+    await route.fulfill({ status: reply.status ?? 200, contentType: 'application/json', body: JSON.stringify(reply.body) });
+  });
+  return bodies;
+}
+
+async function askFor(page: Page, request: string) {
+  await page.getByLabel('¿Qué quieres hacer con estos archivos?').fill(request);
+  await page.getByRole('button', { name: 'Armar el plan' }).click();
+}
+
+test('is hidden until the agent is turned on', async ({ page }) => {
+  await open(page, 'merge');
+  await expect(page.getByRole('link', { name: 'Pídelo en palabras' })).toHaveCount(0);
+  await page.goto('./?lang=es#/agent');
+  await expect(page.locator('h1')).toHaveText('Unir PDF');
+});
+
+test('plans from structure only, checks the plan, and runs it in the browser', async ({ page }) => {
+  const bodies = await withAgent(page, recipe({ version: 1, steps: [{ op: 'merge', files: ['factura-octubre.pdf', 'factura-noviembre.pdf'] }, { op: 'numberPages', format: '{n}/{total}' }] }));
+  const net = await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf', 'factura-octubre.pdf');
+  await expect(page.locator('.blocker')).toHaveText('Describe lo que quieres hacer y arma el plan.');
+  await askFor(page, 'Une las facturas en orden y numera las páginas');
+
+  const plan = page.locator('.agent-plan');
+  await expect(plan.locator('.agent-steps li')).toHaveCount(2);
+  await expect(plan).toContainText('Resultado: 5 páginas');
+  await expect(plan).toContainText('gpt-oss-120b');
+
+  // What travelled: the request, and per file its name, kind, pages and size. Nothing else.
+  expect(bodies).toHaveLength(1);
+  const sent = bodies[0]!;
+  expect(sent.headers['x-hilvana-test-key']).toBe('test-key');
+  expect(Object.keys(sent.json).sort()).toEqual(['inputs', 'promptVersion', 'request']);
+  expect(sent.json.inputs).toEqual([
+    { name: 'factura-noviembre.pdf', kind: 'pdf', pages: 3, sizeKB: expect.any(Number) },
+    { name: 'factura-octubre.pdf', kind: 'pdf', pages: 2, sizeKB: expect.any(Number) },
+  ]);
+  for (const input of sent.json.inputs) expect(Object.keys(input).sort()).toEqual(['kind', 'name', 'pages', 'sizeKB']);
+  expect(sent.raw.length).toBeLessThan(1_000);
+  expect(sent.raw).not.toContain('%PDF');
+  // Not a single run of 32 bytes from either document appears in the body.
+  for (const name of ['factura-noviembre.pdf', 'factura-octubre.pdf']) {
+    const bytes = await readFile(fx(name));
+    for (let at = 0; at + 32 <= bytes.length; at += 4096) expect(sent.raw).not.toContain(bytes.subarray(at, at + 32).toString('latin1'));
+  }
+
+  await runTool(page);
+  const out = await download(page);
+  expect(out.pdf.getPageCount()).toBe(5);
+  expect(net.external()).toEqual([]);
+});
+
+test('asks for confirmation before steps that remove content', async ({ page }) => {
+  await withAgent(page, recipe({ version: 1, steps: [{ op: 'remove', pages: '1' }] }));
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  await askFor(page, 'Quita la primera página');
+  // The engine opens with its implicit merge; only the removal is marked.
+  await expect(page.locator('.agent-steps li')).toHaveCount(2);
+  await expect(page.locator('.agent-steps .is-destructive')).toHaveText(/^2\. Eliminar la página 1/);
+  await expect(page.locator('.blocker')).toHaveText('Confirma los pasos que quitan o reemplazan contenido.');
+  await expect(page.locator('.action .btn-primary')).toBeDisabled();
+  await page.getByLabel('Entiendo que los pasos marcados quitan o reemplazan contenido').check();
+  await runTool(page);
+  expect((await download(page)).pdf.getPageCount()).toBe(2);
+});
+
+test('answers a question, then plans', async ({ page }) => {
+  const bodies = await withAgent(page,
+    said('question', '¿Qué páginas quieres quitar?'),
+    recipe({ version: 1, steps: [{ op: 'remove', pages: '2' }] }));
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  await askFor(page, 'Quita unas páginas');
+  await expect(page.locator('.agent-said')).toHaveText('¿Qué páginas quieres quitar?');
+  await page.getByLabel('Tu respuesta').fill('la 2');
+  await page.getByRole('button', { name: 'Responder' }).click();
+  await expect(page.locator('.agent-steps .is-destructive')).toHaveText(/Eliminar la página 2/);
+  expect(bodies[1]!.json.history).toEqual([
+    { role: 'assistant', content: '{"question":"¿Qué páginas quieres quitar?"}' },
+    { role: 'user', content: 'la 2' },
+  ]);
+});
+
+test('sends the engine\'s objections back once when a plan does not fit the files', async ({ page }) => {
+  const bodies = await withAgent(page,
+    recipe({ version: 1, steps: [{ op: 'remove', pages: '9' }] }),
+    recipe({ version: 1, steps: [{ op: 'remove', pages: '3' }] }));
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  await askFor(page, 'Quita la última página');
+  await expect(page.locator('.agent-steps .is-destructive')).toHaveText(/Eliminar la página 3/);
+  expect(bodies).toHaveLength(2);
+  const retry = bodies[1]!.json.history;
+  expect(retry[0]).toEqual({ role: 'assistant', content: '{"recipe":{"version":1,"steps":[{"op":"remove","pages":"9"}]}}' });
+  expect(retry[1].content).toMatch(/rejected it:\n- .*9/);
+  // The retry is the model's fault, not the person's: it does not use up a plan.
+  await expect(page.getByRole('status').filter({ hasText: 'planes este mes' })).toHaveText('Te quedan 29 de 30 planes este mes en este navegador.');
+});
+
+test('gives up after one retry and points to the tools', async ({ page }) => {
+  await withAgent(page,
+    recipe({ version: 1, steps: [{ op: 'remove', pages: '9' }] }),
+    recipe({ version: 1, steps: [{ op: 'remove', pages: '8' }] }));
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  await askFor(page, 'Quita la página 9');
+  await expect(page.locator('.agent-box[role=alert]')).toContainText('no logró armar un plan válido');
+  await expect(page.locator('.action .btn-primary')).toBeDisabled();
+});
+
+test('asks for the result\'s password on the device; it never travels', async ({ page }) => {
+  const bodies = await withAgent(page, recipe({ version: 1, steps: [{ op: 'protect' }] }, { passwordOnDevice: true }));
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  await askFor(page, 'Ponle contraseña');
+  await expect(page.locator('.blocker')).toHaveText('Escribe la contraseña para el resultado.');
+  await page.getByLabel('Contraseña para el resultado').fill('Gato2026!');
+  await page.getByLabel('Repite la contraseña').fill('Gato2026!');
+  await page.locator('.action .btn-primary').click();
+  await expect(page.locator('.result')).toBeVisible({ timeout: 45_000 });
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn').first().click()]);
+  const bytes = await readFile((await dl.path())!);
+  expect(bytes.toString('latin1')).toContain('/Encrypt');
+  expect(bodies.map((b) => b.raw).join('')).not.toContain('Gato2026!');
+  // The recipe shown and saved has no password either.
+  await page.locator('.recipe summary').click();
+  await expect(page.locator('.recipe pre')).not.toContainText('Gato2026!');
+});
+
+test('hides file names behind aliases when asked, and still runs on the real files', async ({ page }) => {
+  const bodies = await withAgent(page, recipe({ version: 1, steps: [{ op: 'merge', files: ['file-2.pdf', 'file-1.pdf'] }] }));
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf', 'factura-octubre.pdf');
+  await page.getByLabel('Ocultar los nombres de archivo').check();
+  await askFor(page, 'Une el segundo antes del primero');
+  await expect(page.locator('.agent-steps li')).toHaveCount(1);
+  expect(bodies[0]!.raw).not.toContain('factura');
+  expect(bodies[0]!.json.inputs.map((i: { name: string }) => i.name)).toEqual(['file-1.pdf', 'file-2.pdf']);
+  await runTool(page);
+  expect((await download(page)).pdf.getPageCount()).toBe(5);
+});
+
+test('explains what the model cannot do, and when the agent is paused', async ({ page }) => {
+  await withAgent(page,
+    said('unsupported', 'No puedo traducir documentos.'),
+    { status: 503, body: { error: 'BUDGET' } });
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  await askFor(page, 'Tradúcelo al inglés');
+  await expect(page.locator('.agent-box')).toContainText('No puedo traducir documentos.');
+  await page.getByRole('button', { name: 'Armar el plan' }).click();
+  await expect(page.locator('.agent .error')).toHaveText('El asistente se pausó hasta el próximo mes. Las herramientas de la izquierda siguen funcionando.');
+});
+
+test('saves the plan as a recipe in My recipes', async ({ page }) => {
+  await withAgent(page, recipe({ version: 1, steps: [{ op: 'compress', level: 'strong' }] }));
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  await askFor(page, 'Hazlo más liviano');
+  await page.getByRole('button', { name: 'Guardar como receta' }).click();
+  await expect(page.locator('.agent-foot')).toContainText('Guardada en Mis recetas como «Hazlo más liviano».');
+  await page.getByRole('link', { name: 'Mis recetas' }).click();
+  await expect(page.locator('.saved-name')).toHaveText('Hazlo más liviano');
+});

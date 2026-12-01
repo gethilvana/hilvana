@@ -363,3 +363,21 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
   .stitch.is-running line, .drop.is-over .drop-frame rect { animation: none; }
   .page-img img, .drop-frame rect, .action-stitch { transition: none; }
 }
+
+/* Ask in words (integrated agent) */
+.agent { display: grid; gap: 1rem; min-width: 0; }
+.agent textarea { width: 100%; min-height: 5.5rem; padding: 0.55rem 0.7rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); font: inherit; resize: vertical; }
+.agent textarea:focus, .agent input[type='text']:focus { border-color: var(--thread); }
+.agent input[type='text'] { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); min-height: 44px; }
+.agent-count { white-space: nowrap; }
+.agent-examples { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.agent-examples .btn { text-align: left; }
+.agent-ask { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.agent-box { display: grid; gap: 0.75rem; padding: 1rem; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
+.agent-box h2 { margin: 0; font-size: var(--t-m); }
+.agent-said { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.agent-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; overflow-wrap: anywhere; }
+.agent-steps .is-destructive { color: var(--alert); font-weight: 700; }
+.agent-issues { margin: 0; padding-left: 1.2rem; color: var(--ink-2); font-size: var(--t-s); overflow-wrap: anywhere; }
+.agent-foot { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.agent-model { margin: 0; }

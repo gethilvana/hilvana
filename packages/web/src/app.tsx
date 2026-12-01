@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Lang } from '@hilvana/recipes';
 import type { PageWords } from '@hilvana/office';
 import { Engine } from './engine';
+import type { AgentPanel as AgentPanelType, AgentReady } from './agent-panel';
+import { agentVisible } from './agent-switch';
 import { HeicError, heicToJpeg, isHeif } from './heic';
 import { DropZone, FileList, type Doc } from './files';
 import { initialLang, saveLang, strings, type ToolId } from './i18n';
@@ -21,7 +23,7 @@ import { Dialog, PrivacyNote, Stitch, Wordmark } from './ui';
 const SOURCE = 'https://github.com/gethilvana/hilvana';
 const toolFromHash = (): ToolId => {
   const id = location.hash.replace(/^#\/?/, '') as ToolId;
-  return TOOLS.some((t) => t.id === id) ? id : 'merge';
+  return TOOLS.some((t) => t.id === id) && (id !== 'agent' || agentVisible()) ? id : 'merge';
 };
 
 let seq = 0;
@@ -49,6 +51,12 @@ export function App() {
   const [outputName, setOutputName] = useState('');
   // Images a saved recipe refers to by name (its signature), chosen for this run: name → file name.
   const [recipeImages, setRecipeImages] = useState<Record<string, string>>({});
+  const [agentReady, setAgentReady] = useState<AgentReady>({ recipe: null, blocker: null });
+  // The agent's code (and the recipe schema it brings) loads only when its tool opens.
+  const [AgentPanel, setAgentPanel] = useState<typeof AgentPanelType | null>(null);
+  useEffect(() => {
+    if (toolId === 'agent' && !AgentPanel) import('./agent-panel').then((m) => setAgentPanel(() => m.AgentPanel), () => undefined);
+  }, [toolId]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -156,7 +164,7 @@ export function App() {
       let bytes = new Uint8Array(await file.arrayBuffer());
       let shown: File = file;
       // HEIC photos (iPhone) become JPEG here, with the browser's own decoder, before the engine sees them.
-      if (tool.accept === 'images' && isHeif(bytes)) {
+      if ((tool.accept === 'images' || tool.accept === 'any') && isHeif(bytes)) {
         try {
           const jpeg = await heicToJpeg(bytes);
           bytes = new Uint8Array(await jpeg.arrayBuffer());
@@ -199,7 +207,7 @@ export function App() {
 
   let blocker: string | null = null;
   if (docs.some((d) => d.status === 'locked')) blocker = s.needUnlock;
-  else if (!usable.length) blocker = s.needFiles({ docs: s.accepts.pdfWord, pdf: s.accepts.pdf, word: s.accepts.word, images: s.accepts.images }[tool.accept]);
+  else if (!usable.length) blocker = s.needFiles({ docs: s.accepts.pdfWord, pdf: s.accepts.pdf, word: s.accepts.word, images: s.accepts.images, any: s.accepts.any }[tool.accept]);
   else if (tool.id === 'merge' && usable.length < 2) blocker = s.needTwo;
   else if (tool.id === 'sign' && !signature) blocker = s.signature.missing;
   else if (tool.id === 'split' && options.splitMode === 'ranges' && !splitRanges(options)) blocker = s.needRanges;
@@ -209,6 +217,8 @@ export function App() {
   else if (tool.id === 'toimages' && first?.preview && !pagesOf(options.imgPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'form' && first?.info && !first.info.form) blocker = s.form.noFields;
   else if (tool.id === 'form' && !Object.keys(options.formValues).length) blocker = s.form.nothing;
+  else if (tool.id === 'agent' && !AgentPanel) blocker = s.file.reading;
+  else if (tool.id === 'agent' && agentReady.blocker) blocker = agentReady.blocker;
   else if (tool.id === 'recipes' && !savedRecipe) blocker = s.saved.pick;
   else if (tool.id === 'recipes' && imagesIn(savedRecipe!.recipe).some((n) => !recipeImages[n])) blocker = s.saved.imageMissing(imagesIn(savedRecipe!.recipe).find((n) => !recipeImages[n])!);
   else if (tool.id === 'protect' && newPassword && newPassword !== newPassword2) blocker = s.protect.mismatch;
@@ -266,6 +276,10 @@ export function App() {
         const where = pagesExpr(options.extractPages);
         const r = await engine.extractImages(first!.id, where && where !== 'all' ? where : undefined, lang);
         res = { ...r, zipName: `${first!.name.replace(/\.[^.]+$/, '')}-${lang === 'es' ? 'imagenes' : 'images'}.zip` };
+      } else if (tool.id === 'agent') {
+        const recipe = agentReady.recipe!;
+        const r = await engine.run(recipe, usable.map((d) => ({ id: d.id, name: d.name })), lang);
+        res = { ...r, recipe: hidePasswords(recipe as SavedRecipe['recipe']), ...(r.outputs.length > 1 ? { zipName: 'hilvana.zip' } : {}) };
       } else if (tool.id === 'recipes') {
         const own = savedRecipe!.recipe;
         const recipe = outputName.trim() ? { ...own, output: { ...own.output, filename: outputName.trim() } } : own;
@@ -347,7 +361,7 @@ export function App() {
             <section key={g} class="tool-group">
               <h2>{s.groups[g]}</h2>
               <ul>
-                {TOOLS.filter((t) => t.group === g).map((t) => (
+                {TOOLS.filter((t) => t.group === g && (t.id !== 'agent' || agentVisible())).map((t) => (
                   <li key={t.id}>
                     <a href={`#/${t.id}`} aria-current={t.id === toolId ? 'page' : undefined} onClick={(e) => { e.preventDefault(); goTool(t.id); }}>
                       {s.tools_[t.id].name}
@@ -364,7 +378,7 @@ export function App() {
             <select aria-label={s.tools} value={toolId} onChange={(e) => goTool(e.currentTarget.value as ToolId)}>
               {GROUPS.map((g) => (
                 <optgroup key={g} label={s.groups[g]}>
-                  {TOOLS.filter((t) => t.group === g).map((t) => <option key={t.id} value={t.id}>{s.tools_[t.id].name}</option>)}
+                  {TOOLS.filter((t) => t.group === g && (t.id !== 'agent' || agentVisible())).map((t) => <option key={t.id} value={t.id}>{s.tools_[t.id].name}</option>)}
                 </optgroup>
               ))}
             </select>
@@ -403,6 +417,14 @@ export function App() {
             {tool.id === 'sign' && first && <SignaturePad s={s} onChange={setSignature} />}
 
             {tool.id === 'certify' && first && <CertificatePanel s={s} lang={lang} cert={cert} o={options} set={setOption} onChoose={chooseCertificate} onOpen={openCertificate} />}
+
+            {tool.id === 'agent' && AgentPanel && (
+              <AgentPanel s={s} lang={lang} engine={engine} docs={usable} onReady={setAgentReady} onSave={(name, recipe) => {
+                const item = saveRecipe(name, hidePasswords(recipe as SavedRecipe['recipe']) as SavedRecipe['recipe']);
+                if (item) { setRecipes(loadRecipes()); setRecipeId(item.id); }
+                return !!item;
+              }} />
+            )}
 
             {tool.id === 'recipes' && (
               <RecipesPanel s={s} lang={lang} engine={engine} recipes={recipes} setRecipes={(list) => {
@@ -478,6 +500,7 @@ export function App() {
 
       <Dialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} title={s.privacyTitle} closeLabel={s.close}>
         {s.privacyBody.map((p) => <p key={p}>{p}</p>)}
+        {agentVisible() && <p>{s.agent.privacy}</p>}
       </Dialog>
     </div>
   );

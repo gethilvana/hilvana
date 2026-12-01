@@ -2,8 +2,8 @@ import { test as base, expect } from '@playwright/test';
 import { CoverageReport } from 'monocart-coverage-reports';
 import { coverageOptions } from './coverage-options';
 
-/** Every request the app may make: its own files, its fonts and pdf.js data. Nothing else, ever. */
-const ALLOWED = /^http:\/\/localhost:\d+\/(\?[^#]*)?$|^http:\/\/localhost:\d+\/(index\.html|sw\.js|manifest\.webmanifest|icon[\w-]*\.(svg|png)|assets\/[\w.-]+|fonts\/[\w-]+\/[\w.-]+\.woff|pdfjs\/[\w/.-]+|ocr\/[\w.-]+\/[\w.-]+\.(wasm|gz))(\?[^#]*)?$/;
+/** Every request the app may make: its own files, its fonts, pdf.js data, and the agent's /api/plan (same site, structure only). Nothing else, ever. */
+const ALLOWED = /^http:\/\/localhost:\d+\/(\?[^#]*)?$|^http:\/\/localhost:\d+\/(index\.html|sw\.js|manifest\.webmanifest|icon[\w-]*\.(svg|png)|assets\/[\w.-]+|fonts\/[\w-]+\/[\w.-]+\.woff|pdfjs\/[\w/.-]+|ocr\/[\w.-]+\/[\w.-]+\.(wasm|gz)|api\/plan)(\?[^#]*)?$/;
 
 export const test = base.extend<{ coverage: void; networkGuard: void; allowExternal: boolean }>({
   allowExternal: [false, { option: true }],

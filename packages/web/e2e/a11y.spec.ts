@@ -94,3 +94,29 @@ test.describe('motion', () => {
     expect(anim).toBe('none');
   });
 });
+
+test.describe(() => {
+  // As in agent.spec.ts: WebKit cannot route /api/plan from a page its service worker controls.
+  test.use({ serviceWorkers: 'block' });
+  test('ask in words: no violations with a question, a plan and the password fields', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('hilvana.agentKey', 'test-key'));
+    const answers = [
+      { question: '¿Qué páginas quieres quitar?' },
+      { recipe: { version: 1, steps: [{ op: 'remove', pages: '2' }, { op: 'protect' }] }, passwordOnDevice: true },
+    ];
+    await page.route('**/api/plan', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ model: 'gpt-oss-120b', answer: JSON.stringify(answers.shift()) }) }));
+    await open(page, 'agent');
+    expect(summary(await axe(page))).toEqual([]);
+    await addFiles(page, 'factura-noviembre.pdf');
+    await page.getByLabel('¿Qué quieres hacer con estos archivos?').fill('Quita unas páginas y ponle contraseña');
+    await page.getByRole('button', { name: 'Armar el plan' }).click();
+    await page.getByLabel('Tu respuesta').waitFor();
+    expect(summary(await axe(page))).toEqual([]);
+    await page.getByLabel('Tu respuesta').fill('la 2');
+    await page.getByRole('button', { name: 'Responder' }).click();
+    await page.locator('.agent-plan').waitFor();
+    expect(summary(await axe(page))).toEqual([]);
+    await page.getByRole('button', { name: 'Cómo comprobarlo' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Pídelo en palabras es la única parte que usa internet');
+  });
+});

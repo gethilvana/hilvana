@@ -3,7 +3,7 @@ import type { ToolId } from './i18n';
 import type { Kind } from './protocol';
 
 export type Group = 'arrange' | 'convert' | 'mark' | 'reduce' | 'automate';
-export type Accept = 'docs' | 'pdf' | 'word' | 'images';
+export type Accept = 'docs' | 'pdf' | 'word' | 'images' | 'any';
 export type Anchor = 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right' | 'center';
 export type PagesChoice = { mode: 'all' | 'first' | 'last' | 'custom'; custom: string };
 
@@ -40,6 +40,7 @@ export const TOOLS: Tool[] = [
   { id: 'unlock', group: 'reduce', accept: 'pdf', single: true },
   { id: 'flatten', group: 'reduce', accept: 'pdf', single: true },
   { id: 'sanitize', group: 'reduce', accept: 'pdf', single: true },
+  { id: 'agent', group: 'automate', accept: 'any', single: false },
   { id: 'recipes', group: 'automate', accept: 'docs', single: false },
 ];
 
@@ -49,6 +50,7 @@ export function accepts(tool: Tool, kind: Kind): boolean {
   if (tool.accept === 'docs') return kind === 'pdf' || kind === 'word';
   if (tool.accept === 'pdf') return kind === 'pdf';
   if (tool.accept === 'word') return kind === 'word';
+  if (tool.accept === 'any') return kind === 'pdf' || kind === 'word' || kind === 'image';
   return kind === 'image';
 }
 
@@ -57,6 +59,7 @@ export const FILE_INPUT_ACCEPT: Record<Accept, string> = {
   pdf: '.pdf,application/pdf',
   word: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   images: 'image/png,image/jpeg,.png,.jpg,.jpeg,image/heic,image/heif,.heic,.heif,image/avif,.avif',
+  any: '.pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,.png,.jpg,.jpeg,image/heic,image/heif,.heic,.heif,image/avif,.avif',
 };
 
 export interface Options {
@@ -307,6 +310,7 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
     }
     case 'ocr': return base([{ op: 'ocr', language: o.ocrLanguage }]);
     case 'recipes': throw new Error('Saved recipes are run as saved, not built from options.');
+    case 'agent': throw new Error('The agent\'s recipes come from the planner, not from options.');
     case 'toimages': throw new Error('Pages are drawn on this page, not by a recipe.');
     case 'extract': throw new Error('Images are extracted to image files, not by a recipe.');
     case 'split': {

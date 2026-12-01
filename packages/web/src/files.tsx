@@ -23,7 +23,7 @@ export interface Doc {
 export function DropZone({ s, tool, compact, onFiles }: { s: Strings; tool: Tool; compact: boolean; onFiles: (files: File[]) => void }) {
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const accepts = { docs: s.accepts.pdfWord, pdf: s.accepts.pdf, word: s.accepts.word, images: s.accepts.images }[tool.accept];
+  const accepts = { docs: s.accepts.pdfWord, pdf: s.accepts.pdf, word: s.accepts.word, images: s.accepts.images, any: s.accepts.any }[tool.accept];
   return (
     <div
       class={`drop ${over ? 'is-over' : ''} ${compact ? 'is-compact' : ''}`}

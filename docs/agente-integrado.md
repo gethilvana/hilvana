@@ -95,17 +95,30 @@ Reglas:
 
 ## 7. Plan de construcción
 
-1. **Contrato en el paquete:** mover el planificador a `@hilvana/recipes`, con sus pruebas. El arnés pasa a importarlo de ahí. No cambia ningún resultado.
+1. ✅ **Contrato en el paquete:** mover el planificador a `@hilvana/recipes`, con sus pruebas. El arnés pasa a importarlo de ahí. No cambia ningún resultado.
 2. ✅ **Worker `/api/plan`** (`packages/worker`, sección 10): script del Worker junto a los archivos estáticos, binding `AI`, Durable Object del presupuesto, límite por IP y tamaño máximo del pedido. Pruebas con un Workers AI simulado. Ojo: hoy el Worker solo sirve archivos (`wrangler.jsonc`) y esto le agrega código de servidor por primera vez.
-3. **Interfaz:**
-   - una caja "Describe lo que quieres hacer", con ejemplos en ambos idiomas;
-   - el plan legible, con `plan().steps`, que ya está traducido;
-   - los botones "Ejecutar" y "Abrir como receta";
-   - la pregunta y su respuesta;
-   - el aviso de cupo y la pausa por tope.
-4. **Pruebas de extremo a extremo** con el endpoint simulado. La prueba de privacidad de la web debe comprobar que el cuerpo de `/api/plan` nunca lleva bytes de documentos.
-5. **Privacidad:** actualizar `PRIVACY.md` y la página de la web con lo que viaja, el proveedor, la retención y los modelos.
-6. **Lanzamiento detrás de un interruptor:** primero en la URL de vista previa, luego en producción.
+3. ✅ **Interfaz** (0.24.0): la herramienta «Pídelo en palabras», en Automatizar (`packages/web/src/agent.ts` y `agent-panel.tsx`).
+   - Una caja con el pedido, de máximo 500 caracteres, y tres ideas en cada idioma, más el interruptor «Ocultar los nombres de archivo» (D19).
+   - El plan legible con `plan().steps`. Los pasos destructivos van marcados y piden confirmación antes de ejecutar.
+   - «Guardar como receta» la deja en Mis recetas, para ajustarla y repetirla.
+   - La pregunta del modelo con su respuesta. El caso «no soportado». Los errores del Worker: apagado, límite por IP, tope del mes, versión vieja, sin conexión.
+   - El cupo de 30 planes al mes por navegador (D20). Los reintentos automáticos no lo gastan.
+   - `passwordOnDevice` muestra los campos de contraseña en la página. La contraseña entra en la receta solo al ejecutar, y la receta que se ve o se guarda no la lleva.
+   - Cada receta se revisa con `plan()` contra los archivos reales en el Web Worker. Si el motor la rechaza, se hace **un** reintento con sus mensajes en inglés.
+   - El código del agente, con el esquema de recetas que trae, se carga solo al abrir la herramienta: 34 KB comprimidos aparte del bundle principal.
+4. ✅ **Pruebas de extremo a extremo** (`packages/web/e2e/agent.spec.ts`, con `/api/plan` simulado):
+   - Qué viaja: solo `request`, `inputs` y `promptVersion`, y de cada archivo solo nombre, tipo, páginas y tamaño. Ningún trozo de 32 bytes de los documentos aparece en el cuerpo, y la contraseña nunca viaja.
+   - Confirmación de pasos destructivos, pregunta y respuesta, reintento único, alias de nombres, contraseña en el equipo, errores, y guardar como receta.
+   - La revisión de accesibilidad (axe) del panel.
+   - La guarda de red de todas las pruebas ahora admite `/api/plan`, y nada más.
+5. ✅ **Privacidad:** `PRIVACY.md` y el diálogo «Cómo comprobarlo» de la web, este último solo cuando el agente está visible.
+6. **Lanzamiento detrás de un interruptor:** la herramienta solo aparece si el build trae `VITE_AGENT=true`, o si el navegador guarda la clave del modo de prueba (sección 10, paso 3). Así se prueba en producción sin que nadie más la vea.
+
+**Supuesto por medir.** El arnés midió una sola vuelta (pedido → respuesta). La segunda vuelta, tras una pregunta o un rechazo del motor, usa el historial que el Worker ya admite:
+- el turno `assistant` lleva la respuesta anterior del modelo en JSON compacto;
+- el turno `user` lleva la respuesta de la persona o la lista de problemas del motor.
+
+Conviene sumar al arnés casos de dos vueltas antes de cambiar `PROMPT_VERSION`.
 
 ## 8. Decisiones (28 de noviembre de 2026)
 
@@ -149,8 +162,14 @@ Reglas:
 
 1. **Desplegar.** Mezclar en main despliega con el agente apagado. El primer despliegue crea el Durable Object `Budget`.
 2. **Activar el modo de prueba.** Crear el secreto `npx wrangler secret put AGENT_TEST_KEY` y poner `AGENT_ENABLED` en `"test"` desde el panel o en `wrangler.jsonc`.
-3. **Probar en vivo.** Con `HILVANA_TEST_KEY=… node scripts/agent-smoke.mjs https://pdf.jorgegrajales.dev` se envían cinco casos del corpus y se califican con el arnés. Esto confirma de paso la forma de la respuesta del binding de Workers AI, que su documentación no publica.
-4. **Encender para todos.** Poner `AGENT_ENABLED` en `"true"` solo cuando la interfaz (paso 3) esté publicada.
+3. **Probar en vivo.**
+   - **Desde la terminal:** `HILVANA_TEST_KEY=… node scripts/agent-smoke.mjs https://pdf.jorgegrajales.dev` envía cinco casos del corpus y los califica con el arnés. Esto confirma de paso la forma de la respuesta del binding de Workers AI, que su documentación no publica.
+   - **Desde la web:** en la consola del navegador (F12), en pdf.jorgegrajales.dev, ejecutar `localStorage.setItem('hilvana.agentKey', '<la misma clave>')` y recargar. «Pídelo en palabras» aparece solo en ese navegador, y sus pedidos llevan la cabecera de prueba. Para quitarla: `localStorage.removeItem('hilvana.agentKey')`.
+4. **Encender para todos**, cuando la prueba en vivo esté bien:
+   - poner `AGENT_ENABLED` en `"true"` en `wrangler.jsonc`;
+   - definir `VITE_AGENT=true` como variable del build en Workers Builds, o en el script `build:web`, para que la herramienta aparezca para todos.
+
+   Ojo: `wrangler deploy` reemplaza las variables del panel con las de `wrangler.jsonc`. Cambia `AGENT_ENABLED` en el archivo, no solo en el panel, o el siguiente despliegue lo vuelve a apagar.
 
 **Supuestos y límites conocidos:**
 

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.24.0 · 2026-12-01
+
+PRD F-12: **Ask in words**, the integrated agent's web interface (`docs/agente-integrado.md`, steps 3 to 6). It ships behind a switch: it shows only when the build sets `VITE_AGENT=true`, or in a browser that holds the Worker's test key.
+
+- **The flow:**
+  1. Describe what you want ("merge these, drop the cover, number the pages").
+  2. Hilvana asks `/api/plan` for a recipe, sending only the request and, per file, name, kind, pages, size, scanned and protected.
+  3. The engine checks the recipe against the real files with `plan()`. If it rejects it, the model gets one retry with the engine's messages.
+  4. The plan is shown step by step. Destructive steps are marked and need a tick before running.
+  5. It runs in the browser like any tool, and can be saved to My recipes.
+- **Questions and limits:**
+  - The model can ask a question; the person answers in place.
+  - "Unsupported" requests and every Worker error (off, rate limit, monthly cap, stale tab, offline) get a plain message.
+- **Privacy (D19, D20):**
+  - "Hide file names" sends aliases and maps them back.
+  - Passwords for the result are typed on the page and enter the recipe only at run time.
+  - A 30-plan monthly guide is counted in the browser; automatic retries don't count.
+  - `PRIVACY.md` and the web's privacy dialog say what travels, to whom, and what Cloudflare Workers AI keeps (nothing; no training).
+- **Tests:**
+  - `e2e/agent.spec.ts` checks each request body: no 32-byte run from either document, no password, only the allowed fields.
+  - The flows, plus an axe check of the panel.
+  - The e2e network guard now allows `/api/plan` and nothing else.
+- **Size:** the agent's code loads only when its tool opens: 34 KB gzipped, apart from the main bundle.
+- **Assumption to measure:** the harness measured one turn. Two-turn cases (after a question or a rejected recipe) should join it before the next `PROMPT_VERSION`.
+
 ## 0.23.0 · 2026-12-01
 
 PRD gap F-23: **iPhone photos (HEIC) to PDF**, on the web.

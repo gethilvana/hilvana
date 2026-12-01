@@ -7,6 +7,7 @@
 - **Todo se procesa en el navegador**, en un *Web Worker*. No hay servidor que reciba archivos.
 - **La página solo puede conectarse a su propio dominio.** La política de seguridad (`Content-Security-Policy`) va en una etiqueta `<meta>` del HTML y como cabecera HTTP (`dist/_headers`). El navegador bloquea cualquier otra conexión: analítica, CDNs o APIs. Las únicas peticiones son los archivos de la propia app y sus fuentes tipográficas.
 - **Funciona sin conexión** después de la primera visita, gracias a un *service worker* que guarda la app. Los documentos nunca pasan por él.
+- **La única excepción es «Pídelo en palabras»** (el agente, detrás de un interruptor): envía a `/api/plan`, en el mismo dominio, el pedido escrito y, por archivo, nombre, tipo, páginas y tamaño. Nunca bytes, texto ni contraseñas. Detalle en [`agente-integrado.md`](agente-integrado.md) y `PRIVACY.md`. Las pruebas (`e2e/agent.spec.ts`) revisan el cuerpo de cada pedido.
 - Las vistas previas de páginas usan pdf.js (Apache-2.0), solo para dibujar. Todos los cambios a los documentos los hace el motor de Hilvana.
 
 **Licencias de terceros.** La compilación genera `dist/THIRD_PARTY_NOTICES.txt` (`scripts/notices.mjs`) con la licencia de cada paquete, fuente y archivo de pdf.js que se incluye en la app. El pie de página enlaza a ese archivo.
@@ -41,7 +42,8 @@ Las pruebas de navegador (`packages/web/e2e/privacy.spec.ts`) verifican la polí
 | | Quitar contraseña (o restricciones de uso), sin cambiar nada más | `unlock` |
 | | Aplanar formularios y anotaciones | `flatten` |
 | | Sanear PDF (scripts, adjuntos, enlaces externos) | `sanitize` |
-| Automatizar | Mis recetas (guardadas en el navegador; por archivo o juntas) | la receta guardada |
+| Automatizar | Pídelo en palabras (el agente arma una receta desde tu pedido; se revisa y corre en el navegador; visible con `VITE_AGENT=true` o la clave de prueba) | la receta que arma el agente |
+| | Mis recetas (guardadas en el navegador; por archivo o juntas) | la receta guardada |
 
 Cada resultado ofrece **Ver como receta**: la misma acción en JSON, lista para `npx hilvana run` o para un agente con el servidor MCP. Las contraseñas nunca aparecen en ella; el certificado, su clave y las contraseñas viven solo en la memoria de la página y del worker, y se olvidan al cambiar de herramienta.
 
