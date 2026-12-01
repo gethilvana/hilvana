@@ -23,6 +23,7 @@ En orden de prioridad. Todos usan la cuenta de Jorge; Claude prepara el material
 3. **awesome-mcp-servers** (github.com/punkpeye/awesome-mcp-servers, que también alimenta mcpservers.org). Es un PR con una línea en la categoría de archivos o documentos; ver el texto abajo.
 4. **mcp.so.** Botón *Submit* o un issue en su repositorio.
 5. **MCP Market** (mcpmarket.com). Formulario de envío.
+6. **mcprush** (mcprush.com). Listado desde el 1 de diciembre de 2026, con insignia en el README.
 6. **Smithery.** Desde el 31 de octubre de 2026 es solo un directorio, sin alojamiento. Baja prioridad: Hilvana es local, y Smithery está pensado sobre todo para servidores remotos.
 
 Cada inscripción lleva los enlaces al repositorio, al release y al registro, nunca a una URL con datos de un usuario.

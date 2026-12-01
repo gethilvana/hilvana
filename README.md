@@ -2,7 +2,7 @@
 
 **Recetas de PDF verificables, en tu equipo.** · **Verifiable PDF recipes, on your machine.**
 
-[![npm](https://img.shields.io/npm/v/hilvana-mcp?label=hilvana-mcp)](https://www.npmjs.com/package/hilvana-mcp) [![MCP registry](https://img.shields.io/badge/MCP%20registry-io.github.gethilvana%2Fhilvana-0f8577)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.gethilvana/hilvana) [![hilvana-mcp MCP server](https://glama.ai/mcp/servers/gethilvana/hilvana/badges/score.svg)](https://glama.ai/mcp/servers/gethilvana/hilvana)
+[![npm](https://img.shields.io/npm/v/hilvana-mcp?label=hilvana-mcp)](https://www.npmjs.com/package/hilvana-mcp) [![MCP registry](https://img.shields.io/badge/MCP%20registry-io.github.gethilvana%2Fhilvana-0f8577)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.gethilvana/hilvana) [![hilvana-mcp MCP server](https://glama.ai/mcp/servers/gethilvana/hilvana/badges/score.svg)](https://glama.ai/mcp/servers/gethilvana/hilvana) [![Hilvana MCP on mcprush](https://mcprush.com/badge/hilvana-mcp/score.svg)](https://mcprush.com/to/hilvana-mcp?ref=badge)
 
 [Español](#español) · [English](#english)
 
