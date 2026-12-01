@@ -27,7 +27,8 @@ export type HilvanaErrorCode =
   | 'FORM_NOT_MULTILINE'
   | 'FORM_ONE_OPTION'
   | 'FORM_UNKNOWN_OPTION'
-  | 'FORM_MIXED_SCRIPTS';
+  | 'FORM_MIXED_SCRIPTS'
+  | 'CROP_TOO_SMALL';
 
 /** Error with a stable code so every surface (web, CLI, MCP) can localize it. */
 export class HilvanaError extends Error {

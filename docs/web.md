@@ -21,6 +21,7 @@ Las pruebas de navegador (`packages/web/e2e/privacy.spec.ts`) verifican la polí
 | | Organizar páginas (quitar, reordenar) | `select` |
 | | Dividir (por página o por rangos, con .zip) | `split` |
 | | Girar páginas | `rotate` |
+| | Recortar páginas (bordes en blanco o márgenes en mm) | `crop` |
 | Convertir | Word a PDF | `.docx` en `merge` |
 | | Imágenes a PDF | `fromImages` |
 | | Reconocer texto (OCR), en el navegador | `ocr` |
@@ -37,6 +38,8 @@ Las pruebas de navegador (`packages/web/e2e/privacy.spec.ts`) verifican la polí
 | | Tachar información (buscar textos y datos, o dibujar áreas) | `redact` |
 | | Proteger con contraseña (o restringir el uso) | `protect` |
 | | Quitar contraseña (o restricciones de uso), sin cambiar nada más | `unlock` |
+| | Aplanar formularios y anotaciones | `flatten` |
+| | Sanear PDF (scripts, adjuntos, enlaces externos) | `sanitize` |
 | Automatizar | Mis recetas (guardadas en el navegador; por archivo o juntas) | la receta guardada |
 
 Cada resultado ofrece **Ver como receta**: la misma acción en JSON, lista para `npx hilvana run` o para un agente con el servidor MCP. Las contraseñas nunca aparecen en ella; el certificado, su clave y las contraseñas viven solo en la memoria de la página y del worker, y se olvidan al cambiar de herramienta.

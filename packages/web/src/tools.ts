@@ -20,6 +20,7 @@ export const TOOLS: Tool[] = [
   { id: 'pages', group: 'arrange', accept: 'docs', single: true },
   { id: 'split', group: 'arrange', accept: 'docs', single: true },
   { id: 'rotate', group: 'arrange', accept: 'docs', single: true },
+  { id: 'crop', group: 'arrange', accept: 'docs', single: true },
   { id: 'word', group: 'convert', accept: 'word', single: false },
   { id: 'images', group: 'convert', accept: 'images', single: false },
   { id: 'ocr', group: 'convert', accept: 'docs', single: true },
@@ -36,6 +37,8 @@ export const TOOLS: Tool[] = [
   { id: 'redact', group: 'reduce', accept: 'docs', single: true },
   { id: 'protect', group: 'reduce', accept: 'docs', single: true },
   { id: 'unlock', group: 'reduce', accept: 'pdf', single: true },
+  { id: 'flatten', group: 'reduce', accept: 'pdf', single: true },
+  { id: 'sanitize', group: 'reduce', accept: 'pdf', single: true },
   { id: 'recipes', group: 'automate', accept: 'docs', single: false },
 ];
 
@@ -104,6 +107,20 @@ export interface Options {
   imgFormat: 'jpg' | 'png';
   imgDpi: 72 | 150 | 300;
   imgPages: PagesChoice;
+  /** Crop: trim blank borders, or cut fixed margins (millimeters, on the page as shown). */
+  cropMode: 'auto' | 'margins';
+  cropTop: number;
+  cropRight: number;
+  cropBottom: number;
+  cropLeft: number;
+  cropPages: PagesChoice;
+  /** Flatten: which parts become part of the page. */
+  flattenForms: boolean;
+  flattenAnnotations: boolean;
+  /** Sanitize: what to remove. */
+  sanitizeJs: boolean;
+  sanitizeFiles: boolean;
+  sanitizeLinks: boolean;
 }
 
 export type FormValue = string | boolean | string[];
@@ -170,6 +187,17 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     imgFormat: 'jpg',
     imgDpi: 150,
     imgPages: { mode: 'all', custom: '' },
+    cropMode: 'auto',
+    cropTop: 10,
+    cropRight: 10,
+    cropBottom: 10,
+    cropLeft: 10,
+    cropPages: { mode: 'all', custom: '' },
+    flattenForms: true,
+    flattenAnnotations: true,
+    sanitizeJs: true,
+    sanitizeFiles: true,
+    sanitizeLinks: true,
   };
 }
 
@@ -200,8 +228,8 @@ export function compactRange(pages: number[]): string {
 }
 
 const SUFFIX: Record<Lang, Partial<Record<ToolId, string>>> = {
-  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', redact: 'tachado', ocr: 'buscable', kdp: 'kdp', form: 'lleno' },
-  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', redact: 'redacted', ocr: 'searchable', kdp: 'kdp', form: 'filled' },
+  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', redact: 'tachado', ocr: 'buscable', kdp: 'kdp', form: 'lleno', crop: 'recortado', flatten: 'aplanado', sanitize: 'saneado' },
+  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', redact: 'redacted', ocr: 'searchable', kdp: 'kdp', form: 'filled', crop: 'cropped', flatten: 'flattened', sanitize: 'sanitized' },
 };
 
 /** Names of the extra inputs some tools use, and the new password for "protect" (never kept in Options). */
@@ -239,6 +267,15 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
     }]);
     case 'form': return base([{ op: 'fillForm', values: o.formValues, ...(o.formFlatten ? { flatten: true } : {}) }]);
     case 'metadata': return base([{ op: 'stripMetadata' }]);
+    case 'crop': {
+      const where = pagesExpr(o.cropPages);
+      const pages = where && where !== 'all' ? { pages: where } : {};
+      if (o.cropMode === 'auto') return base([{ op: 'crop', auto: true, ...pages }]);
+      const m = { top: o.cropTop, right: o.cropRight, bottom: o.cropBottom, left: o.cropLeft };
+      return base([{ op: 'crop', margins: Object.fromEntries(Object.entries(m).filter(([, v]) => v > 0)), ...pages }]);
+    }
+    case 'flatten': return base([{ op: 'flatten', ...(o.flattenForms ? {} : { forms: false }), ...(o.flattenAnnotations ? {} : { annotations: false }) }]);
+    case 'sanitize': return base([{ op: 'sanitize', ...(o.sanitizeJs ? {} : { javascript: false }), ...(o.sanitizeFiles ? {} : { attachments: false }), ...(o.sanitizeLinks ? {} : { links: false }) }]);
     case 'certify': return base([{
       op: 'signDigital',
       certificate: refs.certificate ?? 'certificado.p12',

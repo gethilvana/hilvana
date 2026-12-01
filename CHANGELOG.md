@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.20.0 · 2026-11-30
+
+PRD gaps F-25, F-26 and F-27: three tools that keep the privacy promise.
+
+- **Crop pages** (`crop` step, `hilvana crop`, web tool «Recortar páginas»).
+  - Cuts fixed margins, in millimeters, measured on the page as it is shown (rotated pages included), or trims to what each page draws (`auto`). Form fields and comments count as content.
+  - Pages become smaller (MediaBox and CropBox), as in Smallpdf and iLovePDF. No side goes under half an inch, and blank pages are left alone.
+  - What falls outside is **hidden, not deleted**. The plan says so and points to redaction.
+- **Flatten** (`flatten` step, `hilvana flatten`, web tool «Aplanar formularios»).
+  - Form fields and annotations are drawn into the page with their own appearance, then removed: the result looks the same and can no longer be edited.
+  - Links stay. Hidden annotations and comment pop-ups go. It needs confirmation.
+- **Sanitize** (`sanitize` step, `hilvana sanitize`, web tool «Sanear PDF»).
+  - Removes scripts and automatic actions (`/AA`, `/OpenAction`, document JavaScript), embedded files, and links or actions that leave the document (web addresses, other files, programs, form submission).
+  - Their objects are deleted from the file, not only unlinked. Links inside the document stay. It needs confirmation.
+- **`inspect()` / `pdf_inspect` report active content**: `active: { javascript, attachments, externalLinks }`, counts only, never code, names or addresses. The CLI's `inspect` shows it too.
+- **KDP margins** are measured on page content only: pdf.js no longer adds annotation appearances, which it placed at the wrong spot.
+- The integrated agent does not offer the new steps yet (`PLANNER_LATER_OPS`), so the prompt the harness measured stays pinned. The no-network test covers all three.
+
 ## 0.19.1 · 2026-11-29
 
 Found by preparing a real book interior exported from a web app.

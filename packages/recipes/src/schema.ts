@@ -142,6 +142,29 @@ export const FillFormStep = z.object({
   flatten: z.boolean().optional().describe('Merge the filled form into the page so it can no longer be edited. Defaults to false. Flattening removes the fields, so it needs confirmation.'),
 }).strict().describe('Fills the PDF form (AcroForm) of the one input document. Every value is checked against the real form before anything is written: unknown fields, read-only fields, wrong types, options the form does not offer and text over the field limit are refused.');
 
+const mm = z.number().min(0).max(500);
+export const CropStep = z.object({
+  op: z.literal('crop'),
+  margins: z.object({ top: mm.optional(), right: mm.optional(), bottom: mm.optional(), left: mm.optional() }).strict().optional()
+    .describe('Millimeters to cut from each side of the page as it is shown (after rotation).'),
+  auto: z.literal(true).optional().describe('Cut each page to what it draws (trims blank borders). Use margins or auto, not both.'),
+  padding: z.number().min(0).max(50).optional().describe('With auto: millimeters kept around the content. Defaults to 3.'),
+  pages: pages.optional(),
+}).strict().describe('Crops pages: the page becomes smaller. What falls outside is hidden but stays in the file; to delete content, use redact.');
+
+export const FlattenStep = z.object({
+  op: z.literal('flatten'),
+  forms: z.boolean().optional().describe('Draw form fields into the page and remove the form. Defaults to true.'),
+  annotations: z.boolean().optional().describe('Draw comments, highlights, stamps and drawings into the page and remove them as annotations. Defaults to true. Links stay.'),
+}).strict().describe('Makes forms and annotations part of the page, so they look the same but can no longer be edited.');
+
+export const SanitizeStep = z.object({
+  op: z.literal('sanitize'),
+  javascript: z.boolean().optional().describe('Remove scripts and automatic actions. Defaults to true.'),
+  attachments: z.boolean().optional().describe('Remove embedded files. Defaults to true.'),
+  links: z.boolean().optional().describe('Remove links and actions that leave the document (web addresses, other files, programs, form submission). Defaults to true; links inside the document stay.'),
+}).strict().describe('Removes what can act on its own or reach outside the document. What the pages show does not change. pdf_inspect reports what a file carries in "active".');
+
 export const Step = z.discriminatedUnion('op', [
   MergeStep,
   UnlockStep,
@@ -164,6 +187,9 @@ export const Step = z.discriminatedUnion('op', [
   SignDigitalStep,
   KdpPrepareStep,
   FillFormStep,
+  CropStep,
+  FlattenStep,
+  SanitizeStep,
 ]);
 export type Step = z.infer<typeof Step>;
 
@@ -192,7 +218,7 @@ export type Recipe = z.infer<typeof Recipe>;
 export const recipeJsonSchema = () => z.toJSONSchema(Recipe);
 
 /** Steps that drop content or overwrite information; running them requires explicit confirmation. */
-export const DESTRUCTIVE_OPS = new Set<Step['op']>(['select', 'remove', 'stripMetadata', 'setMetadata', 'redact', 'kdpPrepare']);
+export const DESTRUCTIVE_OPS = new Set<Step['op']>(['select', 'remove', 'stripMetadata', 'setMetadata', 'redact', 'kdpPrepare', 'flatten', 'sanitize']);
 
 /** Whether a step drops content or overwrites information: the ops above, and filling a form when it flattens it. */
 export function isDestructive(step: Step): boolean {
@@ -203,7 +229,7 @@ export function isDestructive(step: Step): boolean {
  * Steps the integrated agent's planner does not offer yet: the agent harness has not measured them, and
  * the prompt it measured is pinned (docs/agent-benchmark.md). They still run in recipes, the CLI and MCP.
  */
-export const PLANNER_LATER_OPS = new Set<Step['op']>(['fillForm']);
+export const PLANNER_LATER_OPS = new Set<Step['op']>(['fillForm', 'crop', 'flatten', 'sanitize']);
 
 /** Steps that produce the final file(s); a recipe can end with at most one of them. */
 export const FINAL_OPS = new Set<Step['op']>(['split', 'protect', 'signDigital']);

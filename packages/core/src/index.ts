@@ -9,3 +9,4 @@ export * from './redact.js';
 export * from './textlayer.js';
 export * from './kdp.js';
 export * from './forms.js';
+export * from './cleanup.js';

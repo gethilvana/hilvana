@@ -20,6 +20,6 @@ describe('no network', { timeout: 180_000 }, () => {
     expect(report.attempts).toEqual(['fetch']); // only that control call
     const failed = Object.entries(report.results).filter(([, r]) => !r.ok);
     expect(failed).toEqual([]);
-    expect(Object.keys(report.results).length).toBeGreaterThanOrEqual(11);
+    expect(Object.keys(report.results).length).toBeGreaterThanOrEqual(13);
   });
 });

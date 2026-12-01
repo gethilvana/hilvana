@@ -158,6 +158,25 @@ const messages: Record<Lang, Dict> = {
     FORM_ONE_OPTION: 'El campo {field} admite una sola opción.',
     FORM_UNKNOWN_OPTION: 'El campo {field} no ofrece la opción "{value}". Opciones: {options}.',
     FORM_OVERWRITES: 'Estos campos ya tenían un valor y se reemplazará en el resultado: {fields}.',
+    CROP_MODE: 'Para recortar, indica márgenes mayores que cero o recorta automáticamente los bordes en blanco (una de las dos cosas).',
+    CROP_TOO_SMALL: 'La página {page} quedaría demasiado pequeña con esos márgenes (menos de 1,27 cm por lado).',
+    CROP_HIDES: 'Recortar oculta lo que queda fuera, pero no lo borra del archivo. Para borrar contenido de verdad, usa «Tachar».',
+    'step.cropAuto': 'Recortar los bordes en blanco en {pages}',
+    'step.cropMargins': 'Recortar {margins} en {pages}',
+    'side.top': 'arriba', 'side.right': 'a la derecha', 'side.bottom': 'abajo', 'side.left': 'a la izquierda',
+    'step.flatten': 'Aplanar formularios y anotaciones para que no se puedan editar',
+    'step.flattenForms': 'Aplanar el formulario para que no se pueda editar',
+    'step.flattenAnnotations': 'Aplanar las anotaciones para que no se puedan editar',
+    'step.sanitize': 'Sanear: quitar {what}',
+    'sanitize.what.javascript': 'scripts y acciones automáticas', 'sanitize.what.attachments': 'archivos adjuntos', 'sanitize.what.links': 'enlaces externos',
+    'sanitize.javascript': '{count} scripts o acciones automáticas', 'sanitize.attachments': '{count} archivos adjuntos', 'sanitize.links': '{count} enlaces externos',
+    'note.crop': 'Se recortaron las páginas {list}.',
+    'note.cropNothing': 'Ninguna página cambió: no había nada que recortar.',
+    'note.cropBlank': 'Páginas {list}: están en blanco y quedaron como estaban.',
+    'note.flatten': 'Se aplanaron {fields} campos y {annotations} anotaciones: se ven igual, pero ya no se pueden editar.',
+    'note.flattenNothing': 'No había campos ni anotaciones que aplanar.',
+    'note.sanitize': 'Se quitaron {what}.',
+    'note.sanitizeNothing': 'El archivo no tenía scripts, adjuntos ni enlaces externos.',
     FORM_XFA: 'El formulario tiene una versión XFA (de Adobe LiveCycle). Se llena la versión estándar y la XFA se quita del resultado.',
     FORM_REQUIRED_EMPTY: 'Campos obligatorios que quedarán vacíos: {fields}.',
     FORM_MIXED_SCRIPTS: 'Cada campo se dibuja con una sola fuente, y ninguna de las incluidas tiene a la vez todos sus caracteres. Faltan: {chars}. Separa los alfabetos en campos distintos.',
@@ -357,6 +376,25 @@ const messages: Record<Lang, Dict> = {
     FORM_ONE_OPTION: 'Field {field} takes one option only.',
     FORM_UNKNOWN_OPTION: 'Field {field} does not offer "{value}". Options: {options}.',
     FORM_OVERWRITES: 'These fields already had a value, which the result replaces: {fields}.',
+    CROP_MODE: 'To crop, give margins above zero or trim the blank borders automatically (one or the other).',
+    CROP_TOO_SMALL: 'Page {page} would be too small with those margins (under half an inch a side).',
+    CROP_HIDES: 'Cropping hides what falls outside, but does not delete it from the file. To really delete content, use "Redact".',
+    'step.cropAuto': 'Trim blank borders on {pages}',
+    'step.cropMargins': 'Crop {margins} on {pages}',
+    'side.top': 'from the top', 'side.right': 'from the right', 'side.bottom': 'from the bottom', 'side.left': 'from the left',
+    'step.flatten': 'Flatten forms and annotations so they can no longer be edited',
+    'step.flattenForms': 'Flatten the form so it can no longer be edited',
+    'step.flattenAnnotations': 'Flatten the annotations so they can no longer be edited',
+    'step.sanitize': 'Sanitize: remove {what}',
+    'sanitize.what.javascript': 'scripts and automatic actions', 'sanitize.what.attachments': 'attached files', 'sanitize.what.links': 'external links',
+    'sanitize.javascript': '{count} scripts or automatic actions', 'sanitize.attachments': '{count} attached files', 'sanitize.links': '{count} external links',
+    'note.crop': 'Cropped pages {list}.',
+    'note.cropNothing': 'No page changed: there was nothing to crop.',
+    'note.cropBlank': 'Pages {list}: they are blank and were left as they were.',
+    'note.flatten': 'Flattened {fields} fields and {annotations} annotations: they look the same but can no longer be edited.',
+    'note.flattenNothing': 'There were no fields or annotations to flatten.',
+    'note.sanitize': 'Removed {what}.',
+    'note.sanitizeNothing': 'The file had no scripts, attachments or external links.',
     FORM_XFA: 'The form has an XFA version (from Adobe LiveCycle). The standard version is filled, and the XFA part is removed from the result.',
     FORM_REQUIRED_EMPTY: 'Required fields that will stay empty: {fields}.',
     FORM_MIXED_SCRIPTS: 'Each field is drawn with one font, and none of the bundled ones has all of its characters. Missing: {chars}. Put each alphabet in its own field.',
@@ -483,6 +521,21 @@ export function describeStep(step: Step, lang: Lang): string {
     case 'ocr': return t(lang, step.force ? 'step.ocrForce' : 'step.ocr', { language: t(lang, `lang.${step.language ?? 'spa'}`) });
     case 'kdpPrepare': return t(lang, 'step.kdpPrepare', { book: kdpBook(step, lang) });
     case 'fillForm': return describeFillForm(step, lang, (name) => name);
+    case 'crop': {
+      const where = pages(step.pages, 'all');
+      if (step.auto) return t(lang, 'step.cropAuto', { pages: where });
+      const sides = (['top', 'right', 'bottom', 'left'] as const).filter((k) => (step.margins?.[k] ?? 0) > 0)
+        .map((k) => `${step.margins![k]} mm ${t(lang, `side.${k}`)}`);
+      return t(lang, 'step.cropMargins', { margins: sides.join(', '), pages: where });
+    }
+    case 'flatten': {
+      const forms = step.forms !== false, annots = step.annotations !== false;
+      return t(lang, forms && annots ? 'step.flatten' : forms ? 'step.flattenForms' : 'step.flattenAnnotations');
+    }
+    case 'sanitize': {
+      const what = (['javascript', 'attachments', 'links'] as const).filter((k) => step[k] !== false).map((k) => t(lang, `sanitize.what.${k}`));
+      return t(lang, 'step.sanitize', { what: what.length > 1 ? `${what.slice(0, -1).join(', ')}${t(lang, 'list.and')}${what.at(-1)}` : what[0] ?? '—' });
+    }
     case 'redact': {
       const what: string[] = [];
       const nt = step.terms?.length ?? 0;

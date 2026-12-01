@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Strings } from './i18n';
 import type { Preview } from './thumbs';
 import type { Anchor, Options, PagesChoice } from './tools';
+import { Check } from './security';
 
 type Set = <K extends keyof Options>(key: K, value: Options[K]) => void;
 
@@ -336,6 +337,40 @@ export function ToolOptions({ s, tool, o, set }: { s: Strings; tool: string; o: 
           <Select<Options['imgDpi']> label={s.toimages.dpi} value={o.imgDpi} onChange={(v) => set('imgDpi', v)} options={[[72, s.toimages.dpi72], [150, s.toimages.dpi150], [300, s.toimages.dpi300]]} />
           <PagesField s={s} value={o.imgPages} onChange={(v) => set('imgPages', v)} />
           <p class="hint">{s.toimages.hint}</p>
+        </div>
+      );
+    case 'crop': {
+      const c = s.crop;
+      const mm = (v: number) => `${v} mm`;
+      return (
+        <div class="field-group">
+          <Select<Options['cropMode']> label={c.mode} value={o.cropMode} onChange={(v) => set('cropMode', v)} options={[['auto', c.auto], ['margins', c.margins]]} />
+          {o.cropMode === 'margins' && (<>
+            <Range label={c.top} value={o.cropTop} min={0} max={60} step={1} format={mm} onChange={(v) => set('cropTop', v)} />
+            <Range label={c.right} value={o.cropRight} min={0} max={60} step={1} format={mm} onChange={(v) => set('cropRight', v)} />
+            <Range label={c.bottom} value={o.cropBottom} min={0} max={60} step={1} format={mm} onChange={(v) => set('cropBottom', v)} />
+            <Range label={c.left} value={o.cropLeft} min={0} max={60} step={1} format={mm} onChange={(v) => set('cropLeft', v)} />
+          </>)}
+          <PagesField s={s} value={o.cropPages} onChange={(v) => set('cropPages', v)} />
+          <p class="hint">{c.hint}</p>
+        </div>
+      );
+    }
+    case 'flatten':
+      return (
+        <div class="field-group">
+          <Check label={s.flatten.forms} checked={o.flattenForms} onChange={(v) => set('flattenForms', v)} />
+          <Check label={s.flatten.annotations} checked={o.flattenAnnotations} onChange={(v) => set('flattenAnnotations', v)} />
+          <p class="hint">{s.flatten.hint}</p>
+        </div>
+      );
+    case 'sanitize':
+      return (
+        <div class="field-group">
+          <Check label={s.sanitize.javascript} checked={o.sanitizeJs} onChange={(v) => set('sanitizeJs', v)} />
+          <Check label={s.sanitize.attachments} checked={o.sanitizeFiles} onChange={(v) => set('sanitizeFiles', v)} />
+          <Check label={s.sanitize.links} checked={o.sanitizeLinks} onChange={(v) => set('sanitizeLinks', v)} />
+          <p class="hint">{s.sanitize.hint}</p>
         </div>
       );
     case 'compress':

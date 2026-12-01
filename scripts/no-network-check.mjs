@@ -30,6 +30,7 @@ const cases = {
   split: [{ version: 1, steps: [{ op: 'split' }] }, [['factura-noviembre.pdf']]],
   fillForm: [{ version: 1, steps: [{ op: 'fillForm', values: { nombre: 'José Peña', acepta: true }, flatten: true }] }, [['solicitud.pdf']]],
   kdp: [{ version: 1, steps: [{ op: 'kdpPrepare', binding: 'paperback', trim: '8.5x11', padToMinimum: true }] }, [['escaneo.pdf']]],
+  cropFlattenSanitize: [{ version: 1, steps: [{ op: 'crop', auto: true }, { op: 'fillForm', values: { nombre: 'Ana' } }, { op: 'flatten' }, { op: 'sanitize' }] }, [['solicitud.pdf']]],
 };
 for (const [name, [recipe, files]] of Object.entries(cases)) {
   try {
