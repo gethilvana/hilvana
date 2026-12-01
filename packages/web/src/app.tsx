@@ -14,7 +14,7 @@ import { KdpPanel } from './kdp';
 import { RedactPanel } from './redact';
 import { hidePasswords, imagesIn, loadRecipes, saveRecipe, secretIn, type SavedRecipe } from './saved';
 import { openPreview } from './thumbs';
-import { GROUPS, TOOLS, accepts, buildRecipe, defaultOptions, pagesOf, redactTerms, splitRanges, type Options } from './tools';
+import { GROUPS, TOOLS, accepts, buildRecipe, defaultOptions, pagesExpr, pagesOf, redactTerms, splitRanges, type Options } from './tools';
 import { Dialog, PrivacyNote, Stitch, Wordmark } from './ui';
 
 const SOURCE = 'https://github.com/gethilvana/hilvana';
@@ -200,6 +200,7 @@ export function App() {
   else if (tool.id === 'protect' && !newPassword && options.allowPrint && options.allowCopy && options.allowModify) blocker = s.protect.nothing;
   else if (tool.id === 'crop' && options.cropMode === 'margins' && !(options.cropTop || options.cropRight || options.cropBottom || options.cropLeft)) blocker = s.crop.nothing;
   else if (tool.id === 'crop' && first?.preview && !pagesOf(options.cropPages, first.preview.pageCount)) blocker = s.toimages.badPages;
+  else if (tool.id === 'extract' && first?.preview && !pagesOf(options.extractPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'flatten' && !options.flattenForms && !options.flattenAnnotations) blocker = s.flatten.nothing;
   else if (tool.id === 'sanitize' && !options.sanitizeJs && !options.sanitizeFiles && !options.sanitizeLinks) blocker = s.sanitize.nothing;
   const nothingToDo = tool.id === 'pages' && !options.pagesOrder;
@@ -245,6 +246,10 @@ export function App() {
           outputs.push({ name: `${stem}-${lang === 'es' ? 'pagina' : 'page'}-${String(n).padStart(width, '0')}.${options.imgFormat}`, bytes: img.bytes, pageCount: 1, type, width: img.width, height: img.height });
         }
         res = { outputs, notes: [s.toimages.done(outputs.length, options.imgDpi)], warnings: [], zipName: `${stem}-${lang === 'es' ? 'imagenes' : 'images'}.zip` };
+      } else if (tool.id === 'extract') {
+        const where = pagesExpr(options.extractPages);
+        const r = await engine.extractImages(first!.id, where && where !== 'all' ? where : undefined, lang);
+        res = { ...r, zipName: `${first!.name.replace(/\.[^.]+$/, '')}-${lang === 'es' ? 'imagenes' : 'images'}.zip` };
       } else if (tool.id === 'recipes') {
         const recipe = savedRecipe!.recipe;
         const files = [...usable.map((d) => ({ id: d.id, name: d.name })), ...imagesIn(recipe).map((n) => ({ id: `img:${n}`, name: n }))];

@@ -40,6 +40,7 @@ Lo distinto es que trabaja con **recetas**: describes el resultado y Hilvana enc
 | Recortar páginas (bordes en blanco o márgenes fijos) | `hilvana crop` | `crop` |
 | Aplanar formularios y anotaciones (se ven igual, ya no se editan) | `hilvana flatten` | `flatten` |
 | Sanear: quitar scripts, adjuntos y enlaces externos | `hilvana sanitize` | `sanitize` |
+| Extraer las imágenes (JPEG tal cual; el resto en PNG) | `hilvana extract-images` | — (produce imágenes, no un PDF) |
 | Revisar y preparar un libro para Amazon KDP (tapa blanda o dura; en la web, «Preparar para KDP») | `hilvana kdp` | `kdpPrepare`, meta `kdp` |
 | Ejecutar una receta completa | `hilvana run` | — |
 | Aplicar una receta a cada archivo (lote) | `hilvana run --each` | — |

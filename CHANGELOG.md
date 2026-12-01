@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.21.0 · 2026-12-01
+
+PRD gap F-28: **extract images**.
+
+- **@hilvana/core**: `extractImages()` returns the images a PDF embeds, each image once (the first page that shows it), in the pages chosen.
+  - JPEG photos come out with their original bytes: no quality loss. Other images are decoded and saved as PNG: gray, RGB, CMYK, indexed colors and 1, 2 or 4-bit images, with transparency when they have a soft mask.
+  - Formats decoded with pdf.js: JBIG2, CCITT fax and JPEG 2000 (common in scans and archives), CMYK JPEGs (Adobe stores them inverted), and images with a /Decode array. pdf.js names the object it decoded, so each image is matched exactly. Its WebAssembly decoders load from `node_modules` in Node and from the site's own copy on the web.
+  - Images under 32 pixels a side (lines, dots) are left out (`minSize`). Images a page declares but never draws are not reported.
+  - Checked on the 200 real PDFs of the pdf.js corpus: 401 images, no crashes. The no-network test runs it, JPEG 2000 included.
+- **CLI**: `hilvana extract-images <file.pdf> [--pages] [--min-size 32] [-o <folder>]`. By default the images go to a `<name>-imagenes` folder next to the PDF.
+- **Web**: new **Extract images** tool (`#/extract`). Each image is a file with its thumbnail and size, plus a .zip. It says so when a PDF has no images.
+- It is not a recipe step or an MCP tool. Its result is images, not a PDF, and the agent must not receive page content.
+- `encodePng()` is exported: a small PNG encoder on fflate.
+
 ## 0.20.0 · 2026-11-30
 
 PRD gaps F-25, F-26 and F-27: three tools that keep the privacy promise.

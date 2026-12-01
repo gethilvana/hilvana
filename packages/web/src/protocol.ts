@@ -31,7 +31,8 @@ export type ToWorker =
   | { type: 'batch'; job: number; recipe: unknown; files: { id: string; name: string }[]; lang: Lang }
   | { type: 'describe'; job: number; recipe: unknown; lang: Lang }
   | { type: 'find'; job: number; id: string; terms: string[]; patterns: string[]; lang: Lang }
-  | { type: 'kdpCheck'; job: number; id: string; spec: KdpSpec; lang: Lang };
+  | { type: 'kdpCheck'; job: number; id: string; spec: KdpSpec; lang: Lang }
+  | { type: 'extractImages'; job: number; id: string; pages?: string; lang: Lang };
 
 export type FromWorker =
   | { type: 'added'; id: string; kind: Kind; info?: PdfInfo; preview?: Uint8Array; warnings?: string[]; error?: string; needsPassword?: boolean }

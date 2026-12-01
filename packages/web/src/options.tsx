@@ -339,6 +339,13 @@ export function ToolOptions({ s, tool, o, set }: { s: Strings; tool: string; o: 
           <p class="hint">{s.toimages.hint}</p>
         </div>
       );
+    case 'extract':
+      return (
+        <div class="field-group">
+          <PagesField s={s} value={o.extractPages} onChange={(v) => set('extractPages', v)} />
+          <p class="hint">{s.extract.hint}</p>
+        </div>
+      );
     case 'crop': {
       const c = s.crop;
       const mm = (v: number) => `${v} mm`;
