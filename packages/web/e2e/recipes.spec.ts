@@ -45,6 +45,20 @@ test('merges the files and applies the recipe once, when asked', async ({ page }
   expect((await PDFDocument.load(await readFile((await dl.path())!))).getPageCount()).toBe(5);
 });
 
+test('names the files of a batch with a pattern', async ({ page }) => {
+  await page.goto('./?lang=es#/recipes');
+  await page.evaluate(() => localStorage.setItem('hilvana.recipes.v1', JSON.stringify([{ id: 'r1', name: 'Numerar', savedAt: '', recipe: { version: 1, steps: [{ op: 'numberPages' }], output: { filename: '{name}-num' } } }])));
+  await page.reload();
+  await addFiles(page, 'factura-octubre.pdf', 'factura-noviembre.pdf');
+  await expect(page.getByLabel('Nombre de los archivos (opcional)')).toHaveAttribute('placeholder', '{name}-num');
+  await page.getByLabel('Nombre de los archivos (opcional)').fill('cuenta-{n:2}-{name}-{pages}p');
+  await runTool(page);
+  await expect(page.locator('.result .file-name')).toHaveText(['cuenta-01-factura-octubre-2p.pdf', 'cuenta-02-factura-noviembre-3p.pdf']);
+  await page.getByLabel('Nombre de los archivos (opcional)').fill('{nombre}');
+  await runTool(page).catch(() => undefined);
+  await expect(page.locator('[role=alert]').filter({ hasText: '{nombre}' })).toBeVisible();
+});
+
 test('asks for the image a signing recipe needs', async ({ page }) => {
   await page.goto('./?lang=es#/recipes');
   await page.evaluate(() => localStorage.setItem('hilvana.recipes.v1', JSON.stringify([{ id: 'r1', name: 'Firmar', savedAt: '', recipe: { version: 1, steps: [{ op: 'sign', image: 'firma.png' }] } }])));

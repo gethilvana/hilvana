@@ -144,6 +144,20 @@ describe('hilvana-mcp', () => {
     expect(named.content[0]!.text).toMatch(/BATCH_NAMED_FILES/);
   });
 
+  it('names a batch with a counter, but refuses names built from document content (M3)', async () => {
+    await fs.mkdir(path.join(dir, 'numerados'));
+    const files = [{ path: 'a.pdf' }, { path: 'b.pdf' }];
+    const ok = json(await call('recipe_run', { recipe: { version: 1, steps: [{ op: 'numberPages' }], output: { filename: 'doc-{n:2}-{pages}p' } }, files, output: 'numerados', each: true }));
+    expect(ok).toMatchObject({ ran: true, succeeded: 2 });
+    expect((await fs.readdir(path.join(dir, 'numerados'))).sort()).toEqual(['doc-01-2p.pdf', 'doc-02-3p.pdf']);
+    for (const tool of ['recipe_plan', 'recipe_run']) {
+      const res = await call(tool, { recipe: { version: 1, steps: [{ op: 'numberPages' }], output: { filename: '{name}-{field:cedula}' } }, files, output: 'numerados', each: true });
+      expect(res.isError).toBe(true);
+      expect(json(res).issues[0].code).toBe('CONTENT_IN_NAME');
+      expect(res.content[0]!.text).toContain('{field:cedula}');
+    }
+  });
+
   it('refuses recipes that need a secret, but allows restricting use', async () => {
     const sign = { version: 1, steps: [{ op: 'signDigital', certificate: 'ana.p12' }] };
     const pw = { version: 1, steps: [{ op: 'protect', password: 'x' }] };

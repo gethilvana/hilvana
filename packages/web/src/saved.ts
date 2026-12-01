@@ -4,7 +4,7 @@
 export interface SavedRecipe {
   id: string;
   name: string;
-  recipe: { version: 1; steps: { op: string; [k: string]: unknown }[]; [k: string]: unknown };
+  recipe: { version: 1; steps: { op: string; [k: string]: unknown }[]; output?: { filename?: string; [k: string]: unknown }; [k: string]: unknown };
   savedAt: string;
 }
 

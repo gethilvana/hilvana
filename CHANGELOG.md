@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.22.0 · 2026-12-01
+
+PRD gap F-09: **rename with patterns**.
+
+- **Output names** (`output.filename`) take new parts besides `{name}` and `{date}`:
+  - `{date:YYYYMMDD}`, `{date:YYYY-MM}`…: the date in the chosen format.
+  - `{n}` / `{n:3}`: the position in a batch, optionally padded.
+  - `{pages}`: the page count.
+  - `{part}`: places a split part's range anywhere in the name.
+  - `{title}`: the document's title.
+  - `{field:<name>}`: a form field's value. It takes the value the recipe filled in, even once the form is flattened, and otherwise the value already in the file.
+  
+  An empty value takes its separator with it. Unknown parts are refused when planning (`FILENAME_PATTERN`).
+- **Privacy (M3)**: `{title}` and `{field:…}` copy document content into the name. They are filled on the device in the CLI and the web. The MCP server refuses them (`CONTENT_IN_NAME`), because there the result's names come back to the model.
+- **Web**: Mis recetas has a **File names** field. It overrides the saved recipe's name pattern for one run and lists the parts.
+- The integrated agent's schema keeps the output-name description its harness measured (`MEASURED_FILENAME_DESCRIPTION`), so the pinned prompt does not change.
+- `@hilvana/core`: `formValues()` reads form values, for use on the device only.
+
 ## 0.21.1 · 2026-12-01
 
 Damaged files found by running every operation on the 200 real PDFs of the pdf.js corpus. All 11 operations now finish on all of them. The only exceptions are files that need a password, which say so.

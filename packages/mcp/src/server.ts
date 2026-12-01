@@ -5,7 +5,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { z } from 'zod';
 import { HilvanaError, inspect, kdpCheck } from '@hilvana/core';
 import { convertWord, type WordEngine } from '@hilvana/office';
-import { RecipeError, describeStep, kdpGoals, kindOf, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type InputFile, type Lang, type WordConverter } from '@hilvana/recipes';
+import { RecipeError, contentTokens, describeStep, kdpGoals, kindOf, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type InputFile, type Lang, type WordConverter } from '@hilvana/recipes';
 import { FolderGuard } from './fsguard.js';
 import { safeWrite } from './safewrite.js';
 import type { RecipeShelf } from './recipes.js';
@@ -46,6 +46,19 @@ function needsSecret(recipe: unknown): boolean {
   if (!Array.isArray(steps)) return false;
   return steps.some((s: { op?: unknown; password?: unknown }) => s?.op === 'signDigital' || (s?.op === 'protect' && s.password !== undefined));
 }
+/**
+ * "{title}" and "{field:…}" put document content in the output name, and the result's names come back
+ * to the model here: refused, as page text is (pillar M3). The CLI and the web fill them on the device.
+ */
+const CONTENT_NAME_REFUSAL = {
+  es: 'El nombre de salida usa {tokens}, que copian contenido del documento (el título o el valor de un campo) en el nombre del archivo, y aquí ese nombre volvería al modelo de IA. Usa {name}, {date}, {n}, {pages} o {part}. Para nombrar con el título o un campo, la persona puede correr la receta con `npx hilvana run` o en https://pdf.jorgegrajales.dev.',
+  en: 'The output name uses {tokens}, which copy document content (the title or a field value) into the file name, and here that name would come back to the AI model. Use {name}, {date}, {n}, {pages} or {part}. To name files by title or by a field, the person can run the recipe with `npx hilvana run` or at https://pdf.jorgegrajales.dev.',
+};
+function contentInName(recipe: unknown): string[] {
+  const name = (recipe as { output?: { filename?: unknown } })?.output?.filename;
+  return typeof name === 'string' ? contentTokens(name) : [];
+}
+const refuseContentName = (l: Lang, tokens: string[]) => fail(JSON.stringify({ ok: false, issues: [{ code: 'CONTENT_IN_NAME', message: CONTENT_NAME_REFUSAL[l].replace('{tokens}', tokens.join(', ')) }] }, null, 2));
 const refuseSecret = (l: Lang) => fail(JSON.stringify({ ok: false, issues: [{ code: 'SECRET_NOT_ALLOWED', message: SECRET_REFUSAL[l] }] }, null, 2));
 
 const withPasswordHint = (issues: { code: string }[], l: Lang) =>
@@ -261,6 +274,7 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
         const l = lang ?? defaults.lang ?? 'es';
         const recipe = await chosenRecipe(inline, saved);
         if (needsSecret(recipe)) return refuseSecret(l);
+        if (contentInName(recipe).length) return refuseContentName(l, contentInName(recipe));
         const { files } = await loadFiles(guard, refs);
         if (each) {
           const b = await planBatch(recipe, files, { lang: l, word: converter(engine ?? defaults.engine) });
@@ -300,6 +314,7 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
       try {
         const recipe = await chosenRecipe(inline, saved);
         if (needsSecret(recipe)) return refuseSecret(l);
+        if (contentInName(recipe).length) return refuseContentName(l, contentInName(recipe));
         const { files, realPaths } = await loadFiles(guard, refs);
         if (each) {
           const b = await planBatch(recipe, files, { lang: l, word });

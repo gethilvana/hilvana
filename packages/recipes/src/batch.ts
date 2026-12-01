@@ -103,9 +103,9 @@ export async function runBatch(raw: unknown, files: InputFile[], opts: EngineOpt
   const items: BatchItem[] = [];
   const outputs: RunOutput[] = [];
   const taken = new Set<string>();
-  for (const doc of docs) {
+  for (const [k, doc] of docs.entries()) {
     try {
-      const result = await run(raw, [doc, ...shared], opts);
+      const result = await run(raw, [doc, ...shared], { ...opts, index: k + 1 });
       for (const out of result.outputs) {
         let filename = out.filename;
         for (let n = 2; taken.has(filename.toLowerCase()); n++) filename = out.filename.replace(/(\.pdf)?$/i, ` (${n})$1`);
