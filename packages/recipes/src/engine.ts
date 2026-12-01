@@ -1,3 +1,4 @@
+import { fillFilename, filenameProblems } from './filename.js';
 import * as core from '@hilvana/core';
 import { HilvanaError, parsePageRange } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, isDocx, makeSearchable, wordToPdf, type OcrAssets, type PageWords } from '@hilvana/office';
@@ -20,6 +21,8 @@ export interface EngineOptions {
   ocr?: { assets?: OcrAssets; pageWords?: (page: number) => Promise<PageWords | undefined> };
   /** How KDP findings name the fix: the CLI and MCP name kdpPrepare and --fix; an app names its own button. */
   kdpHints?: KdpHints;
+  /** Position of this run in a batch (1-based), for "{n}" in output names. Set by runBatch. */
+  index?: number;
 }
 
 /** Already-translated words for the fixes in KDP messages: `fix` corrects size, margins and clean-up; `pad` adds blank pages. */
@@ -397,6 +400,12 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
     if (pages !== undefined) predicted.push(pages);
   });
 
+  const pattern = recipe.output?.filename;
+  if (pattern) {
+    const bad = filenameProblems(pattern);
+    if (bad.length) issues.push({ code: 'FILENAME_PATTERN', message: t(lang, 'FILENAME_PATTERN', { tokens: bad.join(', ') }) });
+  }
+
   // Only one step can produce the final file(s).
   const finals = recipe.steps.filter((s) => FINAL_OPS.has(s.op));
   if (finals.length > 1 && !issues.some((x) => x.code === 'FINAL_NOT_LAST' || x.code === 'SPLIT_NOT_LAST')) {
@@ -528,8 +537,17 @@ export async function run(
     }
   }
   const firstName = (files[0]?.name ?? 'documento').replace(/\.[^.]+$/, '');
-  const named = safeFilename((recipe.output?.filename ?? '{name}-hilvana.pdf').replace('{date}', today()).replace('{name}', firstName));
-  const base = named.replace(/\.pdf$/i, '');
+  const pattern = recipe.output?.filename ?? '{name}-hilvana.pdf';
+  // Form values for "{field:…}", read here only when the pattern asks for them: values the recipe filled in
+  // win (a flattened form has no fields left), then the result's own fields, then the first input's.
+  let fieldOf: ((name: string) => string | undefined) | undefined;
+  if (/\{field:/.test(pattern)) {
+    const filled = Object.fromEntries(recipe.steps.flatMap((s) => (s.op === 'fillForm' ? Object.entries(s.values) : [])).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'X' : '') : v]));
+    const inResult = await core.formValues(doc!).catch(() => ({}));
+    const inInput = files[0] && isPdf(files[0].bytes) ? await core.formValues(files[0].bytes).catch(() => ({})) : {};
+    const all: Record<string, string> = { ...inInput, ...inResult, ...filled };
+    fieldOf = (name) => all[name];
+  }
 
   // A final split turns the document into parts; every other recipe has exactly one output.
   const last = steps[steps.length - 1]!;
@@ -555,7 +573,11 @@ export async function run(
   const used = new Set<string>();
   for (const part of parts) {
     const info = await core.inspect(openWith ? (await core.unlock(part.bytes, openWith)).bytes : part.bytes);
-    const stem = safeFilename(part.label ? `${base}-${part.label.replace(/[^\w-]+/g, '_')}` : base);
+    const label = part.label?.replace(/[^\w-]+/g, '_');
+    const filled = fillFilename(pattern, { name: firstName, n: opts.index ?? 1, pages: info.pageCount, part: label, title: info.metadata.title, field: fieldOf });
+    const base = safeFilename(filled).replace(/\.pdf$/i, '') || safeFilename(firstName);
+    // A split part gets its range at the end, unless the pattern places it with "{part}".
+    const stem = safeFilename(label && !/\{part\}/.test(pattern) ? `${base}-${label}` : base);
     let filename = `${stem}.pdf`;
     for (let n = 2; used.has(filename.toLowerCase()); n++) filename = `${stem} (${n}).pdf`;
     used.add(filename.toLowerCase());

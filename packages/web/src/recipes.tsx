@@ -26,7 +26,7 @@ function ImageSlot({ s, name, chosen, onImage }: { s: Strings; name: string; cho
 }
 
 /** Lists the recipes saved in this browser, imports and exports them, and picks one to apply. */
-export function RecipesPanel({ s, lang, engine, recipes, setRecipes, selected, onSelect, mode, onMode, manyFiles, images, onImage }: {
+export function RecipesPanel({ s, lang, engine, recipes, setRecipes, selected, onSelect, mode, onMode, manyFiles, images, onImage, outputName, onOutputName }: {
   s: Strings;
   lang: Lang;
   engine: Engine;
@@ -39,6 +39,8 @@ export function RecipesPanel({ s, lang, engine, recipes, setRecipes, selected, o
   manyFiles: boolean;
   images: Record<string, string>;
   onImage: (name: string, file: File) => void;
+  outputName: string;
+  onOutputName: (v: string) => void;
 }) {
   const t = s.saved;
   const [steps, setSteps] = useState<Record<string, string[]>>({});
@@ -122,6 +124,15 @@ export function RecipesPanel({ s, lang, engine, recipes, setRecipes, selected, o
       {message && <p class={message.error ? 'file-error' : 'hint'} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
 
       {chosen && imagesIn(chosen.recipe).map((name) => <ImageSlot key={name} s={s} name={name} chosen={images[name]} onImage={onImage} />)}
+
+      {chosen && (
+        <div class="field">
+          <label for="output-name">{t.outputName}</label>
+          <input id="output-name" type="text" value={outputName} placeholder={chosen.recipe.output?.filename ?? '{name}-hilvana'} spellcheck={false}
+            aria-describedby="output-name-hint" onInput={(e) => onOutputName(e.currentTarget.value)} />
+          <p class="hint" id="output-name-hint">{t.outputNameHint}</p>
+        </div>
+      )}
 
       {chosen && manyFiles && (
         <div class="field">

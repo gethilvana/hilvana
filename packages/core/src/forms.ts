@@ -164,6 +164,27 @@ export async function formFields(bytes: Uint8Array): Promise<FormInfo | undefine
   return describeForm(doc);
 }
 
+/**
+ * The text of each form field (text, choice, the chosen option or "Sí/Yes" for a checked box), by name.
+ * For use on the device only, e.g. naming output files: unlike describeForm, it returns content, so no
+ * surface sends it to a model.
+ */
+export async function formValues(bytes: Uint8Array): Promise<Record<string, string>> {
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false, ignoreEncryption: true });
+  const form = formOf(doc);
+  const out: Record<string, string> = {};
+  if (!form) return out;
+  for (const f of form.getFields()) {
+    let v: string | undefined;
+    if (f instanceof PDFTextField) v = f.getText();
+    else if (f instanceof PDFDropdown || f instanceof PDFOptionList) v = f.getSelected().join(', ');
+    else if (f instanceof PDFRadioGroup) v = f.getSelected();
+    else if (f instanceof PDFCheckBox) v = f.isChecked() ? 'X' : '';
+    if (v) out[f.getName()] = v;
+  }
+  return out;
+}
+
 /** Why a value does not fit a field, as a stable code with details; undefined when it fits. */
 export function checkFormValue(field: FormFieldInfo, value: FormValue): { code: string; details: Record<string, unknown> } | undefined {
   const d = { field: field.name };

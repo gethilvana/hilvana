@@ -202,13 +202,20 @@ export const Goals = z.object({
 }).strict();
 export type Goals = z.infer<typeof Goals>;
 
+/**
+ * The output name's description as the integrated agent's harness measured it: plannerSchema() keeps
+ * it until the harness measures the newer patterns (see PLANNER_LATER_OPS).
+ */
+export const MEASURED_FILENAME_DESCRIPTION = 'Supports {date} and {name} (first input without extension). With a final split step, each part adds "-<range>" (or "-<page>") before .pdf.';
+const FILENAME_DESCRIPTION = 'Output name pattern. {name}: first input without extension. {date}: today as YYYY-MM-DD, or {date:YYYYMMDD}, {date:YYYY-MM}… {n}: position in a batch (run --each), {n:3} pads to 3 digits. {pages}: page count. {part}: the range or page of a final split part (without it, each part adds "-<range>" before .pdf). {title}: the document title. {field:<name>}: a form field value. {title} and {field:…} are filled on the device and refused where an AI model would see the result names (MCP).';
+
 export const Recipe = z.object({
   version: z.literal(1),
   name: z.string().max(120).optional(),
   description: z.string().max(1000).optional(),
   steps: z.array(Step).min(1).max(50),
   output: z.object({
-    filename: z.string().max(200).optional().describe('Supports {date} and {name} (first input without extension). With a final split step, each part adds "-<range>" (or "-<page>") before .pdf.'),
+    filename: z.string().max(200).optional().describe(FILENAME_DESCRIPTION),
   }).strict().optional(),
   goals: Goals.optional(),
 }).strict();

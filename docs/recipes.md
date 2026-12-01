@@ -21,7 +21,19 @@ A recipe is a JSON list of steps applied in order to a working document. The ful
 - Si el primer paso no es `merge`, `unlock` ni `fromImages`, Hilvana une primero todos los PDF en el orden recibido. · If the first step is not `merge`, `unlock` or `fromImages`, all PDFs are merged first in the order given.
 - **Word en recetas · Word in recipes:** `@hilvana/recipes` usa por defecto el motor nativo, porque también corre en el navegador. En Node, pasa `word: (d) => convertWord(d)` de `@hilvana/office` para tener el respaldo de LibreOffice; la CLI y el servidor MCP ya lo hacen. · The recipe engine defaults to the native Word engine (it also runs in browsers); Node callers pass `convertWord` for the LibreOffice fallback, as the CLI and MCP server do.
 - **Meta `kdp` · `kdp` goal:** `{"binding": "paperback", "trim": "8.5x11"}` revisa el resultado con los requisitos de Amazon KDP; un paso `kdpPrepare` la aplica solo ([kdp.md](kdp.md)). · Checks the result against Amazon KDP's requirements; a `kdpPrepare` step applies it by itself.
-- `{date}` se reemplaza por la fecha local (AAAA-MM-DD); `{name}` por el nombre del primer archivo. · `{date}` becomes the local date; `{name}` the first input's name.
+- **Nombre de salida (`output.filename`)**, con estas partes:
+
+  | Parte | Se reemplaza por | Ejemplo |
+  |---|---|---|
+  | `{name}` | el nombre del primer archivo, sin extensión | `factura` |
+  | `{date}`, `{date:AAAAMMDD}`… | la fecha local; formato con `YYYY`, `YY`, `MM`, `DD` | `2026-12-01`, `{date:YYYY-MM}` → `2026-12` |
+  | `{n}`, `{n:3}` | la posición en un lote (`run --each`, recetas por lote en la web); `{n:3}` rellena a 3 cifras | `007` |
+  | `{pages}` | el número de páginas del resultado | `12` |
+  | `{part}` | el rango o la página de cada parte de un `split` final (sin `{part}`, cada parte agrega `-<rango>` al final, como antes) | `1-3` |
+  | `{title}` | el título del documento (metadatos) | `Contrato de arriendo` |
+  | `{field:campo}` | el valor de un campo del formulario: el que llenó la receta (aunque se haya aplanado), o el que ya tenía | `{field:cedula}` |
+
+  Un valor vacío se lleva su separador: `{name}-{title}` sin título da `factura`. Una parte desconocida se rechaza al planear (`FILENAME_PATTERN`). **`{title}` y `{field:…}` copian contenido del documento al nombre**: se llenan en el equipo (CLI y web), y el servidor MCP los rechaza (`CONTENT_IN_NAME`), porque ahí el nombre de los resultados vuelve al modelo (pilar M3). El agente integrado todavía no propone estas partes. · Output names support `{name}`, `{date}` (with a format), `{n}` (batch position, padded), `{pages}`, `{part}`, `{title}` and `{field:name}`. Content tokens are filled on the device and refused by the MCP server.
 
 ## Pasos · Steps
 

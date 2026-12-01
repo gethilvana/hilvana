@@ -44,6 +44,8 @@ export function App() {
   const [recipes, setRecipes] = useState<SavedRecipe[]>(loadRecipes);
   const [recipeId, setRecipeId] = useState<string | null>(() => loadRecipes()[0]?.id ?? null);
   const [applyMode, setApplyMode] = useState<ApplyMode>('each');
+  /** Output name pattern for a saved recipe; empty keeps the recipe's own. */
+  const [outputName, setOutputName] = useState('');
   // Images a saved recipe refers to by name (its signature), chosen for this run: name → file name.
   const [recipeImages, setRecipeImages] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -251,7 +253,8 @@ export function App() {
         const r = await engine.extractImages(first!.id, where && where !== 'all' ? where : undefined, lang);
         res = { ...r, zipName: `${first!.name.replace(/\.[^.]+$/, '')}-${lang === 'es' ? 'imagenes' : 'images'}.zip` };
       } else if (tool.id === 'recipes') {
-        const recipe = savedRecipe!.recipe;
+        const own = savedRecipe!.recipe;
+        const recipe = outputName.trim() ? { ...own, output: { ...own.output, filename: outputName.trim() } } : own;
         const files = [...usable.map((d) => ({ id: d.id, name: d.name })), ...imagesIn(recipe).map((n) => ({ id: `img:${n}`, name: n }))];
         const each = applyMode === 'each' && usable.length > 1;
         const r = await (each ? engine.batch(recipe, files, lang) : engine.run(recipe, files, lang));
@@ -391,7 +394,7 @@ export function App() {
               <RecipesPanel s={s} lang={lang} engine={engine} recipes={recipes} setRecipes={(list) => {
                 setRecipes(list);
                 if (!list.some((r) => r.id === recipeId)) setRecipeId(list[0]?.id ?? null);
-              }} selected={recipeId} onSelect={setRecipeId} mode={applyMode} onMode={setApplyMode}
+              }} selected={recipeId} onSelect={(id) => { setRecipeId(id); setOutputName(''); }} mode={applyMode} onMode={setApplyMode} outputName={outputName} onOutputName={setOutputName}
               manyFiles={usable.length > 1} images={recipeImages} onImage={chooseRecipeImage} />
             )}
 
