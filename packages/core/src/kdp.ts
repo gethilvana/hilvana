@@ -39,7 +39,8 @@ export type KdpCode =
   | 'KDP_ENCRYPTED'
   | 'KDP_ANNOTATIONS'
   | 'KDP_BOOKMARKS'
-  | 'KDP_METADATA';
+  | 'KDP_METADATA'
+  | 'KDP_BROWSER_HEADERS';
 
 export interface KdpIssue {
   code: KdpCode;
@@ -156,6 +157,31 @@ interface PageGeometry {
   art: Box[];
   /** Images: placed box and resolution in dots per inch (the lower of the two axes). */
   images: { box: Box; dpi: number }[];
+  /** Text near the top and bottom edges (within EDGE_BAND), one entry per text run. */
+  edgeText: string[];
+}
+
+/** How far from the top or bottom edge a browser prints its header and footer: about half an inch. */
+const EDGE_BAND = 0.6 * 72;
+const URL_RE = /(?:https?:\/\/|file:\/\/|\blocalhost[:/]|\bwww\.[a-z0-9-]|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/\S)/i;
+const DATETIME_RE = /\b\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4},?\s+\d{1,2}:\d{2}/;
+const COUNTER_RE = /^\s*(\d+)\s*(?:\/|de|of|sur|von|di)\s*(\d+)\s*$/i;
+
+/**
+ * Which signs of a browser's print header and footer a page carries: a web address, a date with a
+ * time, or a counter like "3/21" or "3 de 21" that matches the page number. Chrome, Edge, Firefox and
+ * Safari all print some of these at the edges when "Headers and footers" is on.
+ */
+function browserSigns(edgeText: string[], pageNumber: number): Set<'url' | 'datetime' | 'counter'> {
+  const signs = new Set<'url' | 'datetime' | 'counter'>();
+  const joined = edgeText.join(' ');
+  if (URL_RE.test(joined)) signs.add('url');
+  if (DATETIME_RE.test(joined)) signs.add('datetime');
+  for (const t of edgeText) {
+    const m = COUNTER_RE.exec(t);
+    if (m && Number(m[1]) === pageNumber && Number(m[2]) >= pageNumber) signs.add('counter');
+  }
+  return signs;
 }
 
 /**
@@ -179,7 +205,7 @@ async function pageGeometry(bytes: Uint8Array): Promise<PageGeometry[]> {
       const page = await doc.getPage(n);
       const [vx0, vy0, vx1, vy1] = page.view as number[];
       const origin: Matrix = [1, 0, 0, 1, -vx0!, -vy0!];
-      const g: PageGeometry = { width: vx1! - vx0!, height: vy1! - vy0!, rotation: page.rotate, text: [], art: [], images: [] };
+      const g: PageGeometry = { width: vx1! - vx0!, height: vy1! - vy0!, rotation: page.rotate, text: [], art: [], images: [], edgeText: [] };
       const ol = await page.getOperatorList();
       let ctm: Matrix = [1, 0, 0, 1, 0, 0];
       const stack: Matrix[] = [];
@@ -229,7 +255,9 @@ async function pageGeometry(bytes: Uint8Array): Promise<PageGeometry[]> {
         // Baseline from (e, f) along the text direction; boxes allow for descenders.
         const cos = Math.cos(angle), sin = Math.sin(angle);
         const corners = [[0, -0.25 * h], [w, -0.25 * h], [0, h], [w, h]].map(([u, v]) => [e! + u! * cos - v! * sin - vx0!, f! + u! * sin + v! * cos - vy0!]);
-        g.text.push([Math.min(...corners.map((c) => c[0]!)), Math.min(...corners.map((c) => c[1]!)), Math.max(...corners.map((c) => c[0]!)), Math.max(...corners.map((c) => c[1]!))]);
+        const box: Box = [Math.min(...corners.map((c) => c[0]!)), Math.min(...corners.map((c) => c[1]!)), Math.max(...corners.map((c) => c[0]!)), Math.max(...corners.map((c) => c[1]!))];
+        g.text.push(box);
+        if (box[3] <= EDGE_BAND || box[1] >= g.height - EDGE_BAND) g.edgeText.push(it.str);
       }
       page.cleanup();
       out.push(g);
@@ -389,6 +417,20 @@ export async function kdpCheck(bytes: Uint8Array, spec: KdpSpec): Promise<KdpRep
   if (rotated.length) add('KDP_PAGE_ROTATED', 'error', rotated);
   if (crossing.length) add('KDP_MARGINS', 'error', crossing, { inside: margins.inside, outside: margins.outside });
   if (lowDpi.length) add('KDP_LOW_RESOLUTION', 'error', lowDpi, { dpi: Math.round(minDpi), min: MIN_DPI });
+  // Two signs on the same page, on at least half the pages with text: one alone (an author's website
+  // in the footer, a plain page number) is a normal running footer. Only the kinds of sign are reported,
+  // never the text itself, which is the document's content.
+  const withText = geometry.filter((g) => g.text.length).length;
+  const printed: number[] = [];
+  const kinds = new Set<string>();
+  geometry.forEach((g, i) => {
+    const signs = browserSigns(g.edgeText, i + 1);
+    if (signs.size >= 2) {
+      printed.push(i + 1);
+      signs.forEach((k) => kinds.add(k));
+    }
+  });
+  if (printed.length && printed.length * 2 >= withText) add('KDP_BROWSER_HEADERS', 'error', printed, { signs: [...kinds].sort().join(',') });
 
   const fonts = unembeddedFonts(doc);
   if (fonts.size) add('KDP_FONTS_NOT_EMBEDDED', 'error', [...new Set([...fonts.values()].flat())].sort((a, b) => a - b), { fonts: [...fonts.keys()].join(', ') });
