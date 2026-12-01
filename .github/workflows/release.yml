@@ -149,6 +149,22 @@ jobs:
           echo "::error::hilvana-mcp@$V did not appear on npm in 10 minutes"; exit 1
       - name: Publish to the MCP registry
         run: |
+          set -o pipefail
           ./mcp-publisher validate
-          ./mcp-publisher login github-oidc
-          ./mcp-publisher publish
+          # The registry sometimes answers 502/504 for a few minutes. Retry login and publish with a
+          # growing pause. A version it already has counts as published, so rerunning the job is harmless.
+          for i in 1 2 3 4 5; do
+            if ./mcp-publisher login github-oidc 2>&1 | tee login.log && ./mcp-publisher publish 2>&1 | tee publish.log; then
+              exit 0
+            fi
+            if grep -qiE 'already exists|duplicate' publish.log 2>/dev/null; then
+              echo "This version is already in the registry."
+              exit 0
+            fi
+            rm -f login.log publish.log
+            [ "$i" = 5 ] && break
+            echo "::warning::The MCP registry did not answer (attempt $i of 5); retrying in $((i * 30)) s"
+            sleep $((i * 30))
+          done
+          echo "::error::Could not publish to the MCP registry after 5 attempts. npm and the .mcpb are already out: rerun this job later."
+          exit 1
