@@ -483,10 +483,25 @@ export interface ImageStamp extends Placement {
   opacity?: number;
 }
 
+const HEIF_BRANDS = new Set(['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1', 'mif2', 'avif', 'avis']);
+
+/**
+ * True for HEIF photos (HEIC from iPhones, AVIF). Only the ftyp box is read. The engine does not
+ * decode them: that needs an HEVC decoder, which the web takes from the browser.
+ */
+export function isHeif(bytes: Uint8Array): boolean {
+  if (bytes.length < 16 || bytes[4] !== 0x66 || bytes[5] !== 0x74 || bytes[6] !== 0x79 || bytes[7] !== 0x70) return false;
+  const size = Math.min(((bytes[0]! << 24) >>> 0) + ((bytes[1]! << 16) | (bytes[2]! << 8) | bytes[3]!), bytes.length);
+  const brand = (p: number) => String.fromCharCode(bytes[p]!, bytes[p + 1]!, bytes[p + 2]!, bytes[p + 3]!);
+  if (HEIF_BRANDS.has(brand(8))) return true;
+  for (let p = 16; p + 4 <= size; p += 4) if (HEIF_BRANDS.has(brand(p))) return true;
+  return false;
+}
+
 function imageKind(bytes: Uint8Array): 'png' | 'jpg' {
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'png';
   if (bytes[0] === 0xff && bytes[1] === 0xd8) return 'jpg';
-  throw new HilvanaError('UNSUPPORTED_IMAGE');
+  throw new HilvanaError(isHeif(bytes) ? 'HEIC_NOT_SUPPORTED' : 'UNSUPPORTED_IMAGE');
 }
 
 /** Embeds a PNG or JPEG, turning a damaged one into UNSUPPORTED_IMAGE instead of a raw parser error. */

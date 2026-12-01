@@ -6,6 +6,6 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "@hilvana/recipes": "0.22.0"
+    "@hilvana/recipes": "0.23.0"
   }
 }

@@ -40,6 +40,13 @@ describe('plan', () => {
     expect(p.issues.map((i) => i.code)).toEqual(['UNKNOWN_INPUT', 'NOT_A_PDF', 'NOT_AN_IMAGE']);
   });
 
+  it('points iPhone photos (HEIC) to the web or to JPEG', async () => {
+    const heic = { name: 'IMG_0042.HEIC', bytes: Uint8Array.from([0, 0, 0, 24, ...new TextEncoder().encode('ftypheic'), 0, 0, 0, 0, ...new TextEncoder().encode('mif1heic')]) };
+    const p = await plan({ version: 1, steps: [{ op: 'fromImages', files: ['firma.png', 'IMG_0042.HEIC'] }] }, [...await files(), heic], 'es');
+    expect(p.issues).toMatchObject([{ code: 'HEIC_NOT_SUPPORTED', step: 1 }]);
+    expect(p.issues[0]!.message).toContain('"IMG_0042.HEIC": Es una foto HEIC');
+  });
+
   it('flags destructive steps', async () => {
     const p = await plan({ version: 1, steps: [{ op: 'merge' }, { op: 'remove', pages: '1' }, { op: 'stripMetadata' }] }, await files());
     expect(p.destructiveSteps).toEqual([2, 3]);

@@ -70,9 +70,11 @@ function Thumb({ doc }: { doc: Doc }) {
   const [url, setUrl] = useState<string | undefined>(doc.imageUrl);
   useEffect(() => {
     let live = true;
+    // Images get their URL once read, after this thumbnail first appears.
+    if (doc.imageUrl) setUrl(doc.imageUrl);
     if (doc.preview) doc.preview.page(1, 64).then((u) => live && setUrl(u), () => undefined);
     return () => { live = false; };
-  }, [doc.preview]);
+  }, [doc.preview, doc.imageUrl]);
   return <span class="thumb">{url ? <img src={url} alt="" /> : <span class="thumb-blank" />}</span>;
 }
 

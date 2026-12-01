@@ -179,6 +179,12 @@ export function kindOf(bytes: Uint8Array): FileKind {
   return 'other';
 }
 
+/** HEIC photos get their own message: they can be converted on the web, or shared as JPEG. */
+function notAnImage(name: string, bytes: Uint8Array, lang: Lang, step: number): Issue {
+  if (core.isHeif(bytes)) return { code: 'HEIC_NOT_SUPPORTED', message: `"${name}": ${t(lang, 'HEIC_NOT_SUPPORTED')}`, step };
+  return { code: 'NOT_AN_IMAGE', message: t(lang, 'NOT_AN_IMAGE', { name }), step };
+}
+
 const SOURCE_OPS = new Set<Step['op']>(['merge', 'unlock', 'fromImages']);
 
 function issueFromError(err: unknown, lang: Lang, step?: number): Issue {
@@ -291,7 +297,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
         if (names.length === 0) issues.push({ code: 'NO_INPUTS', message: t(lang, 'NO_INPUTS'), step: n });
         for (const name of names) {
           if (!byName.has(name)) issues.push({ code: 'UNKNOWN_INPUT', message: t(lang, 'UNKNOWN_INPUT', { name }), step: n });
-          else if (kinds.get(name) !== 'image') issues.push({ code: 'NOT_AN_IMAGE', message: t(lang, 'NOT_AN_IMAGE', { name }), step: n });
+          else if (kinds.get(name) !== 'image') issues.push(notAnImage(name, byName.get(name)!.bytes, lang, n));
         }
         pages = names.length || undefined;
         break;
@@ -309,7 +315,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
       }
       case 'sign': {
         if (!byName.has(step.image)) issues.push({ code: 'UNKNOWN_INPUT', message: t(lang, 'UNKNOWN_INPUT', { name: step.image }), step: n });
-        else if (kinds.get(step.image) !== 'image') issues.push({ code: 'NOT_AN_IMAGE', message: t(lang, 'NOT_AN_IMAGE', { name: step.image }), step: n });
+        else if (kinds.get(step.image) !== 'image') issues.push(notAnImage(step.image, byName.get(step.image)!.bytes, lang, n));
         checkRange(step.pages ?? 'last');
         break;
       }

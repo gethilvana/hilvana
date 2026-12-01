@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Lang } from '@hilvana/recipes';
 import type { PageWords } from '@hilvana/office';
 import { Engine } from './engine';
+import { HeicError, heicToJpeg, isHeif } from './heic';
 import { DropZone, FileList, type Doc } from './files';
 import { initialLang, saveLang, strings, type ToolId } from './i18n';
 import { PageGrid, SignaturePad, ToolOptions } from './options';
@@ -152,9 +153,22 @@ export function App() {
     if (tool.id === 'pages' || tool.id === 'rotate' || tool.id === 'redact' || tool.id === 'form') setOptions((o) => ({ ...o, pagesOrder: null, rotatePages: [], redactAreas: [], formValues: {} }));
     await Promise.all(chosen.map(async (file, i) => {
       const doc = fresh[i]!;
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      let bytes = new Uint8Array(await file.arrayBuffer());
+      let shown: File = file;
+      // HEIC photos (iPhone) become JPEG here, with the browser's own decoder, before the engine sees them.
+      if (tool.accept === 'images' && isHeif(bytes)) {
+        try {
+          const jpeg = await heicToJpeg(bytes);
+          bytes = new Uint8Array(await jpeg.arrayBuffer());
+          shown = new File([jpeg], doc.name, { type: 'image/jpeg' });
+        } catch (err) {
+          const problem = err instanceof HeicError ? err.problem : 'HEIF_DAMAGED';
+          const message = { NO_DECODER: s.file.heicNoDecoder, HEIF_UNSUPPORTED: s.file.heicUnsupported, HEIF_DAMAGED: s.file.heicDamaged }[problem];
+          return update(doc.id, { status: 'error', error: message });
+        }
+      }
       const added = await engine.add(doc.id, doc.name, bytes, lang);
-      await applyAdded(doc.id, added, file);
+      await applyAdded(doc.id, added, shown);
     }));
   }
 

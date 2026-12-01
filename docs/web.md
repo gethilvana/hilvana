@@ -23,7 +23,7 @@ Las pruebas de navegador (`packages/web/e2e/privacy.spec.ts`) verifican la polí
 | | Girar páginas | `rotate` |
 | | Recortar páginas (bordes en blanco o márgenes en mm) | `crop` |
 | Convertir | Word a PDF | `.docx` en `merge` |
-| | Imágenes a PDF | `fromImages` |
+| | Imágenes a PDF (PNG, JPG y fotos HEIC del iPhone; ver abajo) | `fromImages` |
 | | Reconocer texto (OCR), en el navegador | `ocr` |
 | | Preparar para KDP (revisión en vivo y corrección) | `kdpPrepare` |
 | | PDF a imágenes (JPG o PNG, 72/150/300 ppp, páginas a elegir, .zip) | — (solo en la web: se dibuja en el navegador) |
@@ -44,6 +44,20 @@ Las pruebas de navegador (`packages/web/e2e/privacy.spec.ts`) verifican la polí
 | Automatizar | Mis recetas (guardadas en el navegador; por archivo o juntas) | la receta guardada |
 
 Cada resultado ofrece **Ver como receta**: la misma acción en JSON, lista para `npx hilvana run` o para un agente con el servidor MCP. Las contraseñas nunca aparecen en ella; el certificado, su clave y las contraseñas viven solo en la memoria de la página y del worker, y se olvidan al cambiar de herramienta.
+
+### Fotos HEIC (iPhone)
+
+Las fotos HEIC se convierten a JPEG en la página antes de entrar al motor, con el decodificador que ya trae el navegador o el sistema. Nada sale del equipo.
+
+1. **El decodificador de imágenes del navegador.** Safari (Mac, iPhone, iPad) abre HEIC por su cuenta. Todos los navegadores actuales abren AVIF, que usa el mismo contenedor.
+2. **WebCodecs.** `src/heif.ts` lee el contenedor HEIF (código propio, MIT): cuál es la foto, su cuadrícula de mosaicos, el giro, el espejo y el recorte. Cada mosaico HEVC va al decodificador del sistema con `VideoDecoder`, y `src/heic.ts` los arma en un lienzo y aplica las transformaciones. Funciona en Chrome y Edge cuando el equipo decodifica HEVC por hardware: Mac, Windows con la extensión de video HEVC o una GPU reciente, Android, ChromeOS. En Linux, solo con VA-API.
+3. **Si no hay decodificador** (Firefox; Chrome en un equipo sin HEVC), la foto se marca con un mensaje que propone abrirla en Safari, o en Chrome/Edge en otro equipo, o compartirla como JPEG («Más compatible» en la cámara del iPhone).
+
+**Por qué así y no con una biblioteca.** Las bibliotecas que decodifican HEIC en el navegador (heic2any, heic-to, libheif-js, elheif) empaquetan libheif y libde265, ambas LGPL-3.0. El crate `heic` de Rust es AGPL-3.0. Las dos licencias chocan con la regla de dependencias permisivas. Distribuir un decodificador HEVC propio, además, expone a las patentes de HEVC. Con el decodificador del sistema, la licencia de patentes la paga quien fabricó el equipo o el sistema operativo.
+
+**Qué lee.** Imágenes únicas y en cuadrícula (`grid`), elementos de identidad (`iden`), recorte (`clap`), giro (`irot`) y espejo (`imir`), en el orden del archivo; si la miniatura figura como principal, se usa la imagen completa. **Qué no lee**: superposiciones (`iovl`), ráfagas y secuencias (fotos en movimiento), imágenes AVC, y la capa alfa (las fotos con transparencia quedan sobre blanco). Se validó contra los 63 archivos de conformidad HEIF de Nokia: 47 coinciden píxel a píxel con libheif, 4 que libheif no abre se leen bien, y 12 (secuencias y AVC) se rechazan con un mensaje claro. Esos archivos no tienen licencia de redistribución, así que no están en el repositorio. La prueba del repositorio usa `e2e/fixtures/foto.heic`, hecha con nuestra propia imagen (`scripts/heic-tiles.py` y `scripts/make-heic-fixture.mts`).
+
+En la CLI y el MCP no hay decodificador HEVC. Una foto HEIC se rechaza con `HEIC_NOT_SUPPORTED`, un mensaje que remite a la web o a exportarla como JPEG.
 
 ## Desarrollo
 
