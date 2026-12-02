@@ -14,13 +14,33 @@ export class Engine {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private jobs = new Map<number, { resolve: (r: any) => void; reject: (e: Error) => void }>();
   private nextJob = 1;
+  private heard = false;
+  private broken = false;
+  /** Shown on every pending file and job if the engine cannot start; the page sets it in its language. */
+  brokenMessage = 'Hilvana was updated while this page was open. Reload the page and add the files again.';
 
   /** The engine (~1.4 MB) only loads when the first file is added. */
   private get worker(): Worker {
     if (this._worker) return this._worker;
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = (e: MessageEvent<FromWorker>) => this.receive(e.data);
+    w.onmessage = (e: MessageEvent<FromWorker>) => { this.heard = true; this.receive(e.data); };
+    // A worker that fails before saying anything never loaded: typically a tab opened before a
+    // deploy asking for a script the site no longer has. Fail everything waiting, instead of
+    // leaving files "Reading…" forever.
+    w.onerror = (e) => {
+      if (this.heard) return;
+      e.preventDefault();
+      this.fail();
+    };
     return (this._worker = w);
+  }
+
+  private fail() {
+    this.broken = true;
+    for (const [id, resolve] of this.added) resolve({ type: 'added', id, kind: 'other', error: this.brokenMessage });
+    this.added.clear();
+    for (const job of this.jobs.values()) job.reject(Object.assign(new Error(this.brokenMessage), { code: 'ENGINE_UNAVAILABLE' }));
+    this.jobs.clear();
   }
 
   private receive(m: FromWorker) {
@@ -44,6 +64,8 @@ export class Engine {
 
   private send(msg: ToWorker, transfer: Transferable[] = []) {
     this.worker.postMessage(msg, transfer);
+    // Anything sent after the engine failed to start answers at once, with the same message.
+    if (this.broken) queueMicrotask(() => this.fail());
   }
 
   add(id: string, name: string, bytes: Uint8Array, lang: Lang): Promise<Added> {

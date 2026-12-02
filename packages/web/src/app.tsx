@@ -33,6 +33,7 @@ export function App() {
   const engine = useMemo(() => new Engine(), []);
   const [lang, setLang] = useState<Lang>(initialLang);
   const s = strings[lang];
+  engine.brokenMessage = s.file.engineUnavailable;
   const [toolId, setToolId] = useState<ToolId>(toolFromHash);
   const tool = TOOLS.find((t) => t.id === toolId)!;
   const text = s.tools_[toolId];

@@ -1,10 +1,10 @@
 // R5 · Offline use and updates. R11 · What gets deployed.
 import { test, expect } from './test';
 import { createServer, type Server } from 'node:http';
-import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { addFiles, download, open, pageTexts, runTool } from './helpers';
+import { addFiles, download, fx, open, pageTexts, runTool } from './helpers';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
 
@@ -70,29 +70,83 @@ async function serveCopy(): Promise<{ root: string; url: string; server: Server 
   return { root, url: `http://localhost:${port}/`, server };
 }
 
-test('a new deployment replaces the cached app, and old caches are deleted', async ({ page }) => {
+test('a new deployment replaces the cached app, keeps the previous one for open tabs, and drops older ones', async ({ page }) => {
   const site = await serveCopy();
+  const shells = () => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('hilvana-shell-')).sort());
+  const index = path.join(site.root, 'index.html');
+  const swPath = path.join(site.root, 'sw.js');
+  /** A deploy: new page title, new service worker version and build time. */
+  async function deploy(title: string, version: string, built: string) {
+    await writeFile(index, (await readFile(index, 'utf8')).replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`));
+    await writeFile(swPath, (await readFile(swPath, 'utf8'))
+      .replace(/const VERSION = '[^']+'/, `const VERSION = '${version}'`)
+      .replace(/const BUILT = '[^']+'/, `const BUILT = '${built}'`));
+  }
   try {
     await page.goto(`${site.url}?lang=es#/merge`);
     await page.evaluate(() => navigator.serviceWorker.ready);
-    const before = await page.evaluate(() => caches.keys());
-    expect(before.filter((k) => k.startsWith('hilvana-shell-'))).toHaveLength(1);
+    const [first] = await shells();
+    expect(first).toMatch(/^hilvana-shell-\d{14}-/);
 
-    // Deploy: new page title and a new service worker version.
-    const index = path.join(site.root, 'index.html');
-    await writeFile(index, (await readFile(index, 'utf8')).replace('<title>Hilvana</title>', '<title>Hilvana v2</title>'));
-    const swPath = path.join(site.root, 'sw.js');
-    await writeFile(swPath, (await readFile(swPath, 'utf8')).replace(/const VERSION = '[^']+'/, "const VERSION = 'next-version'"));
-
+    await deploy('Hilvana v2', 'v2', '29990101000000');
     await page.reload(); // the browser notices the new service worker, which takes over at once
-    await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('hilvana-shell-'))), { timeout: 15_000 })
-      .toEqual(['hilvana-shell-next-version']);
+    await expect.poll(shells, { timeout: 15_000 }).toEqual([first, 'hilvana-shell-29990101000000-v2']);
     await page.reload();
-    expect(await page.evaluate(async () => (await (await caches.match('./', { ignoreSearch: true }))!.text()).includes('Hilvana v2'))).toBe(true);
+    // The new version wins, even with the previous one still cached.
+    const served = () => page.evaluate(async () => (await (await fetch('./')).text()).match(/<title>([^<]*)<\/title>/)?.[1]);
+    expect(await served()).toBe('Hilvana v2');
+
+    await deploy('Hilvana v3', 'v3', '29990102000000');
+    await page.reload();
+    await expect.poll(shells, { timeout: 15_000 }).toEqual(['hilvana-shell-29990101000000-v2', 'hilvana-shell-29990102000000-v3']);
+    await page.reload();
+    expect(await served()).toBe('Hilvana v3');
   } finally {
     site.server.close();
     await rm(site.root, { recursive: true, force: true });
   }
+});
+
+test('a tab opened before a deploy can still start its engine', async ({ page }) => {
+  const site = await serveCopy();
+  try {
+    await page.goto(`${site.url}?lang=es#/merge`);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload(); // now the service worker controls the page
+    // Deploy while the tab stays open: new service worker, and the old engine file is gone from the site.
+    const assets = path.join(site.root, 'assets');
+    const engineFile = (await readdir(assets)).find((f) => /^worker-.*\.js$/.test(f))!;
+    // The new version ships its engine under a new name; the old file is no longer on the site.
+    const newEngine = engineFile.replace('worker-', 'worker-next');
+    await rename(path.join(assets, engineFile), path.join(assets, newEngine));
+    await writeFile(path.join(site.root, 'sw.js'), (await readFile(path.join(site.root, 'sw.js'), 'utf8'))
+      .replaceAll(engineFile, newEngine)
+      .replace(/const VERSION = '[^']+'/, "const VERSION = 'v2'").replace(/const BUILT = '[^']+'/, "const BUILT = '29990101000000'"));
+    // The new service worker cleans up old caches and then takes control: wait for that hand-over.
+    await page.evaluate(async () => {
+      const changed = new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+      await (await navigator.serviceWorker.ready).update();
+      await changed;
+    });
+    // The old page adds its first file: the engine loads from the previous version's cache.
+    await page.locator('.drop input[type=file]').setInputFiles(fx('factura-noviembre.pdf'));
+    await expect(page.locator('.file').first()).toContainText('3 páginas');
+  } finally {
+    site.server.close();
+    await rm(site.root, { recursive: true, force: true });
+  }
+});
+
+test.describe(() => {
+  // Without the service worker, which would serve the engine from its cache.
+  test.use({ serviceWorkers: 'block' });
+  test('says to reload when the engine cannot start, instead of reading forever', async ({ page }) => {
+    await page.route(/\/assets\/worker-[^/]+\.js$/, (r) => r.fulfill({ status: 404, body: '' }));
+    await open(page, 'merge');
+    await addFiles(page, 'factura-noviembre.pdf', 'factura-octubre.pdf');
+    await expect(page.locator('.file-error')).toHaveCount(2);
+    await expect(page.locator('.file-error').first()).toHaveText('Hilvana se actualizó mientras esta página estaba abierta. Recarga la página y vuelve a agregar los archivos.');
+  });
 });
 
 test.describe('the build that gets deployed', () => {
