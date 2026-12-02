@@ -147,7 +147,7 @@ test('asks for the result\'s password on the device; it never travels', async ({
   await page.getByLabel('Repite la contraseña').fill('Gato2026!');
   await page.locator('.action .btn-primary').click();
   await expect(page.locator('.result')).toBeVisible({ timeout: 45_000 });
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn').first().click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn-download').first().click()]);
   const bytes = await readFile((await dl.path())!);
   expect(bytes.toString('latin1')).toContain('/Encrypt');
   expect(bodies.map((b) => b.raw).join('')).not.toContain('Gato2026!');

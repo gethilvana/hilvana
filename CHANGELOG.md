@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.24.2 · 2026-12-02
+
+Fix: **results could not be saved on iPhone.**
+
+- **What was wrong:** each result was a `<a download>` link to a `blob:` URL. iOS often ignores those, above all when Hilvana is opened from the home screen.
+- **Phones and tablets now get "Save or share"**, which opens the system share sheet: "Save to Files", AirDrop, Mail, WhatsApp… It shows when the device has a touch screen and the browser can share files. The ZIP of several results gets it too.
+- **"Download" stays next to it**, for browsers where it works. Computers see only "Download", as before.
+- **Narrow screens:** the result's buttons get their own row under the file name.
+
 ## 0.24.1 · 2026-12-01
 
 Fix: **files stuck on "Reading…" in a tab opened before a deploy.**

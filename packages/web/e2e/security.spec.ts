@@ -21,7 +21,7 @@ async function pdfsig(bytes: Uint8Array) {
 }
 
 async function downloadBytes(page: import('@playwright/test').Page) {
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn').first().click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn-download').first().click()]);
   return { name: dl.suggestedFilename(), bytes: new Uint8Array(await readFile((await dl.path())!)) };
 }
 

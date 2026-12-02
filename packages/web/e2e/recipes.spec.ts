@@ -27,7 +27,7 @@ test('saves a recipe from a result and applies it to each of several files', asy
   await expect(page.locator('.result .output')).toHaveCount(2);
   await expect(page.locator('.result .notes').first()).toContainText('2 de 2 archivos procesados.');
   await expect(page.getByRole('link', { name: 'Descargar todo (.zip)' })).toHaveAttribute('download', 'Marcar-pagado.zip');
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn').nth(1).click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn-download').nth(1).click()]);
   expect(dl.suggestedFilename()).toBe('factura-noviembre-sellado.pdf');
   expect((await pageTexts(new Uint8Array(await readFile((await dl.path())!))))[0]).toContain('Pagado');
   expect(net.external()).toEqual([]);
@@ -41,7 +41,7 @@ test('merges the files and applies the recipe once, when asked', async ({ page }
   await page.getByLabel('Cómo aplicarla').selectOption('together');
   await runTool(page);
   await expect(page.locator('.result .output')).toHaveCount(1);
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn').first().click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn-download').first().click()]);
   expect((await PDFDocument.load(await readFile((await dl.path())!))).getPageCount()).toBe(5);
 });
 

@@ -21,7 +21,37 @@ function useObjectUrl(bytes: Uint8Array, type: string) {
   return url;
 }
 
-function OutputRow({ s, out }: { s: Strings; out: Output }) {
+/**
+ * Phones and tablets get the system share sheet ("Save to Files", AirDrop, Mail...). On iPhone and
+ * iPad a download link often does nothing, above all when Hilvana runs from the home screen.
+ */
+function canShareFiles(): boolean {
+  try {
+    return typeof navigator.share === 'function' && typeof navigator.canShare === 'function'
+      && matchMedia('(pointer: coarse)').matches
+      && navigator.canShare({ files: [new File([new Uint8Array(1)], 'x.pdf', { type: 'application/pdf' })] });
+  } catch { return false; }
+}
+
+function ShareButton({ s, bytes, name, type, primary }: { s: Strings; bytes: Uint8Array; name: string; type: string; primary?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <>
+      <button type="button" class={`btn ${primary ? 'btn-primary' : 'btn-thread'} btn-share`} onClick={async () => {
+        setFailed(false);
+        try {
+          await navigator.share({ files: [new File([bytes as BlobPart], name, { type })] });
+        } catch (err) {
+          // Closing the sheet is not a failure.
+          if ((err as DOMException)?.name !== 'AbortError') setFailed(true);
+        }
+      }}>{s.result.share}</button>
+      {failed && <span class="file-error" role="alert">{s.result.shareFailed}</span>}
+    </>
+  );
+}
+
+function OutputRow({ s, out, share }: { s: Strings; out: Output; share: boolean }) {
   const url = useObjectUrl(out.bytes, out.type ?? 'application/pdf');
   const [thumb, setThumb] = useState<string>();
   useEffect(() => {
@@ -46,15 +76,23 @@ function OutputRow({ s, out }: { s: Strings; out: Output }) {
         <span class="file-name">{out.name}</span>
         <span class="file-meta">{[out.type ? s.result.pixels(out.width ?? 0, out.height ?? 0) : s.result.pages(out.pageCount), formatSize(out.bytes.byteLength)].join(', ')}</span>
       </div>
-      <a class="btn btn-thread" href={url} download={out.name}>{s.result.download}</a>
+      <div class="output-actions">
+        {share && <ShareButton s={s} bytes={out.bytes} name={out.name} type={out.type ?? 'application/pdf'} />}
+        <a class={`btn ${share ? 'btn-quiet' : 'btn-thread'} btn-download`} href={url} download={out.name}>{s.result.download}</a>
+      </div>
     </li>
   );
 }
 
-function ZipLink({ s, outputs, name }: { s: Strings; outputs: Output[]; name: string }) {
+function ZipLink({ s, outputs, name, share }: { s: Strings; outputs: Output[]; name: string; share: boolean }) {
   const zip = useMemo(() => zipSync(Object.fromEntries(outputs.map((o) => [o.name, [o.bytes, { level: 0 }] as [Uint8Array, { level: 0 }]]))), [outputs]);
   const url = useObjectUrl(zip, 'application/zip');
-  return <a class="btn btn-primary" href={url} download={name}>{s.result.downloadZip}</a>;
+  return (
+    <div class="output-actions">
+      {share && <ShareButton s={s} bytes={zip} name={name} type="application/zip" primary />}
+      <a class={`btn ${share ? 'btn-quiet' : 'btn-primary'} btn-download`} href={url} download={name}>{s.result.downloadZip}</a>
+    </div>
+  );
 }
 
 /** Save the recipe of this result for later, in this browser, under a name the person chooses. */
@@ -89,12 +127,13 @@ export function ResultPanel({ s, result, onReset, save }: {
   save?: { defaultName: string; onSave: (name: string) => boolean } | { blocked: true };
 }) {
   const [copied, setCopied] = useState(false);
+  const share = useMemo(canShareFiles, []);
   const json = result.recipe ? JSON.stringify(result.recipe, null, 2) : '';
   return (
     <section class="result" aria-labelledby="result-title" tabIndex={-1} id="result">
       <h2 id="result-title">{s.result.title}</h2>
-      <ol class="files">{result.outputs.map((o) => <OutputRow key={o.name} s={s} out={o} />)}</ol>
-      {result.outputs.length > 1 && <ZipLink s={s} outputs={result.outputs} name={result.zipName ?? 'hilvana.zip'} />}
+      <ol class="files">{result.outputs.map((o) => <OutputRow key={o.name} s={s} out={o} share={share} />)}</ol>
+      {result.outputs.length > 1 && <ZipLink s={s} outputs={result.outputs} name={result.zipName ?? 'hilvana.zip'} share={share} />}
       {result.notes.length > 0 && <ul class="notes">{result.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       {result.warnings.length > 0 && (
         <ul class="notes notes-warn">{result.warnings.map((w) => <li key={w}>{w}</li>)}</ul>

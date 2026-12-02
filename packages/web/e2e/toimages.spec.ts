@@ -15,7 +15,7 @@ const size = (b: Buffer) => b[0] === 0x89 // PNG: IHDR width and height
     })();
 
 async function save(page: import('@playwright/test').Page, n: number) {
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn').nth(n).click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn-download').nth(n).click()]);
   const { readFile } = await import('node:fs/promises');
   return { name: dl.suggestedFilename(), bytes: await readFile((await dl.path())!) };
 }

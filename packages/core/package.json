@@ -1,6 +1,6 @@
 {
   "name": "@hilvana/core",
-  "version": "0.24.1",
+  "version": "0.24.2",
   "description": "Hilvana PDF engine: environment-agnostic PDF operations that run locally (browser or Node).",
   "keywords": [
     "pdf",
