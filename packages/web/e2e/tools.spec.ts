@@ -213,3 +213,11 @@ test('compresses photos with MozJPEG in the browser (progressive JPEG, far small
   expect(c.some((b, i) => b === 0xff && c[i + 1] === 0xc2)).toBe(true);
   expect(net.external()).toEqual([]);
 });
+
+test('on a computer, results are a plain download, with no share button', async ({ page }) => {
+  await open(page, 'merge');
+  await addFiles(page, 'factura-octubre.pdf', 'factura-noviembre.pdf');
+  await runTool(page);
+  await expect(page.locator('.btn-share')).toHaveCount(0);
+  await expect(page.locator('.result .btn-download')).toHaveText('Descargar');
+});

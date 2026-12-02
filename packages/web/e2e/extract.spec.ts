@@ -18,7 +18,7 @@ test('extracts each image once, as a file and in a zip, without network', async 
   await runTool(page);
   await expect(page.locator('.result .output')).toHaveCount(1); // the same image on both pages comes out once
   await expect(page.locator('.result')).toContainText('Se extrajo 1 imagen.');
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn').first().click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn-download').first().click()]);
   expect(dl.suggestedFilename()).toBe('album-pagina-1-imagen-1.png');
   const bytes = await readFile((await dl.path())!);
   expect([...bytes.subarray(1, 4)].map((c) => String.fromCharCode(c)).join('')).toBe('PNG');

@@ -27,7 +27,7 @@ export async function runTool(page: Page) {
 
 /** Downloads the n-th result and opens it with pdf-lib. */
 export async function download(page: Page, n = 0) {
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn').nth(n).click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn-download').nth(n).click()]);
   const bytes = await readFile((await dl.path())!);
   return { name: dl.suggestedFilename(), bytes, pdf: await PDFDocument.load(bytes, { updateMetadata: false }) };
 }

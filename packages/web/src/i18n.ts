@@ -354,6 +354,8 @@ const es = {
   result: {
     title: 'Listo',
     download: 'Descargar',
+    share: 'Guardar o compartir',
+    shareFailed: 'No se pudo abrir el menú para compartir. Prueba con «Descargar».',
     downloadZip: 'Descargar todo (.zip)',
     pixels: (w: number, h: number) => `${w} × ${h} px`,
     pages: (n: number) => (n === 1 ? '1 página' : `${n} páginas`),
@@ -739,6 +741,8 @@ const en: Strings = {
   result: {
     title: 'Done',
     download: 'Download',
+    share: 'Save or share',
+    shareFailed: 'Could not open the share menu. Try "Download".',
     downloadZip: 'Download all (.zip)',
     pixels: (w: number, h: number) => `${w} × ${h} px`,
     pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),

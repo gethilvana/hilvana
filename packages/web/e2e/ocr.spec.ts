@@ -7,7 +7,7 @@ test('recognizes a scan on this device and makes its text searchable', async ({ 
   await addFiles(page, 'escaneo-ocr.pdf');
   await expect(page.getByLabel('Idioma del documento')).toHaveValue('spa');
   await runTool(page);
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn').first().click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn-download').first().click()]);
   expect(dl.suggestedFilename()).toBe('escaneo-ocr-buscable.pdf');
   const bytes = new Uint8Array(await readFile((await dl.path())!));
   const [text] = await pageTexts(bytes);
