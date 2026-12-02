@@ -654,7 +654,7 @@ async function apply(
     case 'remove': return core.removePages(need(), step.pages);
     case 'rotate': return core.rotate(need(), step.angle, step.pages);
     case 'stampText': return core.stampText(need(), { ...step, text: step.text.replace('{date}', today()), fonts: ctx.fonts });
-    case 'sign': return core.stampImage(need(), { image: ctx.byName.get(step.image)!, pages: step.pages, anchor: step.anchor, width: step.width });
+    case 'sign': return core.stampImage(need(), { image: ctx.byName.get(step.image)!, pages: step.pages, anchor: step.anchor, width: step.width, x: step.x, y: step.y });
     case 'watermark': return core.watermark(need(), step.text, { ...step, fonts: ctx.fonts });
     case 'numberPages': return core.numberPages(need(), { ...step, fonts: ctx.fonts });
     case 'stripMetadata': return core.stripMetadata(need());

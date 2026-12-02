@@ -46,7 +46,7 @@ A recipe is a JSON list of steps applied in order to a working document. The ful
 | `remove` | `pages` | sí |
 | `rotate` | `angle: 90 \| 180 \| 270 \| -90`, `pages?` | |
 | `stampText` | `text`, `pages?`, `anchor?`, `size?`, `color?` | |
-| `sign` | `image`, `pages?` (por defecto `last`), `anchor?`, `width?` | |
+| `sign` | `image`, `pages?` (por defecto `last`), `anchor?`, `width?` (puntos), `x?` y `y?` juntos: posición exacta en puntos desde el borde izquierdo e inferior de la página visible (ignora `anchor`; la web la toma al arrastrar la firma sobre la vista previa). El agente integrado no los propone: no ve la página · Exact spot in points from the visible page's left and bottom edges; both or neither | |
 | `watermark` | `text`, `pages?`, `opacity?`, `color?` | |
 | `numberPages` | `format?` (`{n}`, `{total}`), `anchor?`, `pages?` | |
 | `stripMetadata` | — | sí |

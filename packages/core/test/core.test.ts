@@ -17,6 +17,7 @@ import {
   stripMetadata,
   watermark,
 } from '@hilvana/core';
+import { PDFArray, PDFDocument, PDFRawStream, PDFRef, decodePDFRawStream } from 'pdf-lib';
 import { TINY_PNG, makePdf } from './helpers.js';
 
 describe('parsePageRange', () => {
@@ -90,6 +91,30 @@ describe('operations', () => {
     const numbered = await numberPages(marked, { format: 'Página {n} de {total}' });
     expect((await inspect(numbered)).pageCount).toBe(2);
     expect(numbered.byteLength).toBeGreaterThan(src.byteLength);
+  });
+
+  it('places a signature at an exact spot, measured on the visible page, even on a turned page', async () => {
+    // Where the image is drawn: the translation of the last "cm" before "Do" in the page's content.
+    const drawnAt = async (bytes: Uint8Array) => {
+      const doc = await PDFDocument.load(bytes);
+      const page = doc.getPage(0);
+      const contents = page.node.Contents();
+      const refs = contents instanceof PDFArray ? contents.asArray() : [contents];
+      const text = refs.map((r) => {
+        const stream = doc.context.lookup(r as PDFRef) as PDFRawStream;
+        return new TextDecoder().decode(decodePDFRawStream(stream).decode());
+      }).join('\n');
+      // pdf-lib draws an image as: q, its graphics state, then "1 0 0 1 x y cm" (the spot), then the rest.
+      const m = [...text.matchAll(/ gs\n1 0 0 1 ([\d.-]+) ([\d.-]+) cm/g)].pop()!;
+      return [Number(m[1]), Number(m[2])];
+    };
+    const upright = await stampImage(await makePdf(1), { image: TINY_PNG, width: 590, x: 200, y: 100 });
+    expect(await drawnAt(upright)).toEqual([200, 100]);
+    // With an exact spot, the width is not cut by the 36 pt corner margins (595 pt page).
+    expect((await inspect(upright)).pageCount).toBe(1);
+    // A page turned 90°: 200 pt from the visible left edge is 200 pt up from the bottom of the unrotated page.
+    const turned = await stampImage(await rotate(await makePdf(1), 90), { image: TINY_PNG, width: 100, x: 200, y: 100 });
+    expect(await drawnAt(turned)).toEqual([595 - 100, 200]);
   });
 
   it('rejects images that are not PNG or JPEG', async () => {

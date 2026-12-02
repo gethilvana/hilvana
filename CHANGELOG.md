@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.25.0 · 2026-12-02
+
+**Place the signature where it belongs.** For a lease or any form with a fixed signing line, a corner is not enough.
+
+- **Sign shows the page the signature goes on, with the signature on top.**
+  - Drag it to the exact spot; drag its corner to change its size.
+  - With the keyboard: arrows move it (faster with Shift), + and − resize it.
+  - The spot is read aloud and shown in millimetres from the left and top edges.
+  - The preview is the first page the signature goes on. With several pages, it goes in the same spot on each.
+  - Picking a corner in "Position" goes back to corners.
+- **Recipes: `sign` takes `x` and `y`**, in points from the visible page's left and bottom edges, both or neither. Saved recipes keep the spot, so the next contract of the same model is signed in the same place.
+  - The engine places it exactly there, accounting for turned pages and the crop box, as the preview does.
+  - With an exact spot, the width is no longer reduced by the 36 pt corner margins.
+- **The integrated agent's schema leaves `x` and `y` out:** it never sees the page. Its measured prompt is unchanged (the pinned hash test passes).
+- **Tests:**
+  - core: the exact spot, including a page turned 90°;
+  - recipes: x and y go together;
+  - e2e: drag and resize until the PDF has the signature within 5 pt of where it was dropped; keyboard; preview page and multi-page note.
+
 ## 0.24.2 · 2026-12-02
 
 Fix: **results could not be saved on iPhone.**

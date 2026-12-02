@@ -305,6 +305,14 @@ const es = {
     },
     privacy: 'Pídelo en palabras es la única parte que usa internet. Envía a pdf.jorgegrajales.dev tu pedido y, de cada archivo, su nombre (o un alias, si lo ocultas), tipo, páginas y tamaño. De ahí pasa a un modelo de lenguaje (gpt-oss) en Cloudflare Workers AI, que no guarda ni entrena con lo que recibe. Nadie registra el pedido. El plan vuelve a tu navegador y se ejecuta aquí.',
   },
+  place: {
+    title: (n: number) => `Dónde va la firma (página ${n})`,
+    hint: 'Arrastra la firma al lugar exacto y arrastra su esquina para cambiar el tamaño. Con el teclado: flechas para moverla (con Mayús, más rápido), + y − para el tamaño.',
+    samePlace: 'Va en el mismo lugar en cada página elegida.',
+    where: (left: number, top: number, width: number) => `A ${left} mm del borde izquierdo y ${top} mm del borde superior; ${width} mm de ancho.`,
+    yourSignature: 'Tu firma',
+    exact: 'Donde la pusiste en la página',
+  },
   saved: {
     empty: 'Aún no tienes recetas guardadas. Usa cualquier herramienta y, en el resultado, elige "Guardar receta". También puedes importar un archivo .json.',
     local: 'Tus recetas se guardan solo en este navegador.',
@@ -691,6 +699,14 @@ const en: Strings = {
       BAD_ANSWER: 'The assistant answered something Hilvana does not understand. Try again.',
     },
     privacy: 'Ask in words is the only part that uses the internet. It sends pdf.jorgegrajales.dev your request and, for each file, its name (or an alias, if you hide it), kind, page count and size. From there it goes to a language model (gpt-oss) on Cloudflare Workers AI, which neither keeps nor trains on what it receives. Nobody logs the request. The plan comes back to your browser and runs here.',
+  },
+  place: {
+    title: (n: number) => `Where the signature goes (page ${n})`,
+    hint: 'Drag the signature to the exact spot, and drag its corner to resize it. With the keyboard: arrows move it (faster with Shift), + and − change its size.',
+    samePlace: 'It goes in the same spot on every chosen page.',
+    where: (left: number, top: number, width: number) => `${left} mm from the left edge and ${top} mm from the top; ${width} mm wide.`,
+    yourSignature: 'Your signature',
+    exact: 'Where you placed it on the page',
   },
   saved: {
     empty: 'You have no saved recipes yet. Use any tool and, in the result, choose "Save recipe". You can also import a .json file.',

@@ -40,6 +40,16 @@ describe('plan', () => {
     expect(p.issues.map((i) => i.code)).toEqual(['UNKNOWN_INPUT', 'NOT_A_PDF', 'NOT_AN_IMAGE']);
   });
 
+  it('places a signature at an exact spot when x and y come together', async () => {
+    const at = { version: 1, steps: [{ op: 'sign', image: 'firma.png', width: 120, x: 380, y: 92 }] };
+    expect((await plan(at, await files())).ok).toBe(true);
+    const res = await run(at, await files());
+    expect((await inspect(res.outputs[0]!.bytes)).pageCount).toBe(5);
+    const half = await plan({ version: 1, steps: [{ op: 'sign', image: 'firma.png', x: 380 }] }, await files(), 'en');
+    expect(half.ok).toBe(false);
+    expect(half.issues[0]!.message).toMatch(/x and y go together/);
+  });
+
   it('points iPhone photos (HEIC) to the web or to JPEG', async () => {
     const heic = { name: 'IMG_0042.HEIC', bytes: Uint8Array.from([0, 0, 0, 24, ...new TextEncoder().encode('ftypheic'), 0, 0, 0, 0, ...new TextEncoder().encode('mif1heic')]) };
     const p = await plan({ version: 1, steps: [{ op: 'fromImages', files: ['firma.png', 'IMG_0042.HEIC'] }] }, [...await files(), heic], 'es');
