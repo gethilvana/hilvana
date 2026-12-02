@@ -32,6 +32,9 @@ export function plannerSchema(): Record<string, any> {
   const schema = recipeJsonSchema() as Record<string, any>;
   const items = schema.properties.steps.items;
   items.oneOf = items.oneOf.filter((s: any) => !SECRET_OPS.has(s.properties?.op?.const) && !PLANNER_LATER_OPS.has(s.properties?.op?.const));
+  // An exact signature position is chosen by looking at the page, which the model never sees.
+  const sign = items.oneOf.find((s: any) => s.properties?.op?.const === 'sign');
+  if (sign) { delete sign.properties.x; delete sign.properties.y; }
   // Output name patterns beyond {date} and {name} are not offered yet either: the measured prompt keeps its wording.
   const filename = schema.properties?.output?.properties?.filename;
   if (filename) filename.description = MEASURED_FILENAME_DESCRIPTION;

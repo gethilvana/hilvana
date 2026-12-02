@@ -389,3 +389,14 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
   .output-actions .btn { flex: 1 1 8rem; text-align: center; }
   .result > .output-actions { justify-content: stretch; }
 }
+/* Placing the signature on the page */
+.sign-place { display: grid; gap: 0.5rem; }
+.sign-page { position: relative; width: 100%; max-width: 520px; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: #fff; user-select: none; -webkit-user-select: none; }
+.sign-page > img { display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.sign-box { position: absolute; border: 2px dashed var(--thread); border-radius: 4px; background: rgba(255, 255, 255, 0.35); cursor: move; touch-action: none; box-sizing: border-box; }
+.sign-box:focus-visible { outline: 3px solid var(--thread); outline-offset: 2px; }
+.sign-box > img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.sign-box-empty { display: grid; place-items: center; width: 100%; height: 100%; font-size: var(--t-s); color: var(--thread); font-weight: 700; overflow: hidden; }
+/* Big enough to grab with a finger, drawn as a small corner. */
+.sign-handle { position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; }
+.sign-handle::after { content: ''; position: absolute; right: 9px; bottom: 9px; width: 10px; height: 10px; background: var(--thread); border-radius: 2px; }

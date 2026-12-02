@@ -8,6 +8,7 @@ import { HeicError, heicToJpeg, isHeif } from './heic';
 import { DropZone, FileList, type Doc } from './files';
 import { initialLang, saveLang, strings, type ToolId } from './i18n';
 import { PageGrid, SignaturePad, ToolOptions } from './options';
+import { SignPlacer } from './sign-placer';
 import type { Output } from './protocol';
 import { ResultPanel, type Result } from './result';
 import { CertificatePanel, ProtectPanel, type Certificate } from './security';
@@ -416,6 +417,9 @@ export function App() {
             {gridMode && first?.preview && <PageGrid key={first.id} s={s} preview={first.preview} mode={gridMode} o={options} set={setOption} />}
 
             {tool.id === 'sign' && first && <SignaturePad s={s} onChange={setSignature} />}
+            {tool.id === 'sign' && first?.preview && first.info && (
+              <SignPlacer key={first.id} s={s} preview={first.preview} pageCount={first.info.pageCount} signature={signature} o={options} set={setOption} />
+            )}
 
             {tool.id === 'certify' && first && <CertificatePanel s={s} lang={lang} cert={cert} o={options} set={setOption} onChoose={chooseCertificate} onOpen={openCertificate} />}
 

@@ -556,8 +556,9 @@ export async function stampImage(bytes: PdfBytes, stamp: ImageStamp): Promise<Pd
   for (const i of parsePageRange(stamp.pages ?? 'last', doc.getPageCount())) {
     const page = doc.getPage(i);
     const frame = visualFrame(page);
-    // Never wider than the visible page minus margins.
-    const width = Math.min(stamp.width ?? 150, frame.width - 2 * (stamp.margin ?? 36));
+    // Never wider than the visible page (minus margins, when placed by anchor).
+    const exact = stamp.x !== undefined && stamp.y !== undefined;
+    const width = Math.min(stamp.width ?? 150, frame.width - 2 * (exact ? 0 : stamp.margin ?? 36));
     const height = (img.height / img.width) * width;
     const { u, v } = position(frame, width, height, stamp);
     const p = frame.toPage(u, v);

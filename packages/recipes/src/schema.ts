@@ -43,7 +43,9 @@ export const SignStep = z.object({
   pages: pages.optional().describe('Defaults to "last".'),
   anchor: anchor.optional(),
   width: z.number().positive().max(600).optional(),
-}).strict();
+  x: z.number().min(0).max(14400).optional().describe('Exact position: points from the left edge of the visible page to the signature\'s left side. Use with y; overrides anchor.'),
+  y: z.number().min(0).max(14400).optional().describe('Exact position: points from the bottom edge of the visible page to the signature\'s bottom. Use with x; overrides anchor.'),
+}).strict().refine((s) => (s.x === undefined) === (s.y === undefined), { message: 'x and y go together', path: ['x'] });
 export const WatermarkStep = z.object({
   op: z.literal('watermark'),
   text: z.string().min(1),

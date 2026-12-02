@@ -303,8 +303,11 @@ export function ToolOptions({ s, tool, o, set }: { s: Strings; tool: string; o: 
       return (
         <div class="field-group">
           <PagesField s={s} value={o.signPages} onChange={(v) => set('signPages', v)} />
-          <AnchorField s={s} value={o.signAnchor} onChange={(v) => set('signAnchor', v)} allowCenter />
-          <Range label={f.width} value={o.signWidth} min={60} max={300} step={10} format={(v) => `${v} pt`} onChange={(v) => set('signWidth', v)} />
+          {/* Dragging the signature on the preview gives an exact spot; picking a corner goes back to it. */}
+          <Select<Anchor | 'exact'> label={f.position} value={o.signAt ? 'exact' : o.signAnchor}
+            options={[...(o.signAt ? [['exact', s.place.exact] as [Anchor | 'exact', string]] : []), ...(Object.keys(s.anchors) as Anchor[]).map((a) => [a, s.anchors[a]] as [Anchor | 'exact', string])]}
+            onChange={(v) => { if (v !== 'exact') { set('signAnchor', v); set('signAt', null); } }} />
+          <Range label={f.width} value={o.signWidth} min={40} max={400} step={10} format={(v) => `${v} pt`} onChange={(v) => set('signWidth', v)} />
         </div>
       );
     case 'stamp':

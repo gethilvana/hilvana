@@ -72,6 +72,8 @@ export interface Options {
   signPages: PagesChoice;
   signAnchor: Anchor;
   signWidth: number;
+  /** Exact spot dragged on the preview, in points from the bottom-left of the visible page; null = signAnchor. */
+  signAt: { x: number; y: number } | null;
   stampText: string;
   stampPages: PagesChoice;
   stampAnchor: Anchor;
@@ -161,6 +163,7 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     signPages: { mode: 'last', custom: '' },
     signAnchor: 'bottom-right',
     signWidth: 150,
+    signAt: null,
     stampText: s.stampDefault,
     stampPages: { mode: 'first', custom: '' },
     stampAnchor: 'top-right',
@@ -259,7 +262,7 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
     case 'images': return base([{ op: 'fromImages', files: names, pageSize: o.pageSize }]);
     case 'pages': return base([{ op: 'select', pages: compactRange(o.pagesOrder ?? []) }]);
     case 'rotate': return base([{ op: 'rotate', angle: o.angle, ...(o.rotatePages.length ? { pages: compactRange([...o.rotatePages].sort((a, b) => a - b)) } : {}) }]);
-    case 'sign': return base([{ op: 'sign', image: signatureName, pages: pagesExpr(o.signPages), anchor: o.signAnchor, width: o.signWidth }]);
+    case 'sign': return base([{ op: 'sign', image: signatureName, pages: pagesExpr(o.signPages), ...(o.signAt ? { x: o.signAt.x, y: o.signAt.y } : { anchor: o.signAnchor }), width: o.signWidth }]);
     case 'stamp': return base([{ op: 'stampText', text: o.stampText, pages: pagesExpr(o.stampPages), anchor: o.stampAnchor, size: o.stampSize }]);
     case 'number': return base([{ op: 'numberPages', format: o.numberFormat, anchor: o.numberAnchor }]);
     case 'watermark': return base([{ op: 'watermark', text: o.watermarkText, opacity: o.watermarkOpacity }]);

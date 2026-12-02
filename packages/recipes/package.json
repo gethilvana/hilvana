@@ -1,6 +1,6 @@
 {
   "name": "@hilvana/recipes",
-  "version": "0.24.2",
+  "version": "0.25.0",
   "description": "Hilvana recipes: a versioned JSON format for chained PDF and Word operations, with validation, execution and goal verification.",
   "keywords": [
     "pdf",
@@ -47,8 +47,8 @@
     "provenance": true
   },
   "dependencies": {
-    "@hilvana/core": "^0.24.2",
+    "@hilvana/core": "^0.25.0",
     "zod": "^4.1.0",
-    "@hilvana/office": "^0.24.2"
+    "@hilvana/office": "^0.25.0"
   }
 }
