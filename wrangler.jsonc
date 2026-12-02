@@ -23,7 +23,7 @@
   // Per address, kept by Cloudflare only (D20). Periods can only be 10 or 60 seconds.
   "ratelimits": [{ "name": "PLAN_LIMIT", "namespace_id": "1601", "simple": { "limit": 5, "period": 60 } }],
   "vars": {
-    "AGENT_ENABLED": "false",
+    "AGENT_ENABLED": "test",
     "BUDGET_USD": "10",
     "SWITCH_AT": "0.8"
   },
