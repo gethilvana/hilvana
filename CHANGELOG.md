@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.24.1 · 2026-12-01
+
+Fix: **files stuck on "Reading…" in a tab opened before a deploy.**
+
+- **What happened:**
+  - The page loads its engine (the Web Worker) only when the first file is added.
+  - The new service worker took over at once and deleted the previous version's cache.
+  - A tab still running the old page then asked for an engine file that was in neither the cache nor the site.
+  - The page never noticed, so the files said "Reading…" forever.
+- **The service worker now keeps the previous version's files** next to the current ones, and drops anything older. It looks in the current version first, so updates still arrive. Cache names carry the build time, so "previous" is well defined.
+- **If the engine still cannot start, the page says so** ("Hilvana was updated while this page was open. Reload the page and add the files again."), on every waiting file and job.
+- **New tests in `e2e/lifecycle.spec.ts`:**
+  - an old tab after a deploy (it failed on the previous code);
+  - an engine that cannot load;
+  - three deploys in a row, keeping only the previous version.
+
 ## 0.24.0 · 2026-12-01
 
 PRD F-12: **Ask in words**, the integrated agent's web interface (`docs/agente-integrado.md`, steps 3 to 6). It ships behind a switch: it shows only when the build sets `VITE_AGENT=true`, or in a browser that holds the Worker's test key.
