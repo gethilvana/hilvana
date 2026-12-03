@@ -40,6 +40,18 @@ describe('plan', () => {
     expect(p.issues.map((i) => i.code)).toEqual(['UNKNOWN_INPUT', 'NOT_A_PDF', 'NOT_AN_IMAGE']);
   });
 
+  it('describes pages in words and hides the merge that a single PDF does not need', async () => {
+    const one = [(await files()).find((f) => f.name.endsWith('.pdf'))!];
+    const p = await plan({ version: 1, steps: [{ op: 'remove', pages: '1,last' }] }, one, 'es');
+    expect(p.steps).toEqual(['1. Eliminar la página 1 y la última (borra contenido o información; requiere confirmación)']);
+    expect(p.destructiveSteps).toEqual([1]);
+    const en = await plan({ version: 1, steps: [{ op: 'select', pages: '3-last' }, { op: 'rotate', angle: 90, pages: 'last-1' }] }, one, 'en');
+    expect(en.steps).toEqual(['1. Keep only pages 3 to the last (removes content or information; needs confirmation)', '2. Rotate the second to last page by 90°']);
+    // With two PDFs, the merge is real and stays.
+    const two = await plan({ version: 1, steps: [{ op: 'numberPages' }] }, (await files()).filter((f) => f.name.endsWith('.pdf')).slice(0, 2), 'es');
+    expect(two.steps[0]).toMatch(/^1\. Unir todos los PDF/);
+  });
+
   it('places a signature at an exact spot when x and y come together', async () => {
     const at = { version: 1, steps: [{ op: 'sign', image: 'firma.png', width: 120, x: 380, y: 92 }] };
     expect((await plan(at, await files())).ok).toBe(true);

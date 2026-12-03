@@ -503,13 +503,62 @@ export function kdpBook(spec: { binding: string; trim: string; bleed?: boolean }
   return t(lang, 'kdp.book', { binding: t(lang, `kdp.binding.${spec.binding}`), trim: spec.trim.replace(/\s+/g, ''), bleed: t(lang, spec.bleed ? 'kdp.withBleed' : 'kdp.noBleed') });
 }
 
-export function describeStep(step: Step, lang: Lang): string {
-  const pages = (p: string | undefined, fallback: string) => {
-    const expr = (p ?? fallback).trim();
-    if (expr === 'all') return t(lang, 'pages.all');
-    if (expr === 'last') return t(lang, 'pages.last');
-    return t(lang, /^\d+$/.test(expr) ? 'pages.one' : 'pages.many', { p: expr });
+/**
+ * A page expression in words: "1,last" → "la página 1 y la última", "3-last" → "las páginas 3 a la
+ * última", "last-1" → "la penúltima página". Expressions it doesn't recognize are shown as written.
+ */
+export function describePages(expr: string, lang: Lang): string {
+  const es = lang === 'es';
+  const tokens = expr.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const fromEnd = (k: number) => (es
+    ? (k === 0 ? 'la última' : k === 1 ? 'la penúltima' : k === 2 ? 'la antepenúltima' : `la ${k + 1}.ª desde el final`)
+    : (k === 0 ? 'the last' : k === 1 ? 'the second to last' : k === 2 ? 'the third to last' : `the ${ordinal(k + 1)} from the end`));
+  const point = (x: string): { n?: number; words?: string } => {
+    if (/^\d+$/.test(x)) return { n: Number(x) };
+    if (x === 'last') return { words: fromEnd(0) };
+    const m = /^last-(\d+)$/.exec(x);
+    if (m) return { words: fromEnd(Number(m[1])) };
+    return {};
   };
+  type Item = { kind: 'num' | 'range' | 'word'; text: string };
+  const items: Item[] = [];
+  for (const tok of tokens) {
+    if (tok === 'all') return t(lang, 'pages.all');
+    if (tok === 'odd' || tok === 'even') { items.push({ kind: 'word', text: es ? (tok === 'odd' ? 'las impares' : 'las pares') : (tok === 'odd' ? 'the odd ones' : 'the even ones') }); continue; }
+    const range = /^(\d+|last(?:-\d+)?)-(\d+|last(?:-\d+)?)$/.exec(tok);
+    if (range && !/^last-\d+$/.test(tok)) {
+      const end = (p: { n?: number; words?: string }) => p.words ?? String(p.n);
+      items.push({ kind: 'range', text: `${end(point(range[1]!))} ${es ? 'a' : 'to'} ${end(point(range[2]!))}` });
+      continue;
+    }
+    const p = point(tok);
+    if (p.n !== undefined) items.push({ kind: 'num', text: String(p.n) });
+    else if (p.words) items.push({ kind: 'word', text: p.words });
+    else return t(lang, /^\d+$/.test(expr.trim()) ? 'pages.one' : 'pages.many', { p: expr.trim() });
+  }
+  const join = (list: string[]) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} ${es ? 'y' : 'and'} ${list[list.length - 1]}`);
+  const text = join(items.map((i) => i.text));
+  const nums = items.filter((i) => i.kind === 'num').length;
+  const ranges = items.filter((i) => i.kind === 'range').length;
+  // Only words: "la última página", "las páginas impares", "la penúltima y la última".
+  if (!nums && !ranges) {
+    if (items.length > 1) return text;
+    const tok = tokens[0]!;
+    if (tok === 'odd' || tok === 'even') return es ? `las páginas ${tok === 'odd' ? 'impares' : 'pares'}` : `${tok} pages`;
+    return `${text} ${es ? 'página' : 'page'}`;
+  }
+  // One page number, maybe with words: "la página 1 y la última". Otherwise plural: "las páginas 3 a la última".
+  const one = nums === 1 && !ranges;
+  return `${es ? (one ? 'la página' : 'las páginas') : one ? 'page' : 'pages'} ${text}`;
+}
+
+function ordinal(n: number): string {
+  const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+  return `${n}${s}`;
+}
+
+export function describeStep(step: Step, lang: Lang): string {
+  const pages = (p: string | undefined, fallback: string) => describePages(p ?? fallback, lang);
   switch (step.op) {
     case 'merge': return step.files ? t(lang, 'step.merge', { files: step.files.join(', ') }) : t(lang, 'step.mergeAll');
     case 'unlock': return t(lang, 'step.unlock');

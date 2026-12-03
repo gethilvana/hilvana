@@ -83,9 +83,9 @@ test('asks for confirmation before steps that remove content', async ({ page }) 
   await open(page, 'agent');
   await addFiles(page, 'factura-noviembre.pdf');
   await askFor(page, 'Quita la primera página');
-  // The engine opens with its implicit merge; only the removal is marked.
-  await expect(page.locator('.agent-steps li')).toHaveCount(2);
-  await expect(page.locator('.agent-steps .is-destructive')).toHaveText(/^2\. Eliminar la página 1/);
+  // One PDF: no merge line, just the removal, marked.
+  await expect(page.locator('.agent-steps li')).toHaveCount(1);
+  await expect(page.locator('.agent-steps .is-destructive')).toHaveText(/^1\. Eliminar la página 1 /);
   await expect(page.locator('.blocker')).toHaveText('Confirma los pasos que quitan o reemplazan contenido.');
   await expect(page.locator('.action .btn-primary')).toBeDisabled();
   await page.getByLabel('Entiendo que los pasos marcados quitan o reemplazan contenido').check();
@@ -119,6 +119,9 @@ test('sends the engine\'s objections back once when a plan does not fit the file
   await askFor(page, 'Quita la última página');
   await expect(page.locator('.agent-steps .is-destructive')).toHaveText(/Eliminar la página 3/);
   expect(bodies).toHaveLength(2);
+  // The person sees that the plan changed, and why.
+  await expect(page.locator('.agent-adjusted')).toContainText('El asistente ajustó el plan');
+  await expect(page.locator('.agent-adjusted li')).toContainText('9');
   const retry = bodies[1]!.json.history;
   expect(retry[0]).toEqual({ role: 'assistant', content: '{"recipe":{"version":1,"steps":[{"op":"remove","pages":"9"}]}}' });
   expect(retry[1].content).toMatch(/rejected it:\n- .*9/);

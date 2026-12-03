@@ -16,7 +16,7 @@ describe('KDP in recipes', () => {
     expect(p.ok).toBe(true);
     expect(p.destructiveSteps).toEqual([1]);
     expect(p.predictedPages).toEqual([25, 26]);
-    expect(p.steps[1]).toMatch(/Preparar el interior para KDP \(tapa blanda 8.5x11" sin sangrado\)/);
+    expect(p.steps[0]).toMatch(/Preparar el interior para KDP \(tapa blanda 8.5x11" sin sangrado\)/);
   });
 
   it('says it removed the bookmarks and metadata of the file given', async () => {
