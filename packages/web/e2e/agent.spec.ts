@@ -126,7 +126,7 @@ test('sends the engine\'s objections back once when a plan does not fit the file
   expect(retry[0]).toEqual({ role: 'assistant', content: '{"recipe":{"version":1,"steps":[{"op":"remove","pages":"9"}]}}' });
   expect(retry[1].content).toMatch(/rejected it:\n- .*9/);
   // The retry is the model's fault, not the person's: it does not use up a plan.
-  await expect(page.getByRole('status').filter({ hasText: 'planes este mes' })).toHaveText('Te quedan 29 de 30 planes este mes en este navegador.');
+  await expect(page.getByRole('status').filter({ hasText: 'planes gratis' })).toHaveText('Te quedan 19 de 20 planes gratis este mes en este navegador.');
 });
 
 test('gives up after one retry and points to the tools', async ({ page }) => {
@@ -193,4 +193,67 @@ test('saves the plan as a recipe in My recipes', async ({ page }) => {
   await expect(page.locator('.agent-foot')).toContainText('Guardada en Mis recetas como «Hazlo más liviano».');
   await page.getByRole('link', { name: 'Mis recetas' }).click();
   await expect(page.locator('.saved-name')).toHaveText('Hazlo más liviano');
+});
+
+test('a license: checked without spending a plan, sent with each plan, and the free guide no longer counts', async ({ page }) => {
+  const KEY = 'PRO-1C285B2D-6CE6-4BC7-B8BE-ADB6A7E304DA';
+  const bodies = await withAgent(page,
+    { body: { ...recipe({ version: 1, steps: [{ op: 'numberPages' }] }).body, license: { kind: 'pro', left: 499 } } });
+  const checks: Record<string, string>[] = [];
+  await page.route('**/api/license', async (route) => {
+    checks.push(route.request().headers());
+    const ok = route.request().headers()['x-hilvana-license'] === KEY;
+    await route.fulfill({ status: ok ? 200 : 402, contentType: 'application/json', body: JSON.stringify(ok ? { kind: 'pro', left: 500 } : { error: 'LICENSE_INVALID' }) });
+  });
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  await expect(page.getByRole('status').filter({ hasText: 'planes' })).toHaveText('Te quedan 20 de 20 planes gratis este mes en este navegador.');
+
+  await page.getByText('¿Tienes una licencia?').click();
+  await page.getByLabel('Clave de licencia').fill('mal');
+  await page.getByRole('button', { name: 'Usar licencia' }).click();
+  await expect(page.locator('.agent-license .error')).toHaveText('Eso no parece una clave de licencia. Cópiala completa del correo de compra.');
+  expect(checks).toHaveLength(0); // a typo never leaves the page
+  await page.getByLabel('Clave de licencia').fill('OTRA-CLAVE-QUE-NO-EXISTE');
+  await page.getByRole('button', { name: 'Usar licencia' }).click();
+  await expect(page.locator('.agent-license .error')).toHaveText('Esa licencia no es válida o ya venció.');
+  await page.getByLabel('Clave de licencia').fill(KEY);
+  await page.getByRole('button', { name: 'Usar licencia' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Pro' })).toHaveText('Hilvana Pro: te quedan 500 planes este mes.');
+
+  await askFor(page, 'Numera las páginas');
+  await expect(page.locator('.agent-steps li')).toHaveCount(1);
+  expect(bodies[0]!.headers['x-hilvana-license']).toBe(KEY);
+  // The key travels only as a header, never in what the model reads.
+  expect(bodies[0]!.raw).not.toContain(KEY);
+  await expect(page.getByRole('status').filter({ hasText: 'Pro' })).toHaveText('Hilvana Pro: te quedan 499 planes este mes.');
+  expect(await page.evaluate(() => localStorage.getItem('hilvana.agentPlans'))).toBeNull();
+
+  // It stays in this browser until removed.
+  await page.reload();
+  await expect(page.getByRole('status').filter({ hasText: 'Pro' })).toHaveText('Hilvana Pro: te quedan 500 planes este mes.');
+  await page.getByText('Tu licencia').click();
+  await page.getByRole('button', { name: 'Quitar la licencia de este navegador' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'planes' })).toHaveText('Te quedan 20 de 20 planes gratis este mes en este navegador.');
+  expect(await page.evaluate(() => localStorage.getItem('hilvana.license'))).toBeNull();
+});
+
+test('when the free plans run out, a license still plans; an empty pack says so', async ({ page }) => {
+  await page.addInitScript(() => {
+    const d = new Date();
+    localStorage.setItem('hilvana.agentPlans', JSON.stringify({ month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, used: 20 }));
+  });
+  await withAgent(page, { status: 402, body: { error: 'LICENSE_EMPTY' } });
+  await page.route('**/api/license', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ kind: 'pack', left: 1 }) }));
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  await page.getByLabel('¿Qué quieres hacer con estos archivos?').fill('Numera las páginas');
+  await expect(page.getByRole('status').filter({ hasText: 'gratis' })).toHaveText('Usaste los 20 planes gratis de este mes en este navegador. Las herramientas de la izquierda siguen funcionando gratis y sin límite.');
+  await expect(page.getByRole('button', { name: 'Armar el plan' })).toBeDisabled();
+  await page.getByText('¿Tienes una licencia?').click();
+  await page.getByLabel('Clave de licencia').fill('PACK-2D396C3E-7DF7-4CD8-C9CF-BEC7B8F415EB');
+  await page.getByRole('button', { name: 'Usar licencia' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Paquete' })).toHaveText('Paquete de planes: te quedan 1.');
+  await page.getByRole('button', { name: 'Armar el plan' }).click();
+  await expect(page.locator('.agent .error')).toHaveText('Tu paquete ya no tiene planes. Puedes comprar otro, o quitar la licencia para usar los planes gratis del mes.');
 });

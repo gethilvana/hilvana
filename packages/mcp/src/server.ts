@@ -5,7 +5,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { z } from 'zod';
 import { HilvanaError, inspect, kdpCheck, pdfToWord } from '@hilvana/core';
 import { convertWord, type WordEngine } from '@hilvana/office';
-import { RecipeError, contentTokens, describeStep, kdpGoals, kindOf, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type InputFile, type Lang, type WordConverter } from '@hilvana/recipes';
+import { DESTRUCTIVE_OPS, RecipeError, Step, contentTokens, describeStep, kdpGoals, kindOf, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type InputFile, type Lang, type WordConverter } from '@hilvana/recipes';
 import { FolderGuard } from './fsguard.js';
 import { safeWrite } from './safewrite.js';
 import type { RecipeShelf } from './recipes.js';
@@ -85,13 +85,18 @@ function converter(engine: WordEngine | undefined): WordConverter {
   return (docx) => convertWord(docx, { engine: engine ?? 'auto' });
 }
 
+/** Every recipe step, from the schema itself, so the instructions never fall behind. */
+const STEP_OPS: string[] = Step.options.map((o) => o.shape.op.value);
+
 export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine?: WordEngine; recipes?: RecipeShelf } = {}): McpServer {
   const shelf = defaults.recipes;
   const server = new McpServer(
     { name: 'hilvana', version: VERSION },
     {
       instructions: [
-        'Hilvana runs PDF workflows locally as recipes: a JSON list of steps (merge, unlock, select, remove, rotate, stampText, sign, watermark, numberPages, stripMetadata, setMetadata, optimize, compress, ocr, redact, split, protect, fromImages) plus optional goals (maxBytes, pageCount, maxPages, noMetadata).',
+        `Hilvana runs PDF workflows locally as recipes: a JSON list of steps (${STEP_OPS.join(', ')}) plus optional goals (maxBytes, pageCount, maxPages, noMetadata). The full schema is the hilvana://recipe-schema resource.`,
+        'Many tasks are a recipe with one step, run with recipe_run: sanitize (remove scripts, attachments and external links) {"op":"sanitize"}; flatten forms and annotations {"op":"flatten"}; remove usage restrictions {"op":"unlock"}; compress {"op":"compress"}; make a scan searchable {"op":"ocr"}; remove metadata {"op":"stripMetadata"}; crop blank borders {"op":"crop","auto":true}; number pages {"op":"numberPages"}. Use recipe_plan first to show the person what will happen.',
+        'There is deliberately no tool that returns page text or images: the content would end up in the model\'s context, and Hilvana\'s promise is that the agent sees structure, never content. When the person wants to read, edit or copy the text, use pdf_to_word: it writes an editable .docx into their folder without the text passing through the chat. To search or redact text, use a recipe (redact with terms or patterns), which matches on the device.',
         'Scanned PDFs have no text until OCR: {"op":"ocr"} (language "spa" default, or "eng") adds an invisible text layer on this machine, after which pdf text can be searched and redacted by terms. OCR can misread: mention it when figures matter.',
         'To redact for real use the redact step: {"op":"redact","terms":["123456789"],"patterns":["email","number"]} removes the text, image pixels and shapes under each match from the file (not just covers them) and checks the result; "areas" (page, x, y, width, height in points from the bottom-left) covers scanned parts. It is destructive: show the plan and get the user\'s agreement first.',
         'To make files smaller use the compress step: {"op":"compress"} with goals.maxBytes aims for that size automatically; levels are lossless, balanced (150 dpi images, default), strong (110 dpi) and max (72 dpi). Text is never rasterized.',
@@ -100,7 +105,7 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
         'Amazon KDP print books: kdp_check reports what KDP would reject (trim size, page count, margins and gutter, unembedded fonts, images under 300 DPI, annotations, bookmarks, metadata). To fix it, run a recipe with {"op":"kdpPrepare","binding":"paperback","trim":"8.5x11"} (binding paperback or hardcover; bleed true when art reaches the page edge; padToMinimum to add blank pages up to KDP\'s minimum). It is destructive (it scales content into the margins and removes bookmarks and metadata): show the plan and get the user\'s agreement first. The result is checked against KDP automatically.',
         'To remove usage restrictions from one PDF and change nothing else, use {"op":"unlock"} as the only step. Files that need a password to open cannot be unlocked here (see below).',
         ...(shelf ? [`The person keeps saved recipes in ${shelf.folder}: call recipe_list to see them, and pass saved="<id>" to recipe_plan and recipe_run instead of writing the recipe again. Prefer a saved recipe when one fits the request.`] : []),
-        'Workflow: 1) pdf_list or pdf_inspect to learn page counts; 2) recipe_plan to validate and show the user the steps; 3) recipe_run. Steps marked destructive (select, remove, stripMetadata, setMetadata) need confirm=true, and you should only set it after the user agrees.',
+        `Workflow: 1) pdf_list or pdf_inspect to learn page counts; 2) recipe_plan to validate and show the user the steps; 3) recipe_run. Destructive steps (${[...DESTRUCTIVE_OPS].join(', ')}, and fillForm with flatten) need confirm=true, and you should only set it after the user agrees.`,
         'Inputs are never modified; results are written to a new file. ' + PRIVACY_NOTE,
         `Allowed folders: ${guard.roots.join(', ')}`,
       ].join('\n'),
@@ -294,7 +299,7 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
     {
       title: 'Run a recipe',
       description:
-        'Runs a recipe locally and writes the result to a NEW file (or, when the recipe ends with split, one new file per part in the output folder), then verifies the goals. Inputs are never modified. If the recipe has destructive steps it returns the plan and asks for confirmation instead of running; set confirm=true only after the user agreed.',
+        'Runs a recipe locally and writes the result to a NEW file (or, when the recipe ends with split, one new file per part in the output folder), then verifies the goals. Single operations are one-step recipes, e.g. {"version":1,"steps":[{"op":"sanitize"}]} removes scripts, attachments and external links; {"op":"flatten"}, {"op":"unlock"}, {"op":"compress"} and {"op":"ocr"} work the same way. Inputs are never modified. If the recipe has destructive steps it returns the plan and asks for confirmation instead of running; set confirm=true only after the user agreed.',
       inputSchema: {
         recipe: recipeInput,
         saved: savedInput,

@@ -8,6 +8,8 @@ import type { Engine } from './engine';
 import type { Doc } from './files';
 import type { Strings } from './i18n';
 import type { CheckedPlan } from './protocol';
+import { checkLicense, forgetLicense, licenseKey, looksLikeKey, saveLicense, type LicenseProblem, type LicenseStatus } from './license';
+import { OFFERS, hasOffers } from './offers';
 
 /** What the page's main button needs: a recipe ready to run, or why not yet. */
 export interface AgentReady {
@@ -54,6 +56,7 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
   onSave: (name: string, recipe: unknown) => boolean;
 }) {
   const a = s.agent;
+  const l = s.license;
   const [request, setRequest] = useState('');
   const [hideNames, setHideNames] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
@@ -63,9 +66,21 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
   const [password2, setPassword2] = useState('');
   const [used, setUsed] = useState(plansUsed);
   const [saved, setSaved] = useState<string | null>(null);
+  const [license, setLicense] = useState<string | null>(licenseKey);
+  const [status, setStatus] = useState<LicenseStatus | null>(null);
   const asking = useRef(0);
   const filesKey = docs.map((d) => d.id).join(',');
   const left = Math.max(0, MONTHLY_PLANS - used);
+  // With a license the free guide does not apply: the Worker counts the plans.
+  const canAsk = !!license || left > 0;
+
+  // A saved license: ask how many plans it has left (this spends none).
+  useEffect(() => {
+    if (!license) return;
+    let live = true;
+    void checkLicense(license).then((r) => { if (live && typeof r !== 'string') setStatus(r); });
+    return () => { live = false; };
+  }, []);
 
   // Tell the page whether its main button can run, and with which recipe.
   useEffect(() => {
@@ -90,7 +105,7 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
     setPhase({ kind: 'asking' });
     setConfirmed(false);
     setSaved(null);
-    setUsed(countPlan());
+    if (!license) setUsed(countPlan());
     const files = docs.map((d) => ({ id: d.id, name: d.name }));
     try {
       let current = conversation;
@@ -99,6 +114,7 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
       for (let attempt = 0; attempt < 2; attempt++) {
         const res = await askPlan(current);
         if (mine !== asking.current) return;
+        if (res.license) setStatus(res.license);
         const answer = res.answer;
         if (answer.kind === 'question') return setPhase({ kind: 'question', text: answer.text, conversation: current, raw: res.raw });
         if (answer.kind === 'unsupported') return setPhase({ kind: 'unsupported', text: answer.text });
@@ -128,13 +144,13 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
   }
 
   async function ask() {
-    if (!request.trim() || !docs.length || left <= 0) return;
+    if (!request.trim() || !docs.length || !canAsk) return;
     setReply('');
     void converse(startConversation(request, await factsOf(docs), hideNames));
   }
 
   function answer() {
-    if (phase.kind !== 'question' || !reply.trim() || left <= 0) return;
+    if (phase.kind !== 'question' || !reply.trim() || !canAsk) return;
     void converse(withReply(phase.conversation, phase.raw, reply));
     setReply('');
   }
@@ -161,11 +177,17 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
       </label>
 
       <div class="agent-ask">
-        <button type="button" class="btn btn-thread" disabled={busy || !request.trim() || !docs.length || left <= 0} aria-busy={busy} onClick={ask}>
+        <button type="button" class="btn btn-thread" disabled={busy || !request.trim() || !docs.length || !canAsk} aria-busy={busy} onClick={ask}>
           {busy ? a.asking : phase.kind === 'plan' ? a.again : a.ask}
         </button>
-        <p class="hint" role="status">{left > 0 ? a.quota(left) : a.quotaOut}</p>
+        <p class="hint" role="status">{license ? l.status(status) : left > 0 ? a.quota(left) : a.quotaOut}</p>
       </div>
+
+      {!license && left <= 0 && hasOffers() && <Offers s={s} />}
+
+      <LicenseBox s={s} license={license} status={status}
+        onSaved={(key, st) => { saveLicense(key); setLicense(key); setStatus(st); }}
+        onForget={() => { forgetLicense(); setLicense(null); setStatus(null); }} />
 
       <div aria-live="polite">
         {phase.kind === 'question' && (
@@ -176,7 +198,7 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
               <label for="agent-reply">{a.reply}</label>
               <input id="agent-reply" type="text" maxLength={REQUEST_CHARS} value={reply} autocomplete="off" onInput={(e) => setReply(e.currentTarget.value)} />
             </div>
-            <button type="submit" class="btn btn-thread btn-small" disabled={!reply.trim() || left <= 0}>{a.send}</button>
+            <button type="submit" class="btn btn-thread btn-small" disabled={!reply.trim() || !canAsk}>{a.send}</button>
           </form>
         )}
 
@@ -251,5 +273,78 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
         )}
       </div>
     </div>
+  );
+}
+
+/** What Hilvana sells, as links to Polar's checkout. */
+function Offers({ s }: { s: Strings }) {
+  const l = s.license;
+  return (
+    <div class="agent-box agent-offers">
+      <h2>{l.offersTitle}</h2>
+      <p>{l.offersBody}</p>
+      <ul class="agent-offer-list">
+        {OFFERS.pro && <li><a class="btn btn-thread btn-small" href={OFFERS.pro} rel="noopener" target="_blank">{l.buyPro}</a> <span class="hint">{l.proWhat}</span></li>}
+        {OFFERS.proMonthly && <li><a class="btn btn-quiet btn-small" href={OFFERS.proMonthly} rel="noopener" target="_blank">{l.buyProMonthly}</a></li>}
+        {OFFERS.pack && <li><a class="btn btn-quiet btn-small" href={OFFERS.pack} rel="noopener" target="_blank">{l.buyPack}</a> <span class="hint">{l.packWhat}</span></li>}
+      </ul>
+      <p class="hint">{l.offersFoot}</p>
+    </div>
+  );
+}
+
+/** Paste a license key, see what it has left, or forget it in this browser. */
+function LicenseBox({ s, license, status, onSaved, onForget }: {
+  s: Strings;
+  license: string | null;
+  status: LicenseStatus | null;
+  onSaved: (key: string, status: LicenseStatus) => void;
+  onForget: () => void;
+}) {
+  const l = s.license;
+  const [key, setKey] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [problem, setProblem] = useState<LicenseProblem | 'FORMAT' | null>(null);
+
+  async function use() {
+    if (!looksLikeKey(key)) return setProblem('FORMAT');
+    setChecking(true);
+    setProblem(null);
+    const r = await checkLicense(key);
+    setChecking(false);
+    if (typeof r === 'string') return setProblem(r);
+    onSaved(key.trim(), r);
+    setKey('');
+  }
+
+  return (
+    <details class="agent-license" open={!!problem}>
+      <summary>{license ? l.manage : l.have}</summary>
+      {license ? (
+        <div class="agent-license-body">
+          <p>{l.status(status)}</p>
+          <p class="hint">{l.keptHere}</p>
+          <button type="button" class="btn btn-quiet btn-small" onClick={onForget}>{l.forget}</button>
+        </div>
+      ) : (
+        <form class="agent-license-body" onSubmit={(e) => { e.preventDefault(); void use(); }}>
+          <div class="field">
+            <label for="agent-license-key">{l.keyLabel}</label>
+            <input id="agent-license-key" type="text" autocomplete="off" spellcheck={false} maxLength={100} value={key}
+              aria-describedby="agent-license-hint" aria-invalid={problem ? true : undefined} onInput={(e) => setKey(e.currentTarget.value)} />
+            <p class="hint" id="agent-license-hint">{l.keyHint}</p>
+          </div>
+          <button type="submit" class="btn btn-thread btn-small" disabled={!key.trim() || checking} aria-busy={checking}>{checking ? l.checking : l.use}</button>
+          {problem && <p class="error" role="alert">{l.problems[problem]}</p>}
+          {hasOffers() && (
+            <p class="hint">{l.noKey}{' '}
+              {OFFERS.pro && <a class="link" href={OFFERS.pro} rel="noopener" target="_blank">{l.buyPro}</a>}
+              {OFFERS.pro && OFFERS.pack && ' · '}
+              {OFFERS.pack && <a class="link" href={OFFERS.pack} rel="noopener" target="_blank">{l.buyPack}</a>}
+            </p>
+          )}
+        </form>
+      )}
+    </details>
   );
 }

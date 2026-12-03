@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROMPT_VERSION } from '@hilvana/recipes/planner';
 import worker from '../src/index.js';
 import { Budget, chooseModel, costOf, monthOf } from '../src/budget.js';
@@ -13,9 +13,9 @@ function memoryStorage() {
   return { data, get: async <T>(k: string) => data.get(k) as T | undefined, put: async (k: string, v: unknown) => { data.set(k, v); } };
 }
 
-function makeEnv(opts: { spent?: number; ai?: Env['AI']['run']; limited?: boolean; budgetDown?: boolean; vars?: Partial<Env> } = {}) {
+function makeEnv(opts: { spent?: number; ai?: Env['AI']['run']; limited?: boolean; budgetDown?: boolean; vars?: Partial<Env>; clock?: () => Date } = {}) {
   const storage = memoryStorage();
-  const budget = new Budget({ storage }, undefined, () => new Date('2026-11-28T12:00:00Z'));
+  const budget = new Budget({ storage }, undefined, opts.clock ?? (() => new Date('2026-11-28T12:00:00Z')));
   if (opts.spent) storage.data.set('spent:2026-11', opts.spent);
   const run = vi.fn(opts.ai ?? (async () => ({ choices: [{ message: { content: RECIPE } }], usage: { prompt_tokens: 3800, completion_tokens: 350 } })));
   const env: Env = {
@@ -75,7 +75,7 @@ describe('budget and router (D21)', () => {
     expect(await (await b.fetch(new Request('https://budget/spent'))).json()).toEqual({ month: '2026-11', spent: 0.75 });
     now = new Date('2026-12-01T00:01:00Z');
     expect(await (await b.fetch(new Request('https://budget/spent'))).json()).toEqual({ month: '2026-12', spent: 0 });
-    expect([...storage.data.keys()]).toEqual(['spent:2026-11']);
+    expect([...storage.data.keys()]).toEqual(['spent:2026-11', 'plans:2026-11-30:free']);
     expect((await b.fetch(new Request('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: -1 }) }))).status).toBe(400);
     expect((await b.fetch(new Request('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: 5 }) }))).status).toBe(400);
   });
@@ -201,5 +201,135 @@ describe('reading Workers AI answers', () => {
     expect(usageOf({ usage: { prompt_tokens: 1, completion_tokens: 2 } })).toEqual({ input: 1, output: 2 });
     expect(usageOf({ usage: { input_tokens: 3, output_tokens: 4 } })).toEqual({ input: 3, output: 4 });
     expect(usageOf({})).toEqual({ input: 4000, output: 500 });
+  });
+});
+
+/* ------------------------------------------------------------------ licenses (docs/cobro.md) */
+
+const PRO = 'PRO-1C285B2D-6CE6-4BC7-B8BE-ADB6A7E304DA';
+const PACK = 'PACK-2D396C3E-7DF7-4CD8-C9CF-BEC7B8F415EB';
+
+/** A stand-in for Polar's validation endpoint: a Pro key, and a pack of `packLimit` plans. */
+function fakePolar(opts: { packLimit?: number; down?: boolean } = {}) {
+  let packUsage = 0;
+  const calls: { key: string; organization_id: string; increment_usage?: number }[] = [];
+  const fetcher = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+    expect(String(url)).toBe('https://sandbox-api.polar.sh/v1/customer-portal/license-keys/validate');
+    if (opts.down) throw new Error('unreachable');
+    const sent = JSON.parse(String(init!.body));
+    calls.push(sent);
+    if (sent.organization_id !== 'org-1') return new Response('{}', { status: 404 });
+    if (sent.key === PRO) return Response.json({ status: 'granted', usage: 0, limit_usage: null, customer: { email: 'ana@example.com' } });
+    if (sent.key === PACK) {
+      const limit = opts.packLimit ?? 200;
+      const inc = sent.increment_usage ?? 0;
+      if (packUsage + inc > limit) return new Response('{"detail":"limit"}', { status: 400 });
+      packUsage += inc;
+      return Response.json({ status: 'granted', usage: packUsage, limit_usage: limit });
+    }
+    return new Response('{}', { status: 404 });
+  });
+  return { fetcher, calls };
+}
+
+const licensed = (vars: Partial<Env> = {}, spent?: number) => makeEnv({ spent, clock: () => new Date(), vars: { POLAR_ORG_ID: 'org-1', POLAR_API: 'https://sandbox-api.polar.sh', ...vars } });
+
+describe('licenses', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-28T12:00:00Z')); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it('Pro: plans from the paid pool, counted per month by hash, checked with Polar at most hourly', async () => {
+    const polar = fakePolar();
+    vi.stubGlobal('fetch', polar.fetcher);
+    const { env, storage } = licensed();
+    const res = await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ model: 'gpt-oss-120b', license: { kind: 'pro', left: 499 } });
+    expect(storage.data.get('spent:paid:2026-11')).toBeCloseTo(0.0015925, 7);
+    expect(storage.data.get('spent:2026-11')).toBeUndefined();
+    expect(storage.data.get('plans:2026-11-28:paid')).toBe(1);
+    // Only a hash is kept: no key, no e-mail.
+    const kept = JSON.stringify([...storage.data.entries()]);
+    expect(kept).not.toContain(PRO);
+    expect(kept).not.toContain('ana@example.com');
+    expect(await (await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env)).json()).toMatchObject({ license: { kind: 'pro', left: 498 } });
+    expect(polar.calls).toHaveLength(1);
+    vi.setSystemTime(new Date('2026-11-28T13:30:00Z'));
+    await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env);
+    expect(polar.calls).toHaveLength(2);
+  });
+
+  it('Pro: fair use per month, and a week of grace when Polar cannot be reached', async () => {
+    vi.stubGlobal('fetch', fakePolar().fetcher);
+    const { env, run } = licensed({ FAIR_USE_PLANS: '2' });
+    expect((await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env)).status).toBe(200);
+    expect((await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env)).status).toBe(200);
+    const over = await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env);
+    expect(over.status).toBe(429);
+    expect(await over.json()).toEqual({ error: 'FAIR_USE' });
+    expect(run).toHaveBeenCalledTimes(2);
+    vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
+    vi.stubGlobal('fetch', fakePolar({ down: true }).fetcher);
+    expect((await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env)).status).toBe(200);
+    vi.setSystemTime(new Date('2026-12-09T00:00:00Z'));
+    expect(await (await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env)).json()).toEqual({ error: 'LICENSE_CHECK' });
+  });
+
+  it('pack: Polar counts each plan and refuses past what was bought', async () => {
+    const polar = fakePolar({ packLimit: 2 });
+    vi.stubGlobal('fetch', polar.fetcher);
+    const { env, run } = licensed();
+    expect(await (await worker.fetch(post(body(), { 'x-hilvana-license': PACK }), env)).json()).toMatchObject({ license: { kind: 'pack', left: 1 } });
+    expect(await (await worker.fetch(post(body(), { 'x-hilvana-license': PACK }), env)).json()).toMatchObject({ license: { kind: 'pack', left: 0 } });
+    const empty = await worker.fetch(post(body(), { 'x-hilvana-license': PACK }), env);
+    expect(empty.status).toBe(402);
+    expect(await empty.json()).toEqual({ error: 'LICENSE_EMPTY' });
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(polar.calls.map((c) => c.increment_usage ?? 0)).toEqual([0, 1, 1, 1]);
+  });
+
+  it('refuses unknown or malformed keys without calling the model', async () => {
+    const polar = fakePolar();
+    vi.stubGlobal('fetch', polar.fetcher);
+    const { env, run } = licensed();
+    const bad = await worker.fetch(post(body(), { 'x-hilvana-license': 'NOT-A-REAL-KEY-0000' }), env);
+    expect(bad.status).toBe(402);
+    expect(await bad.json()).toEqual({ error: 'LICENSE_INVALID' });
+    expect((await worker.fetch(post(body(), { 'x-hilvana-license': 'x"; drop' }), env)).status).toBe(402);
+    expect(polar.calls).toHaveLength(1); // the malformed one never reached Polar
+    const noOrg = makeEnv();
+    expect((await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), noOrg.env)).status).toBe(402);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('keeps customers going when the free pool is spent', async () => {
+    vi.stubGlobal('fetch', fakePolar().fetcher);
+    const { env } = licensed({}, 10);
+    expect((await worker.fetch(post(body()), env)).status).toBe(503);
+    expect((await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env)).status).toBe(200);
+    const paidOut = licensed({ PAID_BUDGET_USD: '0' });
+    expect(await (await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), paidOut.env)).json()).toEqual({ error: 'BUDGET' });
+  });
+
+  it('/api/license checks a pasted key without spending a plan', async () => {
+    const polar = fakePolar({ packLimit: 200 });
+    vi.stubGlobal('fetch', polar.fetcher);
+    const { env, run } = licensed();
+    const req = (key: string, headers: Record<string, string> = {}) => new Request(`${ORIGIN}/api/license`, { method: 'POST', headers: { origin: ORIGIN, 'x-hilvana-license': key, ...headers } });
+    expect(await (await worker.fetch(req(PRO), env)).json()).toEqual({ kind: 'pro', left: 500 });
+    expect(await (await worker.fetch(req(PACK), env)).json()).toEqual({ kind: 'pack', left: 200 });
+    expect((await worker.fetch(req('NOT-A-REAL-KEY-0000'), env)).status).toBe(402);
+    expect((await worker.fetch(req(PRO, { origin: 'https://evil.example' }), env)).status).toBe(403);
+    expect(polar.calls.every((c) => !c.increment_usage)).toBe(true);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('/api/stats gives plans per day only to the owner', async () => {
+    const { env } = licensed({ AGENT_TEST_KEY: 'k3y' });
+    await worker.fetch(post(body()), env);
+    expect((await worker.fetch(new Request(`${ORIGIN}/api/stats`), env)).status).toBe(404);
+    const stats = await (await worker.fetch(new Request(`${ORIGIN}/api/stats`, { headers: { 'x-hilvana-test-key': 'k3y' } }), env)).json() as { days: Record<string, { free: number; paid: number }> };
+    expect(stats.days['2026-11-28']).toEqual({ free: 1, paid: 0 });
+    expect(Object.keys(stats.days)).toHaveLength(31);
   });
 });

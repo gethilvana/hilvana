@@ -22,10 +22,18 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Budget"] }],
   // Per address, kept by Cloudflare only (D20). Periods can only be 10 or 60 seconds.
   "ratelimits": [{ "name": "PLAN_LIMIT", "namespace_id": "1601", "simple": { "limit": 5, "period": 60 } }],
+  // BUDGET_USD caps free plans; PAID_BUDGET_USD caps plans paid with a license. Rule (docs/cobro.md):
+  // each month, set PAID_BUDGET_USD to last month's net income, never below 10.
+  // Licenses: POLAR_ORG_ID is the public id of the Polar organization (empty: licenses are refused).
+  // While testing, POLAR_API can point to https://sandbox-api.polar.sh.
   "vars": {
     "AGENT_ENABLED": "test",
     "BUDGET_USD": "10",
-    "SWITCH_AT": "0.8"
+    "PAID_BUDGET_USD": "20",
+    "SWITCH_AT": "0.8",
+    "POLAR_ORG_ID": "",
+    "POLAR_API": "https://api.polar.sh",
+    "FAIR_USE_PLANS": "500"
   },
   "workers_dev": true,
   "preview_urls": true,

@@ -129,7 +129,7 @@ describe('the monthly guide', () => {
     for (let i = 0; i < 3; i++) countPlan(nov);
     expect(plansUsed(nov)).toBe(3);
     expect(plansUsed(dec)).toBe(0);
-    expect(MONTHLY_PLANS).toBe(30);
+    expect(MONTHLY_PLANS).toBe(20);
   });
 
   it('ignores a damaged counter', () => {

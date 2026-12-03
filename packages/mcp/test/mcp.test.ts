@@ -49,6 +49,17 @@ describe('hilvana-mcp', () => {
     expect((res.contents[0] as { text: string }).text).toContain('"steps"');
   });
 
+  it('tells agents every step, the one-step tasks, and why there is no text extraction', async () => {
+    const text = client.getInstructions() ?? '';
+    for (const op of ['sanitize', 'flatten', 'crop', 'fillForm', 'kdpPrepare', 'signDigital']) expect(text).toContain(op);
+    expect(text).toContain('{"op":"sanitize"}');
+    expect(text).toMatch(/deliberately no tool that returns page text/);
+    expect(text).toContain('pdf_to_word');
+    expect(text).toMatch(/Destructive steps \(.*redact.*sanitize/);
+    const run = (await client.listTools()).tools.find((t) => t.name === 'recipe_run')!;
+    expect(run.description).toContain('{"op":"sanitize"}');
+  });
+
   // Audit 2026-11-24, finding 5: metadata values (a title, an author) can be as confidential as the text.
   it('pdf_inspect says which metadata fields are set, never their values', async () => {
     const res = json(await call('pdf_inspect', { path: 'a.pdf' }));

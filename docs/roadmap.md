@@ -87,5 +87,6 @@ Detalle y verificación en [`docs/qa/auditoria-2026-11-24.md`](qa/auditoria-2026
 
 ## Fase 3 · Uso pagado (semanas 15–18)
 
-- [ ] Créditos y plan Pro (Polar), MCP remoto con medición
-- [ ] Términos y política de privacidad para el servicio alojado
+- [x] Cobro del asistente (0.27.0, `docs/cobro.md`): licencias de Polar sin cuentas (Pro y paquetes de planes), cupo gratis de 20 planes, dos bolsas de gasto, conteo diario anónimo. Falta que Jorge cree los productos en Polar y abra el asistente
+- [ ] MCP remoto con medición (F-19)
+- [x] Términos (`TERMS.md`) y privacidad del cobro (`PRIVACY.md`), pendientes de revisión con un abogado
