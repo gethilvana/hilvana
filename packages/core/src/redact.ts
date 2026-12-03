@@ -776,6 +776,19 @@ function charBoxes(it: { str?: string; transform?: number[]; width?: number; hei
 
 /** pdf.js 6 uses Promise.withResolvers, which Node.js only has from version 22. */
 export function ensurePromiseWithResolvers() {
+  // pdf.js also moves buffers with ArrayBuffer.prototype.transfer(ToFixedLength) (Node 21+, Safari 18+).
+  // Without them it stops reading a page's drawing halfway, silently: lines and pictures go missing.
+  const AB = ArrayBuffer.prototype as unknown as Record<string, unknown>;
+  for (const name of ['transfer', 'transferToFixedLength']) {
+    if (typeof AB[name] === 'function') continue;
+    AB[name] = function (this: ArrayBuffer, length?: number) {
+      const size = length ?? this.byteLength;
+      if (size === this.byteLength && typeof structuredClone === 'function') return structuredClone(this, { transfer: [this] });
+      const out = new ArrayBuffer(size);
+      new Uint8Array(out).set(new Uint8Array(this, 0, Math.min(size, this.byteLength)));
+      return out;
+    };
+  }
   const P = Promise as unknown as { withResolvers?: unknown };
   if (typeof P.withResolvers === 'function') return;
   P.withResolvers = function withResolvers<T>() {

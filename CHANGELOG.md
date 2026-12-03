@@ -18,6 +18,7 @@
 - **CLI:** `hilvana to-word <file.pdf> [--pages <range>] [-o <out.docx>]`.
 - **MCP:** `pdf_to_word` writes the `.docx` inside the allowed folders and returns counts only, never the text. The folder guard now accepts `.docx` outputs for this tool only.
 - **Core:** `pdfToWord()` and a small `.docx` writer (`buildDocx`), with no new dependencies (fflate was already there).
+- **Fix for Node 20 (and older browsers):** pdf.js moves buffers with `ArrayBuffer.prototype.transferToFixedLength`, which Node 20 lacks. Without it, pdf.js silently stopped reading a page's drawing at the first text, so rules and pictures went missing (also for redaction's image and shape checks). Core now adds it where missing, next to the `Promise.withResolvers` shim. The Node 20 CI caught it.
 - **Robustness:** pictures over 40 megapixels are skipped (one pdf.js test file has four 150-megapixel masks), and pdf.js returns pictures as pixels rather than browser bitmaps.
 - **Tests:**
   - core: synthetic PDFs with a heading, a wrapped paragraph, color, a list, ruled and unruled tables, a picture, a page choice and a scan;
