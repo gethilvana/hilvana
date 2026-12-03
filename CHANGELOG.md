@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.27.0 · 2026-12-03
+
+**Charging for the assistant, ready before it opens** (`docs/cobro.md`, monetization v1.0). Everything that runs on the device stays free, unlimited and without an account.
+
+- **Polar license keys, no accounts.**
+  - The person buys on Polar, gets a key by e-mail, and pastes it under "Have a license?" in the assistant.
+  - The browser keeps the key and sends it as the `x-hilvana-license` header, never in the body the model reads.
+  - **Hilvana Pro** (USD 36 a year or USD 5 a month): up to 500 plans a month (`FAIR_USE_PLANS`), counted by the Worker.
+  - **Plan packs** (200 for USD 10): Polar keeps the balance (`limit_usage`), and each plan spends one before the model is called.
+- **The Worker keeps only a SHA-256 fingerprint** of each key, its kind and the month's count. Never the key, a name or an e-mail.
+- **Checking with Polar:** Pro keys are checked at most once an hour, and keep working for a week if Polar is unreachable.
+- **New answers from the Worker:** `402 LICENSE_INVALID`, `402 LICENSE_EMPTY`, `429 FAIR_USE` and `503 LICENSE_CHECK`.
+- **`POST /api/license`** checks a pasted key without spending a plan.
+- **Two spending pools:**
+  - `BUDGET_USD` (free, 10) and `PAID_BUDGET_USD` (paid, 20).
+  - Running out of the free pool never stops a customer.
+  - Rule: each month, set the paid cap to last month's net income, never below 10.
+- **Free quota: 20 plans a month per browser** (was 30). It is still a guide; the free pool is the real lock (D20).
+- **Anonymous usage counts:** plans per day, free and paid, with nothing else. `GET /api/stats` shows them with the owner's test key.
+- **Web:**
+  - When the free plans run out, a box offers Pro and the pack as links to Polar's checkout.
+  - With a license, the status reads "Hilvana Pro: 499 plans left this month" or "Plan pack: 183 left", and the license can be removed from the browser.
+  - A typo in a key never leaves the page.
+  - The links come from `VITE_BUY_PRO`, `VITE_BUY_PRO_MONTHLY`, `VITE_BUY_PACK` and `VITE_DONATE` at build time; unset links are not shown.
+  - The footer adds "Terms" and "Support Hilvana".
+- **`TERMS.md`** (new). **`PRIVACY.md`** and the web's privacy dialog say what a license sends and what is kept.
+- **MCP instructions** (after Glama's review mentioned gaps):
+  - The step list now comes from the recipe schema; it was missing sign, fillForm, crop, flatten, sanitize and others. The destructive list now comes from `DESTRUCTIVE_OPS` too.
+  - New line on one-step tasks (sanitize, flatten, unlock, compress, OCR, crop…), also in `recipe_run`'s description.
+  - New line saying there is deliberately no text extraction (D31), and to use `pdf_to_word` when the person wants to read or edit the text.
+- **The assistant stays in test mode** (`AGENT_ENABLED: "test"`). Opening it needs the Polar products and `POLAR_ORG_ID`; steps are in `docs/cobro.md`.
+- **Tests:**
+  - Worker: Pro with hourly checks, fair use and a week of grace; packs counted by Polar and refused when empty; malformed and unknown keys; separate pools; `/api/license`; owner-only stats.
+  - MCP: the instructions.
+  - e2e: paste, check, send and remove a license; the free guide stops counting; out of free plans with a pack; an empty pack.
+
 ## 0.26.0 · 2026-12-03
 
 **PDF to Word (F-08).** A PDF becomes an editable `.docx`, on the device, in the web, the CLI and the MCP.

@@ -381,6 +381,14 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .agent-issues { margin: 0; padding-left: 1.2rem; color: var(--ink-2); font-size: var(--t-s); overflow-wrap: anywhere; }
 .agent-foot { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
 .agent-model { margin: 0; }
+.agent-offers { border-color: var(--thread); }
+.agent-offers p { margin: 0; }
+.agent-offer-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.agent-offer-list li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.agent-license > summary { cursor: pointer; font-weight: 700; padding: 0.65rem 0; width: fit-content; }
+.agent-license-body { display: grid; gap: 0.6rem; justify-items: start; padding-top: 0.25rem; }
+.agent-license-body p { margin: 0; }
+.agent-license-body .field { width: 100%; max-width: 28rem; }
 
 /* Result actions: share sheet on phones, download everywhere */
 .output-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: flex-end; }

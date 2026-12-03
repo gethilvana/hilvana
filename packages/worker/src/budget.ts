@@ -24,31 +24,85 @@ export function costOf(model: ModelKey, inputTokens: number, outputTokens: numbe
 /** "2026-11": the month the spending counts toward, in UTC. */
 export const monthOf = (date: Date) => date.toISOString().slice(0, 7);
 
+/** Free plans and plans paid with a license draw on separate caps: running out of the free one never stops a customer. */
+export type Pool = 'free' | 'paid';
+const spentKey = (pool: Pool, month: string) => (pool === 'free' ? `spent:${month}` : `spent:paid:${month}`);
+
+/** "2026-11-28": the day plans are counted under, in UTC. */
+export const dayOf = (date: Date) => date.toISOString().slice(0, 10);
+
 interface DurableState {
-  storage: { get<T>(key: string): Promise<T | undefined>; put(key: string, value: unknown): Promise<void> };
+  storage: {
+    get<T>(key: string): Promise<T | undefined>;
+    put(key: string, value: unknown): Promise<void>;
+    delete?(key: string): Promise<boolean>;
+    list?<T>(opts: { prefix: string }): Promise<Map<string, T>>;
+  };
 }
 
+/** What the counter keeps about a license: its SHA-256 (never the key), its kind, and plans this month. */
+export interface LicenseRecord { kind: 'pro' | 'pack'; checkedAt: number; month?: string; used?: number }
+
 /**
- * One Durable Object holds the total spent per month (only totals: no request, person or address).
- * GET /spent → { month, spent }. POST /charge { usd } → { month, spent }.
+ * One Durable Object holds, per month, the total spent in each pool, and per day how many plans
+ * were made (only counts: no request, person or address). Licenses are kept by hash.
+ *   GET  /spent?pool=free|paid            → { month, spent }
+ *   POST /charge { usd, pool }           → { month, spent }   (also counts one plan for the day)
+ *   GET  /license/<hash>                  → LicenseRecord | 404
+ *   PUT  /license/<hash> { kind }         → records a successful check
+ *   POST /use/<hash> { limit }            → { used } after counting one plan this month, 429 at the limit
+ *   GET  /stats                           → plans per day and pool, last 31 days
  */
 export class Budget {
   constructor(private readonly state: DurableState, _env?: unknown, private readonly now: () => Date = () => new Date()) {}
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    const month = monthOf(this.now());
-    const key = `spent:${month}`;
+    const now = this.now();
+    const month = monthOf(now);
+    const store = this.state.storage;
+    const pool: Pool = url.searchParams.get('pool') === 'paid' ? 'paid' : 'free';
     if (request.method === 'GET' && url.pathname === '/spent') {
-      return Response.json({ month, spent: (await this.state.storage.get<number>(key)) ?? 0 });
+      return Response.json({ month, spent: (await store.get<number>(spentKey(pool, month))) ?? 0 });
     }
     if (request.method === 'POST' && url.pathname === '/charge') {
-      const { usd } = (await request.json()) as { usd?: unknown };
+      const { usd, pool: p } = (await request.json()) as { usd?: unknown; pool?: unknown };
       if (typeof usd !== 'number' || !Number.isFinite(usd) || usd < 0 || usd > 1) return new Response('bad charge', { status: 400 });
-      // The object's input and output gates keep this read and write from interleaving with another charge.
-      const spent = ((await this.state.storage.get<number>(key)) ?? 0) + usd;
-      await this.state.storage.put(key, spent);
+      const into: Pool = p === 'paid' ? 'paid' : 'free';
+      // The object's input and output gates keep these reads and writes from interleaving with another charge.
+      const spent = ((await store.get<number>(spentKey(into, month))) ?? 0) + usd;
+      await store.put(spentKey(into, month), spent);
+      const dayKey = `plans:${dayOf(now)}:${into}`;
+      await store.put(dayKey, ((await store.get<number>(dayKey)) ?? 0) + 1);
       return Response.json({ month, spent });
+    }
+    const lic = url.pathname.match(/^\/(license|use)\/([0-9a-f]{64})$/);
+    if (lic) {
+      const key = `license:${lic[2]}`;
+      const rec = await store.get<LicenseRecord>(key);
+      if (lic[1] === 'license' && request.method === 'GET') return rec ? Response.json(rec) : new Response('unknown', { status: 404 });
+      if (lic[1] === 'license' && request.method === 'PUT') {
+        const { kind } = (await request.json()) as { kind?: unknown };
+        if (kind !== 'pro' && kind !== 'pack') return new Response('bad kind', { status: 400 });
+        await store.put(key, { ...rec, kind, checkedAt: now.getTime() });
+        return new Response(null, { status: 204 });
+      }
+      if (lic[1] === 'use' && request.method === 'POST') {
+        const { limit } = (await request.json()) as { limit?: unknown };
+        if (typeof limit !== 'number' || !(limit > 0)) return new Response('bad limit', { status: 400 });
+        const used = rec?.month === month ? rec.used ?? 0 : 0;
+        if (used >= limit) return Response.json({ used }, { status: 429 });
+        await store.put(key, { kind: rec?.kind ?? 'pro', checkedAt: rec?.checkedAt ?? 0, month, used: used + 1 });
+        return Response.json({ used: used + 1 });
+      }
+    }
+    if (request.method === 'GET' && url.pathname === '/stats') {
+      const days: Record<string, { free: number; paid: number }> = {};
+      for (let i = 30; i >= 0; i--) {
+        const d = dayOf(new Date(now.getTime() - i * 86_400_000));
+        days[d] = { free: (await store.get<number>(`plans:${d}:free`)) ?? 0, paid: (await store.get<number>(`plans:${d}:paid`)) ?? 0 };
+      }
+      return Response.json({ month, days });
     }
     return new Response('not found', { status: 404 });
   }

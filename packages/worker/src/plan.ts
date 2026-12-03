@@ -2,9 +2,10 @@
 // The body carries the request and, per input, name (or alias), kind, pages, size, scanned and
 // protected. Never document bytes. Nothing here is logged or stored except the monthly total spent.
 import { PROMPT_VERSION, systemPrompt, userMessage, type PlannerInput } from '@hilvana/recipes/planner';
-import { MODELS, chooseModel, costOf, type ModelKey } from './budget.js';
+import { MODELS, chooseModel, costOf, type ModelKey, type LicenseRecord, type Pool } from './budget.js';
+import { KEY_PATTERN, LicenseError, fairUse, hashKey, polarValidate, type LicenseCheck, type LicenseEnv } from './license.js';
 
-export interface Env {
+export interface Env extends LicenseEnv {
   AI: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
   BUDGET: { idFromName(name: string): unknown; get(id: unknown): { fetch(input: string, init?: RequestInit): Promise<Response> } };
   PLAN_LIMIT?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
@@ -15,8 +16,10 @@ export interface Env {
    */
   AGENT_ENABLED?: string;
   AGENT_TEST_KEY?: string;
-  /** Monthly cap in USD for model usage (default 10). */
+  /** Monthly cap in USD for free plans (default 10). */
   BUDGET_USD?: string;
+  /** Monthly cap in USD for plans paid with a license (default 20). Raise it with last month's net income. */
+  PAID_BUDGET_USD?: string;
   /** Fraction of the cap where the router moves to the cheaper model (default 0.8). */
   SWITCH_AT?: string;
 }
@@ -128,14 +131,100 @@ async function ask(env: Env, model: ModelKey, body: PlanBody, ms?: number) {
   return ms ? Promise.race([call, timeout(ms)]) : call;
 }
 
-export async function handlePlan(request: Request, env: Env): Promise<Response> {
+/** Gate shared by every agent endpoint: on, or test mode with the test key; same origin only. */
+function gate(request: Request, env: Env, method: string): Response | null {
   const testing = env.AGENT_ENABLED === 'test' && !!env.AGENT_TEST_KEY && request.headers.get('x-hilvana-test-key') === env.AGENT_TEST_KEY;
   if (env.AGENT_ENABLED !== 'true' && !testing) return fail(404, 'NOT_FOUND');
-  if (request.method !== 'POST') return fail(405, 'METHOD');
-
+  if (request.method !== method) return fail(405, 'METHOD');
   // Only the web app on this same origin may ask (other sites cannot spend the budget from a browser).
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(request.url).origin) return fail(403, 'ORIGIN');
+  return null;
+}
+
+type BudgetStub = ReturnType<Env['BUDGET']['get']>;
+const LICENSE_FRESH_MS = 60 * 60 * 1000;
+const LICENSE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+const LICENSE_STATUS: Record<string, number> = { LICENSE_INVALID: 402, LICENSE_EMPTY: 402, FAIR_USE: 429, LICENSE_CHECK: 503 };
+
+async function record(budget: BudgetStub, hash: string): Promise<LicenseRecord | null> {
+  try {
+    const res = await budget.fetch(`https://budget/license/${hash}`);
+    return res.ok ? ((await res.json()) as LicenseRecord) : null;
+  } catch { return null; }
+}
+
+/**
+ * Checks a license before a plan. Pro keys are asked to Polar at most once an hour (and still work
+ * for a week if Polar cannot be reached); a pack spends one of its plans in Polar right here, so two
+ * tabs can never use more than was bought.
+ */
+async function checkLicense(env: Env, budget: BudgetStub, key: string, spend: boolean, fetcher: typeof fetch): Promise<LicenseCheck & { hash: string }> {
+  if (!KEY_PATTERN.test(key)) throw new LicenseError('LICENSE_INVALID');
+  const hash = await hashKey(key);
+  const rec = await record(budget, hash);
+  const now = Date.now();
+  let check: LicenseCheck;
+  if (rec?.kind === 'pro' && now - rec.checkedAt < LICENSE_FRESH_MS) {
+    check = { kind: 'pro' };
+  } else {
+    try {
+      check = await polarValidate(env, key, spend && rec?.kind === 'pack' ? 1 : 0, fetcher);
+      // A key seen for the first time that turns out to be a pack: spend its plan now.
+      if (spend && check.kind === 'pack' && rec?.kind !== 'pack') check = await polarValidate(env, key, 1, fetcher);
+    } catch (err) {
+      if (err instanceof LicenseError && err.problem === 'LICENSE_CHECK' && rec?.kind === 'pro' && now - rec.checkedAt < LICENSE_GRACE_MS) check = { kind: 'pro' };
+      else throw err;
+    }
+    if (check.kind !== rec?.kind || check.kind === 'pro') {
+      try { await budget.fetch(`https://budget/license/${hash}`, { method: 'PUT', body: JSON.stringify({ kind: check.kind }) }); } catch { /* checked again next time */ }
+    }
+  }
+  if (check.kind === 'pro') {
+    const limit = fairUse(env);
+    if (spend) {
+      const res = await budget.fetch(`https://budget/use/${hash}`, { method: 'POST', body: JSON.stringify({ limit }) });
+      if (res.status === 429) throw new LicenseError('FAIR_USE');
+      if (!res.ok) throw new LicenseError('LICENSE_CHECK');
+      check = { kind: 'pro', left: limit - ((await res.json()) as { used: number }).used };
+    } else {
+      const used = rec?.month === new Date().toISOString().slice(0, 7) ? rec.used ?? 0 : 0;
+      check = { kind: 'pro', left: Math.max(0, limit - used) };
+    }
+  }
+  return { ...check, hash };
+}
+
+const licenseFail = (err: unknown) => {
+  const problem = err instanceof LicenseError ? err.problem : 'LICENSE_CHECK';
+  return fail(LICENSE_STATUS[problem] ?? 503, problem);
+};
+
+/** POST /api/license: checks a key the person pasted, without spending a plan. */
+export async function handleLicense(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
+  const closed = gate(request, env, 'POST');
+  if (closed) return closed;
+  const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  if (env.PLAN_LIMIT && !(await env.PLAN_LIMIT.limit({ key: ip })).success) return fail(429, 'RATE_LIMITED');
+  const key = request.headers.get('x-hilvana-license') ?? '';
+  try {
+    const { kind, left } = await checkLicense(env, env.BUDGET.get(env.BUDGET.idFromName('global')), key, false, fetcher);
+    return json({ kind, left });
+  } catch (err) {
+    return licenseFail(err);
+  }
+}
+
+/** GET /api/stats: plans per day (counts only), for the owner, with the test key. */
+export async function handleStats(request: Request, env: Env): Promise<Response> {
+  if (!env.AGENT_TEST_KEY || request.headers.get('x-hilvana-test-key') !== env.AGENT_TEST_KEY) return fail(404, 'NOT_FOUND');
+  const res = await env.BUDGET.get(env.BUDGET.idFromName('global')).fetch('https://budget/stats');
+  return json(await res.json());
+}
+
+export async function handlePlan(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
+  const closed = gate(request, env, 'POST');
+  if (closed) return closed;
 
   const length = Number(request.headers.get('content-length') ?? '0');
   if (length > LIMITS.bodyBytes) return fail(413, 'TOO_LARGE');
@@ -152,12 +241,14 @@ export async function handlePlan(request: Request, env: Env): Promise<Response> 
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
   if (env.PLAN_LIMIT && !(await env.PLAN_LIMIT.limit({ key: ip })).success) return fail(429, 'RATE_LIMITED');
 
-  const cap = Number(env.BUDGET_USD ?? '10');
-  const switchAt = Number(env.SWITCH_AT ?? '0.8');
   const budget = env.BUDGET.get(env.BUDGET.idFromName('global'));
+  const key = request.headers.get('x-hilvana-license');
+  const pool: Pool = key ? 'paid' : 'free';
+  const cap = Number((pool === 'paid' ? env.PAID_BUDGET_USD : env.BUDGET_USD) ?? (pool === 'paid' ? '20' : '10'));
+  const switchAt = Number(env.SWITCH_AT ?? '0.8');
   let spent: number;
   try {
-    const res = await budget.fetch('https://budget/spent');
+    const res = await budget.fetch(`https://budget/spent?pool=${pool}`);
     if (!res.ok) throw new Error(String(res.status));
     spent = ((await res.json()) as { spent: number }).spent;
   } catch {
@@ -165,6 +256,17 @@ export async function handlePlan(request: Request, env: Env): Promise<Response> 
   }
   let model = chooseModel(spent, cap, switchAt);
   if (model === 'paused') return fail(503, 'BUDGET');
+
+  // A license is checked (and a plan counted) only once the agent can answer.
+  let license: LicenseCheck | undefined;
+  if (key) {
+    try {
+      const { kind, left } = await checkLicense(env, budget, key, true, fetcher);
+      license = { kind, ...(left !== undefined ? { left } : {}) };
+    } catch (err) {
+      return licenseFail(err);
+    }
+  }
 
   let out: unknown;
   try {
@@ -177,9 +279,9 @@ export async function handlePlan(request: Request, env: Env): Promise<Response> 
 
   const usage = usageOf(out);
   try {
-    await budget.fetch('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: costOf(model, usage.input, usage.output) }) });
+    await budget.fetch('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: costOf(model, usage.input, usage.output), pool }) });
   } catch {
     // The answer was already paid for; a lost charge is caught by the Cloudflare billing alert.
   }
-  return json({ answer: answerText(out), model: MODELS[model].name, promptVersion: PROMPT_VERSION });
+  return json({ answer: answerText(out), model: MODELS[model].name, promptVersion: PROMPT_VERSION, ...(license ? { license } : {}) });
 }

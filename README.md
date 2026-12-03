@@ -92,6 +92,10 @@ Más en [docs/recipes.md](docs/recipes.md), [docs/word.md](docs/word.md) (Word �
 
 Detalles en [PRIVACY.md](PRIVACY.md).
 
+### Gratis, y qué se paga
+
+Todo lo que corre en tu equipo es gratis, sin límite y sin cuenta: la web, la CLI, el servidor MCP y el código. Lo único que cuesta dinero mantener es el asistente «Pídelo en palabras» de la web: trae 20 planes gratis al mes, y con **Hilvana Pro** o un **paquete de planes** (licencias de Polar, sin cuenta) sigue funcionando. Cómo funciona y qué se guarda: [docs/cobro.md](docs/cobro.md) y [TERMS.md](TERMS.md).
+
 ### Instalación
 
 Requiere Node.js 20 o superior. No hace falta instalar nada más:
@@ -204,6 +208,10 @@ npm run licenses   # blocks AGPL/GPL in production dependencies
 npm run dev -w @hilvana/web                     # web app at http://localhost:5173
 npm run build:web && npm run e2e -w @hilvana/web  # browser tests (Playwright)
 ```
+
+## Free, and what is paid
+
+Everything that runs on your device is free, unlimited and needs no account. Only the web's "Ask in words" assistant costs money to run: it includes 20 free plans a month, and **Hilvana Pro** or a **plan pack** (Polar license keys, no account) keeps it going. See [docs/cobro.md](docs/cobro.md) and [TERMS.md](TERMS.md).
 
 ## License
 

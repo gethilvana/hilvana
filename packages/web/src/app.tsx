@@ -21,6 +21,7 @@ import { openPreview } from './thumbs';
 import { GROUPS, TOOLS, accepts, buildRecipe, defaultOptions, pagesExpr, pagesOf, redactTerms, splitRanges, type Options } from './tools';
 import { Dialog, PrivacyNote, Stitch, Wordmark } from './ui';
 
+import { DONATE } from './offers';
 const SOURCE = 'https://github.com/gethilvana/hilvana';
 const toolFromHash = (): ToolId => {
   const id = location.hash.replace(/^#\/?/, '') as ToolId;
@@ -504,6 +505,8 @@ export function App() {
         <p class="foot-meta">
           <a class="link" href={SOURCE} rel="noopener">{s.openSource}</a>
           <a class="link" href="./THIRD_PARTY_NOTICES.txt">{s.thirdParty}</a>
+          <a class="link" href={`${SOURCE}/blob/main/TERMS.md`} rel="noopener">{s.terms}</a>
+          {DONATE && <a class="link" href={DONATE} rel="noopener">{s.support}</a>}
         </p>
       </footer>
 

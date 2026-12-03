@@ -10,8 +10,8 @@ import { PROMPT_VERSION, aliasInputs, parseAnswer, readAnswer, unwrap, type Plan
 
 export { PROMPT_VERSION };
 
-/** Free plans per month in this browser (PRD section 12). A guide, not a lock: the global cap in the Worker is the real one (D20). */
-export const MONTHLY_PLANS = 30;
+/** Free plans per month in this browser (docs/cobro.md). A guide, not a lock: the global cap in the Worker is the real one (D20). */
+export const MONTHLY_PLANS = 20;
 export const REQUEST_CHARS = 500;
 /** Must match LIMITS.historyChars in packages/worker/src/plan.ts. */
 const HISTORY_CHARS = 2_000;
@@ -22,7 +22,8 @@ const QUOTA_STORE = 'hilvana.agentPlans';
 export type Turn = { role: 'assistant' | 'user'; content: string };
 
 /** Why a plan could not be asked for, as the person should read it. */
-export type AgentProblem = 'OFF' | 'RATE_LIMITED' | 'BUDGET' | 'RELOAD' | 'UNAVAILABLE' | 'OFFLINE' | 'BAD_ANSWER';
+export type AgentProblem = 'OFF' | 'RATE_LIMITED' | 'BUDGET' | 'RELOAD' | 'UNAVAILABLE' | 'OFFLINE' | 'BAD_ANSWER'
+  | 'LICENSE_INVALID' | 'LICENSE_EMPTY' | 'LICENSE_CHECK' | 'FAIR_USE';
 
 export class AgentError extends Error {
   readonly problem: AgentProblem;
@@ -35,6 +36,7 @@ export class AgentError extends Error {
 
 export { agentVisible, testKey } from './agent-switch';
 import { storage, testKey } from './agent-switch';
+import { licenseKey, type LicenseStatus } from './license';
 
 /* ------------------------------------------------------------------ monthly guide */
 
@@ -127,6 +129,8 @@ export interface Answer {
   raw: string;
   answer: ReturnType<typeof readAnswer>;
   model: string;
+  /** With a license: its kind and the plans left after this one. */
+  license?: LicenseStatus;
 }
 
 const PROBLEMS: Record<number, AgentProblem> = { 404: 'OFF', 409: 'RELOAD', 429: 'RATE_LIMITED' };
@@ -135,6 +139,8 @@ export async function askPlan(c: Conversation, fetcher: typeof fetch = fetch): P
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   const key = testKey();
   if (key) headers['x-hilvana-test-key'] = key;
+  const license = licenseKey();
+  if (license) headers['x-hilvana-license'] = license;
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   let res: Response;
@@ -149,10 +155,15 @@ export async function askPlan(c: Conversation, fetcher: typeof fetch = fetch): P
   try { body = await res.json(); } catch { /* handled below */ }
   if (!res.ok) {
     if (res.status === 503 && body.error === 'BUDGET') throw new AgentError('BUDGET');
+    for (const p of ['LICENSE_INVALID', 'LICENSE_EMPTY', 'LICENSE_CHECK', 'FAIR_USE'] as const) if (body.error === p) throw new AgentError(p);
     throw new AgentError(PROBLEMS[res.status] ?? 'UNAVAILABLE', String(body.error ?? res.status));
   }
   const raw = typeof body.answer === 'string' ? body.answer : '';
-  return { raw, answer: readAnswer(raw), model: typeof body.model === 'string' ? body.model : '' };
+  const lic = body.license as Record<string, unknown> | undefined;
+  const status: LicenseStatus | undefined = lic && (lic.kind === 'pro' || lic.kind === 'pack')
+    ? { kind: lic.kind, ...(typeof lic.left === 'number' ? { left: lic.left } : {}) }
+    : undefined;
+  return { raw, answer: readAnswer(raw), model: typeof body.model === 'string' ? body.model : '', ...(status ? { license: status } : {}) };
 }
 
 /** Puts the password typed on this device into the recipe's protect step, only at run time. */

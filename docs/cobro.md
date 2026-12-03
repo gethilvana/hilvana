@@ -1,0 +1,67 @@
+# Cobro del asistente · Charging for the assistant
+
+Decisión tomada con el documento de monetización v1.0 (3 de diciembre de 2026): **el asistente se abre con el cobro listo**. Todo lo que corre en el equipo sigue gratis, sin límite y sin cuenta.
+
+## Qué se vende
+
+| Producto | Precio | Qué da | Cómo lo cuenta Hilvana |
+|---|---|---|---|
+| Cupo gratis | USD 0 | 20 planes al mes por navegador | Guía en el navegador (`localStorage`); el candado real es el tope de gasto gratis (D20) |
+| Hilvana Pro anual | USD 36 al año | Hasta 500 planes al mes (uso justo) y lo alojado que venga | El Worker cuenta planes por mes con la huella de la clave |
+| Hilvana Pro mensual | USD 5 al mes | Igual | Igual |
+| Paquete de planes | USD 10 | 200 planes, sin vencimiento | Polar lleva el saldo (`limit_usage`); cada plan suma uno |
+| Apoyar a Hilvana | Libre | Nada a cambio | Solo un enlace |
+
+Un **plan** es cada llamada a `/api/plan`. Con licencia cuentan también las preguntas de vuelta y el reintento automático. Sin licencia, el reintento no gasta la guía del navegador.
+
+## Cómo funciona, sin cuentas
+
+1. La persona compra en Polar y recibe una **clave de licencia** por correo.
+2. La pega en «¿Tienes una licencia?» del asistente. El navegador la comprueba con `POST /api/license` (no gasta planes) y la guarda en `localStorage` (`hilvana.license`).
+3. Cada plan lleva la clave en la cabecera `x-hilvana-license`. Nunca va en el cuerpo, así que nunca llega al modelo.
+4. El Worker la valida con el endpoint público de Polar (`/v1/customer-portal/license-keys/validate`, sin token):
+   - **Pro** (sin `limit_usage`): se pregunta a Polar como mucho una vez por hora. Si Polar no responde, la clave sigue sirviendo una semana. El conteo mensual vive en el Durable Object, con la huella SHA-256 de la clave.
+   - **Paquete** (con `limit_usage`): cada plan pide `increment_usage: 1` antes de llamar al modelo. Polar responde 400 al pasarse, así que dos pestañas nunca gastan más de lo comprado.
+5. Respuestas: `402 LICENSE_INVALID` (clave desconocida, vencida o revocada), `402 LICENSE_EMPTY` (paquete agotado), `429 FAIR_USE` (Pro pasó los 500 del mes) y `503 LICENSE_CHECK` (no se pudo comprobar).
+
+Lo que guarda Hilvana de una licencia: la huella, el tipo, la última comprobación y los planes del mes. Nunca la clave, el nombre ni el correo (Polar sí los tiene: es el comerciante).
+
+## Dos bolsas de gasto
+
+| Bolsa | Variable | Por defecto | Qué pasa al llegar |
+|---|---|---|---|
+| Gratis | `BUDGET_USD` | 10 | Se pausa el asistente gratis; quien tiene licencia sigue |
+| Pagada | `PAID_BUDGET_USD` | 20 | Se pausa también para licencias |
+
+En las dos, el enrutador pasa a gpt-oss-20b al 80 % (`SWITCH_AT`, D21).
+
+**Regla del tope (monetización, sección 7):** cada mes, `PAID_BUDGET_USD` = ingreso neto del mes anterior en Polar, con un mínimo de 10. Así el asistente pagado nunca cuesta más de lo que produce.
+
+## Medir sin rastrear
+
+El Durable Object cuenta **planes por día**, separados en gratis y pagados, sin nada más. Para verlos:
+
+```bash
+curl -H "x-hilvana-test-key: $AGENT_TEST_KEY" https://pdf.jorgegrajales.dev/api/stats
+```
+
+## Puesta en marcha (lo hace Jorge)
+
+1. **Polar** (primero en el sandbox, `sandbox.polar.sh`):
+   - Crear la organización y copiar su **ID** (es público).
+   - Producto «Hilvana Pro» con dos precios (USD 36 al año, USD 5 al mes) y el beneficio *License Keys* **sin** *Limit usage*.
+   - Producto «200 planes de Hilvana», pago único de USD 10, con *License Keys* y **Limit usage = 200**, sin vencimiento.
+   - Producto «Apoyar a Hilvana» con precio libre y sin beneficios.
+   - Un enlace de pago (*Checkout link*) para cada uno.
+2. **Cloudflare**, en `wrangler.jsonc` o en el panel del Worker:
+   - `POLAR_ORG_ID` = el ID de la organización.
+   - `POLAR_API` = `https://sandbox-api.polar.sh` para probar; `https://api.polar.sh` en producción.
+   - `PAID_BUDGET_USD` según la regla del tope.
+3. **Build de la web** (variables de Workers Builds):
+   - `VITE_BUY_PRO`, `VITE_BUY_PRO_MONTHLY`, `VITE_BUY_PACK` y `VITE_DONATE` con los enlaces de pago. Un enlace vacío no se muestra.
+   - `VITE_AGENT=true` el día que el asistente se abra para todos.
+4. **Prueba de punta a punta en el sandbox:** comprar con la tarjeta de prueba de Polar, pegar la clave, pedir un plan y revisar `/api/stats`.
+5. **Abrir:** `AGENT_ENABLED = "true"`, `POLAR_API` de producción y los enlaces reales.
+6. Antes de cobrar en serio: consultar con un contador (persona natural con RUT, ingresos del exterior vía Polar) y revisar la política del empleador sobre proyectos personales con ingresos (monetización, sección 7.1).
+
+Los precios del texto de la web están en `packages/web/src/i18n.ts` (`license.buyPro`, `buyPack`…). Si cambian en Polar, cambian ahí también.
