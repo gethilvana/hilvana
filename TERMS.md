@@ -17,7 +17,7 @@ Los precios vigentes se muestran en la web y en el pago. Un «plan» es cada con
 
 **4. La clave es tuya.** Puedes usarla en tus navegadores. No la compartas ni la publiques: una clave filtrada puede desactivarse y reemplazarse.
 
-**5. Disponibilidad.** El asistente depende de servicios de terceros (Cloudflare Workers AI) y puede pausarse por fallas o por el tope de gasto. Las herramientas siguen funcionando sin él. Si el asistente deja de prestarse de forma permanente, los planes pagados y no usados se reembolsan en proporción.
+**5. Disponibilidad.** El asistente depende de servicios de terceros (Cloudflare Workers AI) y puede pausarse por fallas o por el tope de gasto. Las herramientas siguen funcionando sin él. Si Hilvana deja de ofrecer el asistente de forma permanente, lo avisará con anticipación, dejará de vender y cancelará las renovaciones de Pro. Quien lo pida podrá recibir el reembolso proporcional de lo pagado y no usado: los planes que queden de un paquete, o el tiempo que falte de una suscripción anual. Las cancelaciones y devoluciones por otras razones siguen las condiciones de Polar (punto 3).
 
 **6. Tú revisas lo que corre.** El asistente propone un plan; tú lo revisas y lo confirmas antes de ejecutarlo. Los archivos originales nunca se modifican. Hilvana se ofrece «tal cual», sin garantías, como dice la licencia MIT; revisa los resultados antes de usarlos en trámites importantes.
 
@@ -44,7 +44,7 @@ Current prices are shown on the site and at checkout. A "plan" is each call to t
 
 **4. The key is yours.** Use it in your own browsers. Do not share or publish it: a leaked key may be disabled and replaced.
 
-**5. Availability.** The assistant relies on third parties (Cloudflare Workers AI) and may pause for outages or the spending cap. The tools keep working without it. If the assistant is permanently discontinued, unused paid plans are refunded pro rata.
+**5. Availability.** The assistant relies on third parties (Cloudflare Workers AI) and may pause for outages or the spending cap. The tools keep working without it. If Hilvana permanently stops offering the assistant, it will announce it in advance, stop selling and cancel Pro renewals. Anyone who asks can get a pro-rata refund of what they paid and did not use: the plans left in a pack, or the time left on a yearly subscription. Cancellations and refunds for any other reason follow Polar's terms (point 3).
 
 **6. You review what runs.** The assistant proposes a plan; you review and confirm it before it runs. Original files are never modified. Hilvana is provided "as is", without warranty, as the MIT license says; check results before relying on them.
 
