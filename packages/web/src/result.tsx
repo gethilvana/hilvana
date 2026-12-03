@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { zipSync } from 'fflate';
 import type { Strings } from './i18n';
-import type { Output } from './protocol';
+import { DOCX_TYPE, type Output } from './protocol';
 import { openPreview } from './thumbs';
 import { formatSize } from './ui';
 
@@ -55,6 +55,7 @@ function OutputRow({ s, out, share }: { s: Strings; out: Output; share: boolean 
   const url = useObjectUrl(out.bytes, out.type ?? 'application/pdf');
   const [thumb, setThumb] = useState<string>();
   useEffect(() => {
+    if (out.type === DOCX_TYPE) return; // no preview for Word documents
     if (out.type) { setThumb(url); return; } // an image is its own thumbnail
     let live = true;
     let destroy: (() => void) | undefined;
@@ -74,7 +75,7 @@ function OutputRow({ s, out, share }: { s: Strings; out: Output; share: boolean 
       <span class="thumb">{thumb ? <img src={thumb} alt="" /> : <span class="thumb-blank" />}</span>
       <div class="file-main">
         <span class="file-name">{out.name}</span>
-        <span class="file-meta">{[out.type ? s.result.pixels(out.width ?? 0, out.height ?? 0) : s.result.pages(out.pageCount), formatSize(out.bytes.byteLength)].join(', ')}</span>
+        <span class="file-meta">{[out.type && out.type !== DOCX_TYPE ? s.result.pixels(out.width ?? 0, out.height ?? 0) : s.result.pages(out.pageCount), formatSize(out.bytes.byteLength)].join(', ')}</span>
       </div>
       <div class="output-actions">
         {share && <ShareButton s={s} bytes={out.bytes} name={out.name} type={out.type ?? 'application/pdf'} />}

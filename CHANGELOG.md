@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.26.0 · 2026-12-03
+
+**PDF to Word (F-08).** A PDF becomes an editable `.docx`, on the device, in the web, the CLI and the MCP.
+
+- **What it rebuilds:**
+  - paragraphs (wrapped lines joined, hyphenated words rejoined, alignment);
+  - headings as Word's Heading 1–3, so the navigation pane works;
+  - bulleted, numbered and lettered lists with hanging indents;
+  - tables with rules: merged cells, per-cell borders and shading;
+  - tables without rules: three or more lines whose cells line up in three or more columns;
+  - pictures in place (large photos as JPEG, the rest as PNG);
+  - font (Carlito → Calibri, Arimo → Arial, Tinos → Times New Roman…), size, bold, italic and color;
+  - page size, margins and spacing, one page break per PDF page.
+- **Scans:** a page with no text comes out as a picture, and the result says to run OCR first. Damaged pages come out blank and are listed.
+- **Web:** "PDF a Word" / "PDF to Word" in Convert, with a page choice.
+- **CLI:** `hilvana to-word <file.pdf> [--pages <range>] [-o <out.docx>]`.
+- **MCP:** `pdf_to_word` writes the `.docx` inside the allowed folders and returns counts only, never the text. The folder guard now accepts `.docx` outputs for this tool only.
+- **Core:** `pdfToWord()` and a small `.docx` writer (`buildDocx`), with no new dependencies (fflate was already there).
+- **Robustness:** pictures over 40 megapixels are skipped (one pdf.js test file has four 150-megapixel masks), and pdf.js returns pictures as pixels rather than browser bitmaps.
+- **Tests:**
+  - core: synthetic PDFs with a heading, a wrapped paragraph, color, a list, ruled and unruled tables, a picture, a page choice and a scan;
+  - MCP: the tool and the manifest;
+  - e2e: download and open the `.docx` without network; the OCR note for scans. This test caught the bitmap problem in the browser.
+  - A crash sweep over the 1,089 PDFs of the pdf.js corpus (none crash; encrypted and broken files give `PASSWORD_REQUIRED` or `INVALID_PDF`) and a round trip of 60 Apache POI documents, compared side by side in LibreOffice.
+- Docs: `docs/pdf-a-word.md`; the roadmap marks PDF → Word done and the agent as tested live.
+
 ## 0.25.1 · 2026-12-03
 
 Polish from testing the integrated agent against the real model (12 plans with gpt-oss-120b).

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
 import { run } from '@hilvana/recipes';
-import { extractImages } from '@hilvana/core';
+import { extractImages, pdfToWord } from '@hilvana/core';
 
 const fx = (name) => readFileSync(fileURLToPath(new URL(name.endsWith('.p12') ? `../packages/core/test/fixtures/certificates/${name}` : `../packages/web/e2e/fixtures/${name}`, import.meta.url)));
 const results = {};
@@ -51,5 +51,16 @@ try {
   results.extractImages = { ok: r.images.length === 1 && jpx !== 0, outputs: r.images.length, jpx };
 } catch (e) {
   results.extractImages = { ok: false, error: String(e.message).slice(0, 300) };
+}
+// PDF to Word is not a recipe step either: text, a picture and a .docx out.
+try {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([300, 300]);
+  page.drawImage(await doc.embedPng(fx('foto.png')), { x: 20, y: 120, width: 100, height: 100 });
+  page.drawText('Hola', { x: 20, y: 60, size: 14 });
+  const r = await pdfToWord(await doc.save());
+  results.pdfToWord = { ok: r.report.paragraphs === 1 && r.report.images === 1 && r.bytes.byteLength > 0, paragraphs: r.report.paragraphs, images: r.report.images };
+} catch (e) {
+  results.pdfToWord = { ok: false, error: String(e.message).slice(0, 300) };
 }
 console.log(JSON.stringify({ blocked, attempts: globalThis.__hilvanaNetworkAttempts ?? [], results }));

@@ -26,6 +26,7 @@ export const TOOLS: Tool[] = [
   { id: 'ocr', group: 'convert', accept: 'docs', single: true },
   { id: 'toimages', group: 'convert', accept: 'docs', single: true },
   { id: 'extract', group: 'convert', accept: 'pdf', single: true },
+  { id: 'toword', group: 'convert', accept: 'pdf', single: true },
   { id: 'kdp', group: 'convert', accept: 'docs', single: true },
   { id: 'sign', group: 'mark', accept: 'docs', single: true },
   { id: 'form', group: 'mark', accept: 'pdf', single: true },
@@ -129,6 +130,8 @@ export interface Options {
   sanitizeLinks: boolean;
   /** Extract images: which pages. */
   extractPages: PagesChoice;
+  /** PDF to Word: which pages. */
+  wordPages: PagesChoice;
 }
 
 export type FormValue = string | boolean | string[];
@@ -208,6 +211,7 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     sanitizeFiles: true,
     sanitizeLinks: true,
     extractPages: { mode: 'all', custom: '' },
+    wordPages: { mode: 'all', custom: '' },
   };
 }
 
@@ -316,6 +320,7 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
     case 'agent': throw new Error('The agent\'s recipes come from the planner, not from options.');
     case 'toimages': throw new Error('Pages are drawn on this page, not by a recipe.');
     case 'extract': throw new Error('Images are extracted to image files, not by a recipe.');
+    case 'toword': throw new Error('PDF to Word makes a .docx, not a PDF recipe.');
     case 'split': {
       const ranges = splitRanges(o);
       return { version: 1, steps: [{ op: 'split', ...(ranges ? { ranges } : {}) }], output: out() };

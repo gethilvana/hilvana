@@ -62,12 +62,13 @@ const options: fc.Arbitrary<Options> = fc.record({
   sanitizeFiles: fc.boolean(),
   sanitizeLinks: fc.boolean(),
   extractPages: pagesChoice,
+  wordPages: pagesChoice,
   redactPatterns: fc.subarray(['email', 'card', 'number', 'phone'] as const),
   redactAreas: fc.array(fc.record({ page: fc.integer({ min: 1, max: 50 }), x: fc.double({ min: -100, max: 1000, noNaN: true }), y: fc.double({ min: -100, max: 1000, noNaN: true }), width: fc.double({ min: 1, max: 600, noNaN: true }), height: fc.double({ min: 1, max: 600, noNaN: true }) }), { maxLength: 5 }),
 }) as fc.Arbitrary<Options>;
 
 describe('recipes built by the web tools', () => {
-  const recipeTools = TOOLS.filter((t) => t.id !== 'recipes' && t.id !== 'agent' && t.id !== 'toimages' && t.id !== 'extract'); // saved recipes run as saved; images are drawn on the page
+  const recipeTools = TOOLS.filter((t) => t.id !== 'recipes' && t.id !== 'agent' && t.id !== 'toimages' && t.id !== 'extract' && t.id !== 'toword'); // saved recipes run as saved; images and .docx files are made outside recipes
 
   it('are always valid against the recipe schema, for any option the UI can produce', () => {
     fc.assert(fc.property(options, fc.constantFrom(...recipeTools.map((t) => t.id)), fc.constantFrom('es', 'en' as const), (o, tool, lang) => {

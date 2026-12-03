@@ -2,7 +2,7 @@ import type { Lang } from '@hilvana/recipes';
 
 export type ToolId =
   | 'merge' | 'pages' | 'split' | 'rotate' | 'crop'
-  | 'word' | 'images' | 'ocr' | 'kdp' | 'toimages' | 'extract'
+  | 'word' | 'images' | 'ocr' | 'kdp' | 'toimages' | 'extract' | 'toword'
   | 'sign' | 'form' | 'certify' | 'stamp' | 'number' | 'watermark'
   | 'compress' | 'metadata' | 'redact' | 'protect' | 'unlock' | 'flatten' | 'sanitize'
   | 'recipes' | 'agent';
@@ -174,6 +174,9 @@ const es = {
     progress: (n: number, total: number) => `Dibujando página ${n} de ${total}…`,
     done: (n: number, dpi: number) => (n === 1 ? `1 imagen a ${dpi} ppp.` : `${n} imágenes a ${dpi} ppp.`),
     hint: 'Las imágenes se dibujan en este equipo y no llevan metadatos. Páginas muy grandes se limitan a 6000 píxeles por lado.',
+  },
+  toword: {
+    hint: 'Crea un documento de Word editable con los párrafos, títulos, listas, tablas e imágenes del PDF. Funciona mejor con PDF hechos desde Word o similares; si es un escaneo, pásalo antes por «Reconocer texto (OCR)». Todo ocurre en este equipo.',
   },
   extract: {
     hint: 'Las fotos JPEG salen tal como están en el PDF, sin perder calidad; las demás imágenes, en PNG. Se omiten las muy pequeñas (líneas, puntos). Todo ocurre en este equipo.',
@@ -393,6 +396,7 @@ const es = {
     number: { name: 'Numerar páginas', purpose: 'Escribe el número de página en cada hoja.', action: 'Numerar páginas', busy: 'Numerando…' },
     watermark: { name: 'Marca de agua', purpose: 'Escribe un texto en diagonal sobre las páginas.', action: 'Agregar marca de agua', busy: 'Marcando…' },
     toimages: { name: 'PDF a imágenes', purpose: 'Guarda cada página como imagen JPG o PNG: para vistas previas, redes, la ficha de tu libro en Amazon o para enviar una página suelta.', action: 'Convertir en imágenes', busy: 'Dibujando páginas…' },
+    toword: { name: 'PDF a Word', purpose: 'Convierte un PDF en un documento de Word que puedes editar, con sus tablas e imágenes.', action: 'Convertir a Word', busy: 'Convirtiendo…' },
     extract: { name: 'Extraer imágenes', purpose: 'Saca las fotos e ilustraciones que trae el PDF como archivos sueltos, en su calidad original.', action: 'Extraer imágenes', busy: 'Extrayendo…' },
     kdp: { name: 'Preparar para KDP', purpose: 'Revisa el interior de tu libro con los requisitos de impresión de Amazon KDP y lo corrige: tamaño de corte, márgenes, número de páginas y limpieza.', action: 'Preparar para KDP', busy: 'Preparando…' },
     compress: { name: 'Comprimir', purpose: 'Reduce el peso del PDF sin convertir el texto en imagen.', action: 'Comprimir PDF', busy: 'Comprimiendo…' },
@@ -570,6 +574,9 @@ const en: Strings = {
     progress: (n: number, total: number) => `Drawing page ${n} of ${total}…`,
     done: (n: number, dpi: number) => (n === 1 ? `1 image at ${dpi} ppi.` : `${n} images at ${dpi} ppi.`),
     hint: 'Images are drawn on this device and carry no metadata. Very large pages are limited to 6000 pixels a side.',
+  },
+  toword: {
+    hint: 'Creates an editable Word document with the PDF\'s paragraphs, headings, lists, tables and pictures. Works best with PDFs made from Word and similar apps; for a scan, run "Recognize text (OCR)" first. Everything happens on this device.',
   },
   extract: {
     hint: 'JPEG photos come out exactly as they are in the PDF, with no quality loss; other images as PNG. Very small ones (lines, dots) are left out. Everything happens on this device.',
@@ -789,6 +796,7 @@ const en: Strings = {
     number: { name: 'Number pages', purpose: 'Write the page number on every page.', action: 'Number pages', busy: 'Numbering…' },
     watermark: { name: 'Watermark', purpose: 'Write a diagonal text across the pages.', action: 'Add watermark', busy: 'Marking…' },
     toimages: { name: 'PDF to images', purpose: 'Save each page as a JPG or PNG image: for previews, social posts, your book\'s Amazon listing, or to send a single page.', action: 'Convert to images', busy: 'Drawing pages…' },
+    toword: { name: 'PDF to Word', purpose: 'Turn a PDF into a Word document you can edit, with its tables and pictures.', action: 'Convert to Word', busy: 'Converting…' },
     extract: { name: 'Extract images', purpose: 'Save the photos and illustrations inside the PDF as separate files, at their original quality.', action: 'Extract images', busy: 'Extracting…' },
     kdp: { name: 'Prepare for KDP', purpose: 'Check your book interior against Amazon KDP print requirements and fix it: trim size, margins, page count and clean-up.', action: 'Prepare for KDP', busy: 'Preparing…' },
     compress: { name: 'Compress', purpose: 'Make the PDF smaller without turning text into images.', action: 'Compress PDF', busy: 'Compressing…' },

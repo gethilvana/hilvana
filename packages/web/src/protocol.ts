@@ -4,12 +4,14 @@ import type { Lang } from '@hilvana/recipes';
 
 export type Kind = 'pdf' | 'word' | 'image' | 'certificate' | 'other';
 
+export const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
 export interface Output {
   name: string;
   bytes: Uint8Array;
   pageCount: number;
-  /** Set for images (PDF to images); PDFs leave it out. */
-  type?: 'image/jpeg' | 'image/png';
+  /** Set for images (PDF to images) and Word documents (PDF to Word); PDFs leave it out. */
+  type?: 'image/jpeg' | 'image/png' | typeof DOCX_TYPE;
   width?: number;
   height?: number;
 }
@@ -33,6 +35,7 @@ export type ToWorker =
   | { type: 'find'; job: number; id: string; terms: string[]; patterns: string[]; lang: Lang }
   | { type: 'kdpCheck'; job: number; id: string; spec: KdpSpec; lang: Lang }
   | { type: 'extractImages'; job: number; id: string; pages?: string; lang: Lang }
+  | { type: 'toWord'; job: number; id: string; pages?: string; lang: Lang }
   | { type: 'plan'; job: number; recipe: unknown; files: { id: string; name: string }[]; lang: Lang };
 
 /** A recipe checked against the real files, as the agent panel shows it. */

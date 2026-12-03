@@ -29,6 +29,7 @@ Las pruebas de navegador (`packages/web/e2e/privacy.spec.ts`) verifican la polí
 | | Preparar para KDP (revisión en vivo y corrección) | `kdpPrepare` |
 | | PDF a imágenes (JPG o PNG, 72/150/300 ppp, páginas a elegir, .zip) | — (solo en la web: se dibuja en el navegador) |
 | | Extraer imágenes (las fotos JPEG tal cual, el resto en PNG, .zip) | — (también en la CLI: `hilvana extract-images`) |
+| | PDF a Word (.docx editable con tablas e imágenes; páginas a elegir) | — (también en la CLI: `hilvana to-word`, y en el MCP: `pdf_to_word`) |
 | Firmar y marcar | Firmar (dibujada o imagen; se arrastra y se redimensiona sobre la vista previa de la página, o se elige una esquina) | `sign` |
 | | Llenar formulario (un campo por cada campo del PDF; solo se cambia lo que escribes; opción de aplanar) | `fillForm` |
 | | Firma digital (certificado .p12/.pfx) | `signDigital` |

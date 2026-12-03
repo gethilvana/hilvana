@@ -342,6 +342,13 @@ export function ToolOptions({ s, tool, o, set }: { s: Strings; tool: string; o: 
           <p class="hint">{s.toimages.hint}</p>
         </div>
       );
+    case 'toword':
+      return (
+        <div class="field-group">
+          <PagesField s={s} value={o.wordPages} onChange={(v) => set('wordPages', v)} />
+          <p class="hint">{s.toword.hint}</p>
+        </div>
+      );
     case 'extract':
       return (
         <div class="field-group">
