@@ -10,9 +10,8 @@ describe('ocr step', { timeout: 60_000 }, () => {
     const files = [{ name: 'extracto.pdf', bytes: scan() }];
     const p = await plan(recipe, files, 'es');
     expect(p.steps).toEqual([
-      '1. Unir todos los PDF en el orden recibido',
-      '2. Reconocer el texto de las páginas escaneadas (OCR en español)',
-      '3. Tachar de verdad: 1 texto (borra contenido o información; requiere confirmación)',
+      '1. Reconocer el texto de las páginas escaneadas (OCR en español)',
+      '2. Tachar de verdad: 1 texto (borra contenido o información; requiere confirmación)',
     ]);
     const res = await run(recipe, files, { confirmed: true });
     expect(res.notes[0]).toMatch(/^OCR: páginas 1, \d+ palabras, confianza media \d+ %/);

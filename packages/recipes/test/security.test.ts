@@ -16,7 +16,7 @@ describe('protect step', () => {
     const files = [{ name: 'informe.pdf', bytes: await makePdf(3) }];
     const p = await plan(recipe, files, 'es');
     expect(p.ok).toBe(true);
-    expect(p.steps.at(-1)).toBe('3. Proteger con contraseña (AES-256)');
+    expect(p.steps.at(-1)).toBe('2. Proteger con contraseña (AES-256)');
     expect(p.steps.join(' ')).not.toContain('secreto');
     const res = await run(recipe, files);
     expect(res.allGoalsMet).toBe(true);
@@ -30,7 +30,7 @@ describe('protect step', () => {
     const recipe = { version: 1, steps: [{ op: 'protect', allowCopy: false, allowModify: false }] };
     const files = [{ name: 'a.pdf', bytes: await makePdf(1) }];
     const p = await plan(recipe, files, 'en');
-    expect(p.steps.at(-1)).toBe('2. Restrict use: no copying, no changes');
+    expect(p.steps.at(-1)).toBe('1. Restrict use: no copying, no changes');
     const res = await run(recipe, files);
     expect((await inspect(res.bytes)).protection).toBe('permissions');
   });

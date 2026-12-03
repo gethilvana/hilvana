@@ -172,7 +172,7 @@ describe('hilvana-mcp', () => {
     await expect(fs.stat(path.join(dir, 'secreto.pdf'))).rejects.toThrow();
     const res = json(await call('recipe_run', { recipe: { version: 1, steps: [{ op: 'protect', allowModify: false }] }, files: [{ path: 'a.pdf' }], output: 'restringido.pdf' }));
     expect(res.ran).toBe(true);
-    expect(res.steps.at(-1)).toBe('2. Restrict use: no changes');
+    expect(res.steps.at(-1)).toBe('1. Restrict use: no changes');
     expect(json(await call('pdf_inspect', { path: 'restringido.pdf' })).protection).toBe('permissions');
   });
 

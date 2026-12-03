@@ -28,7 +28,7 @@ describe('redact step', () => {
     const recipe = { version: 1, steps: [{ op: 'redact', terms: ['987654321'], patterns: ['email'], areas: [{ page: 2, x: 0, y: 0, width: 50, height: 50 }] }] };
     const p = await plan(recipe, files, 'es');
     expect(p.ok).toBe(true);
-    expect(p.steps[1]).toBe('2. Tachar de verdad: 1 texto, correos, 1 área (borra contenido o información; requiere confirmación)');
+    expect(p.steps[0]).toBe('1. Tachar de verdad: 1 texto, correos, 1 área (borra contenido o información; requiere confirmación)');
     expect(p.steps.join(' ')).not.toContain('987654321');
     expect(p.destructiveSteps).toEqual([1]);
     await expect(run(recipe, files)).rejects.toMatchObject({ issues: [{ code: 'CONFIRMATION_REQUIRED' }] });

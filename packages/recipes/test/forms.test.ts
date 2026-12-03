@@ -11,7 +11,7 @@ describe('fillForm step', { timeout: 60_000 }, () => {
     const p = await plan(fill({ cedula: '123', observaciones: 'Nueva', acepta: true }), [{ name: 'solicitud.pdf', bytes: await sampleForm() }], 'es');
     expect(p.ok).toBe(true);
     expect(p.destructiveSteps).toEqual([]);
-    expect(p.steps[1]).toBe('2. Llenar el formulario (3 campos: "cedula", "observaciones", "acepta")');
+    expect(p.steps[0]).toBe('1. Llenar el formulario (3 campos: "cedula", "observaciones", "acepta")');
     expect(p.warnings).toContain('Estos campos ya tenían un valor y se reemplazará en el resultado: "observaciones".');
     expect(p.warnings).toContain('Campos obligatorios que quedarán vacíos: "nombre".');
   });
@@ -24,7 +24,7 @@ describe('fillForm step', { timeout: 60_000 }, () => {
     const p = await plan(fill({ cedula: '123456789012' }), files, 'es');
     expect(p.issues[0]!.message).toBe('El valor para «Número de cédula de ciudadanía del titular de…» supera los 10 caracteres que admite el campo.');
     const ok = await plan(fill({ cedula: '123' }), files, 'es');
-    expect(ok.steps[1]).toBe('2. Llenar el formulario (1 campo: «Número de cédula de ciudadanía del titular de…»)');
+    expect(ok.steps[0]).toBe('1. Llenar el formulario (1 campo: «Número de cédula de ciudadanía del titular de…»)');
   });
 
   it('refuses unknown fields, bad options and several documents before running', async () => {

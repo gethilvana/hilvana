@@ -33,7 +33,7 @@ describe('compress step', { timeout: 60_000 }, () => {
     const files = [{ name: 'escaneo.pdf', bytes: await photo() }];
     const recipe = { version: 1, steps: [{ op: 'compress' }], goals: { maxBytes: 300_000 } };
     const p = await plan(recipe, files, 'es');
-    expect(p.steps[1]).toBe('2. Comprimir hasta 293.0 KB como máximo');
+    expect(p.steps[0]).toBe('1. Comprimir hasta 293.0 KB como máximo');
     const res = await run(recipe, files);
     expect(res.allGoalsMet).toBe(true);
     expect(res.notes[0]).toMatch(/^Compresión: .* → .*nivel/);
@@ -47,7 +47,7 @@ describe('compress step', { timeout: 60_000 }, () => {
 
   it('respects an explicit level and is not a destructive step', async () => {
     const p = await plan({ version: 1, steps: [{ op: 'compress', level: 'lossless' }] }, [{ name: 'e.pdf', bytes: await photo() }], 'en');
-    expect(p.steps[1]).toBe('2. Compress (lossless level)');
+    expect(p.steps[0]).toBe('1. Compress (lossless level)');
     expect(p.destructiveSteps).toEqual([]);
   });
 });

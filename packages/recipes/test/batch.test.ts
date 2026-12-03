@@ -11,7 +11,7 @@ describe('batches: one recipe, each document separately', () => {
     expect(p.ok).toBe(true);
     expect(p.items.map((i) => i.input)).toEqual(['a.pdf', 'b.pdf']);
     expect(p.outputCount).toBe(5);
-    expect(p.steps).toEqual(['1. Merge every PDF in the order received', '2. Number the pages', '3. Split into one file per page']);
+    expect(p.steps).toEqual(['1. Number the pages', '2. Split into one file per page']);
   });
 
   it('runs each PDF and Word file, sharing the other inputs', async () => {

@@ -20,7 +20,7 @@ type Phase =
   | { kind: 'asking' }
   | { kind: 'question'; text: string; conversation: Conversation; raw: string }
   | { kind: 'unsupported'; text: string }
-  | { kind: 'plan'; plan: CheckedPlan; passwordOnDevice: boolean; model: string; filesKey: string }
+  | { kind: 'plan'; plan: CheckedPlan; passwordOnDevice: boolean; model: string; filesKey: string; adjusted: string[] }
   | { kind: 'failed'; issues: string[] }
   | { kind: 'problem'; problem: AgentProblem };
 
@@ -94,6 +94,8 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
     const files = docs.map((d) => ({ id: d.id, name: d.name }));
     try {
       let current = conversation;
+      // What the engine objected to in the first plan, shown if the second one had to change it.
+      let rejected: string[] = [];
       for (let attempt = 0; attempt < 2; attempt++) {
         const res = await askPlan(current);
         if (mine !== asking.current) return;
@@ -111,11 +113,12 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
           const probe = answer.passwordOnDevice && Array.isArray(recipe?.steps) ? withPassword(recipe!, 'stand-in password') : recipe;
           const checked = await engine.plan(probe, files, lang);
           if (mine !== asking.current) return;
-          if (checked.ok) return setPhase({ kind: 'plan', plan: { ...checked, recipe }, passwordOnDevice: answer.passwordOnDevice, model: res.model, filesKey });
+          if (checked.ok) return setPhase({ kind: 'plan', plan: { ...checked, recipe }, passwordOnDevice: answer.passwordOnDevice, model: res.model, filesKey, adjusted: rejected });
           issuesEn = checked.issuesEn;
           issues = checked.issues;
         }
         if (attempt === 1) return setPhase({ kind: 'failed', issues });
+        rejected = issues;
         current = withIssues(current, res.raw, issuesEn);
       }
     } catch (err) {
@@ -197,6 +200,12 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
         {phase.kind === 'plan' && (
           <section class="agent-box agent-plan" aria-labelledby="agent-plan-title">
             <h2 id="agent-plan-title">{a.planTitle}</h2>
+            {phase.adjusted.length > 0 && (
+              <div class="agent-adjusted" role="note">
+                <p>{a.adjusted}</p>
+                <ul class="agent-issues">{phase.adjusted.map((i) => <li key={i}>{i}</li>)}</ul>
+              </div>
+            )}
             <ul class="agent-steps">
               {phase.plan.steps.map((step, i) => {
                 // The engine numbers its lines and may open with an implicit merge, which shifts recipe step numbers by one.

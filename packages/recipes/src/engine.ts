@@ -442,7 +442,9 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
     ok: issues.length === 0,
     recipe,
     issues,
-    steps: steps.map((s, i) => {
+    steps: steps.flatMap((s, i) => {
+      // The merge the engine adds in front does nothing with a single PDF: don't show it.
+      if (i === 0 && offset === 1 && s.op === 'merge' && !s.files && docNames.length === 1 && kinds.get(docNames[0]!) === 'pdf') return [];
       let text = s.op === 'fillForm' && fillFormLabels ? describeFillForm(s, lang, fillFormLabels) : describeStep(s, lang);
       if (s.op === 'compress' && !s.level && s.targetBytes === undefined && recipe.goals?.maxBytes) {
         text = t(lang, 'step.compressTarget', { target: formatBytes(recipe.goals.maxBytes) });
@@ -452,8 +454,8 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
         if (names.length === 1 && kinds.get(names[0]!) === 'word') text = t(lang, 'step.convertWord', { file: names[0] });
         else if (!s.files && hasWord) text = t(lang, 'step.mergeAllDocs');
       }
-      return `${i + 1}. ${text}${isDestructive(s) ? ' ' + t(lang, 'destructive') : ''}`;
-    }),
+      return [`${text}${isDestructive(s) ? ' ' + t(lang, 'destructive') : ''}`];
+    }).map((text, i) => `${i + 1}. ${text}`),
     warnings,
     goals: describeGoals(recipe.goals, lang),
     destructiveSteps,

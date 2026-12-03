@@ -400,3 +400,5 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 /* Big enough to grab with a finger, drawn as a small corner. */
 .sign-handle { position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; }
 .sign-handle::after { content: ''; position: absolute; right: 9px; bottom: 9px; width: 10px; height: 10px; background: var(--thread); border-radius: 2px; }
+.agent-adjusted { display: grid; gap: 0.35rem; padding: 0.6rem 0.75rem; border-left: 4px solid var(--alert); background: var(--paper-2, rgba(0, 0, 0, 0.03)); border-radius: 4px; }
+.agent-adjusted p { margin: 0; font-weight: 600; }

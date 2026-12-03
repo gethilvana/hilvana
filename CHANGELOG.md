@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.25.1 · 2026-12-03
+
+Polish from testing the integrated agent against the real model (12 plans with gpt-oss-120b).
+
+- **The agent says when it changed the plan.** If the engine rejects the first plan and the model's retry changes it, the plan now opens with: "The assistant adjusted the plan, because the first one did not fit your files. Check that it is still what you asked for:", followed by the engine's objections. The trigger was "merge both and remove page 6" on 5 pages: the retry silently dropped the removal.
+- **Page ranges in words**, in every tool's plan, the CLI and the MCP:
+  - "1,last" reads "page 1 and the last" ("la página 1 y la última");
+  - "3-last" reads "pages 3 to the last";
+  - "last-1" reads "the second to last page";
+  - "odd" reads "odd pages".
+  - New `describePages()`. Expressions it doesn't recognize are shown as written.
+- **No "Merge every PDF" line for a single PDF.** The engine's implicit merge does nothing with one PDF, so the plan no longer shows it. The shown numbers now match the recipe's own step numbers. It still shows when there are several files, or when a Word file is converted.
+
 ## 0.25.0 · 2026-12-02
 
 **Place the signature where it belongs.** For a lease or any form with a fixed signing line, a corner is not enough.

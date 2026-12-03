@@ -13,10 +13,10 @@ describe('crop step', { timeout: 60_000 }, () => {
     const p = await plan(recipe({ op: 'crop', margins: { top: 10, left: 5 } }), files, 'es');
     expect(p.ok).toBe(true);
     expect(p.destructiveSteps).toEqual([]);
-    expect(p.steps[1]).toBe('2. Recortar 10 mm arriba, 5 mm a la izquierda en todas las páginas');
+    expect(p.steps[0]).toBe('1. Recortar 10 mm arriba, 5 mm a la izquierda en todas las páginas');
     expect(p.warnings.join(' ')).toMatch(/no lo borra/);
     const en = await plan(recipe({ op: 'crop', auto: true, pages: '1' }), files, 'en');
-    expect(en.steps[1]).toBe('2. Trim blank borders on page 1');
+    expect(en.steps[0]).toBe('1. Trim blank borders on page 1');
 
     const res = await run(recipe({ op: 'crop', margins: { bottom: 25.4 } }), files, { lang: 'es' });
     const info = await inspect(res.outputs[0]!.bytes);
@@ -39,7 +39,7 @@ describe('flatten step', { timeout: 60_000 }, () => {
     const files = [{ name: 'f.pdf', bytes }];
     const p = await plan(recipe({ op: 'flatten', annotations: false }), files, 'es');
     expect(p.destructiveSteps).toEqual([1]);
-    expect(p.steps[1]).toBe('2. Aplanar el formulario para que no se pueda editar (borra contenido o información; requiere confirmación)');
+    expect(p.steps[0]).toBe('1. Aplanar el formulario para que no se pueda editar (borra contenido o información; requiere confirmación)');
     await expect(run(recipe({ op: 'flatten' }), files, { lang: 'es' })).rejects.toMatchObject({ issues: [{ code: 'CONFIRMATION_REQUIRED' }] });
     const res = await run(recipe({ op: 'flatten' }), files, { lang: 'es', confirmed: true });
     expect((await inspect(res.outputs[0]!.bytes)).form).toBeUndefined();
@@ -57,7 +57,7 @@ describe('sanitize step', { timeout: 60_000 }, () => {
     const files = [{ name: 's.pdf', bytes: await doc.save() }];
 
     const p = await plan(recipe({ op: 'sanitize', attachments: false }), files, 'es');
-    expect(p.steps[1]).toBe('2. Sanear: quitar scripts y acciones automáticas y enlaces externos (borra contenido o información; requiere confirmación)');
+    expect(p.steps[0]).toBe('1. Sanear: quitar scripts y acciones automáticas y enlaces externos (borra contenido o información; requiere confirmación)');
     expect(p.destructiveSteps).toEqual([1]);
     const res = await run(recipe({ op: 'sanitize' }), files, { lang: 'es', confirmed: true });
     expect(res.notes).toContain('Se quitaron 1 scripts o acciones automáticas y 1 enlaces externos.');
