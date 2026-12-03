@@ -12,3 +12,4 @@ export * from './forms.js';
 export * from './cleanup.js';
 export * from './images.js';
 export { encodePng } from './png.js';
+export { pdfToWord, fontOf, type ToWordOptions, type ToWordReport } from './toword.js';

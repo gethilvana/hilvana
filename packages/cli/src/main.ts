@@ -31,6 +31,7 @@ Uso:
   hilvana flatten <archivo.pdf> [--only forms|annotations] -o <salida.pdf>   (formularios y anotaciones pasan a ser parte de la página)
   hilvana sanitize <archivo.pdf> [--keep javascript,attachments,links] -o <salida.pdf>   (quita scripts, adjuntos y enlaces externos)
   hilvana extract-images <archivo.pdf> [--pages <rango>] [--min-size 32] [-o <carpeta>]   (las fotos JPEG salen tal cual; el resto, en PNG)
+  hilvana to-word <archivo.pdf> [--pages <rango>] [-o <salida.docx>]   (texto editable, tablas e imágenes)
   hilvana unlock <archivo.pdf> [--password …] -o <salida.pdf>   (quita contraseña y restricciones)
   hilvana compress <archivo.pdf> [--level lossless|balanced|strong|max] [--target 2MB] -o <salida.pdf>
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <salida.pdf>
@@ -78,6 +79,7 @@ Usage:
   hilvana flatten <file.pdf> [--only forms|annotations] -o <out.pdf>   (forms and annotations become part of the page)
   hilvana sanitize <file.pdf> [--keep javascript,attachments,links] -o <out.pdf>   (removes scripts, attachments and external links)
   hilvana extract-images <file.pdf> [--pages <range>] [--min-size 32] [-o <folder>]   (JPEG photos come out as they are; the rest as PNG)
+  hilvana to-word <file.pdf> [--pages <range>] [-o <out.docx>]   (editable text, tables and pictures)
   hilvana unlock <file.pdf> [--password …] -o <out.pdf>   (removes password and restrictions)
   hilvana compress <file.pdf> [--level lossless|balanced|strong|max] [--target 2MB] -o <out.pdf>
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <out.pdf>
@@ -505,6 +507,29 @@ async function main(argv: string[]) {
       process.stdout.write(`  ${t(lang, report.images.length === 1 ? 'note.extract1' : 'note.extract', { count: report.images.length })}\n`);
       if (report.small) process.stdout.write(`  ${t(lang, 'note.extractSmall', { count: report.small })}\n`);
       if (report.unreadable) process.stdout.write(`  ⚠ ${t(lang, 'note.extractUnreadable', { count: report.unreadable })}\n`);
+      return;
+    }
+    case 'to-word': {
+      const [input] = rest;
+      if (!input) throw new UsageError(HELP[lang]);
+      const src = await openPdf(input, await read(input), v, lang);
+      const parsed = path.parse(input);
+      const { bytes, report } = await core.pdfToWord(src, { pages: v.pages, title: parsed.name });
+      const out = path.resolve(v.output ?? path.join(parsed.dir, `${parsed.name}.docx`));
+      try {
+        await safeWrite(out, bytes, { inputs: [path.resolve(input)], overwrite: v.force });
+      } catch (err) {
+        if (err instanceof UnsafeOutputError) {
+          const es = { OUTPUT_IS_INPUT: 'No sobrescribo archivos de entrada. Elige otro nombre de salida.', OUTPUT_IS_SYMLINK: `${out} es un enlace simbólico; no escribo a través de enlaces.`, OUTPUT_EXISTS: `${out} ya existe. Usa --force para reemplazarlo.` };
+          const en = { OUTPUT_IS_INPUT: 'Refusing to overwrite an input file. Choose another output name.', OUTPUT_IS_SYMLINK: `${out} is a symbolic link; refusing to write through it.`, OUTPUT_EXISTS: `${out} already exists. Use --force to replace it.` };
+          throw new UsageError((lang === 'es' ? es : en)[err.code]);
+        }
+        throw err;
+      }
+      process.stdout.write(`✓ ${v.output ?? path.join(parsed.dir, `${parsed.name}.docx`)} · ${report.pages} ${lang === 'es' ? (report.pages === 1 ? 'página' : 'páginas') : report.pages === 1 ? 'page' : 'pages'}\n`);
+      process.stdout.write(`  ${t(lang, 'note.toWord', { paragraphs: report.paragraphs, tables: report.tables, images: report.images })}\n`);
+      if (report.scannedPages.length) process.stdout.write(`  ⚠ ${t(lang, 'note.toWordScanned', { pages: report.scannedPages.join(', ') })}\n`);
+      if (report.unreadablePages.length) process.stdout.write(`  ⚠ ${t(lang, 'note.toWordUnreadable', { pages: report.unreadablePages.join(', ') })}\n`);
       return;
     }
     case 'images': {

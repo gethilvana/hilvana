@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { HilvanaError, inspect, kdpCheck } from '@hilvana/core';
+import { HilvanaError, inspect, kdpCheck, pdfToWord } from '@hilvana/core';
 import { convertWord, type WordEngine } from '@hilvana/office';
 import { RecipeError, contentTokens, describeStep, kdpGoals, kindOf, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type InputFile, type Lang, type WordConverter } from '@hilvana/recipes';
 import { FolderGuard } from './fsguard.js';
@@ -414,6 +414,45 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
         if (e.name === 'DocxError' && e.code) return fail(t(l, e.code, { name: path.basename(p) }));
         if (e.message.startsWith('LIBREOFFICE_NOT_FOUND')) return fail(l === 'es' ? 'LibreOffice no está instalado en este equipo. Usa engine "native".' : 'LibreOffice is not installed on this computer. Use engine "native".');
         return fail(e.message);
+      }
+    },
+  );
+
+  server.registerTool(
+    'pdf_to_word',
+    {
+      title: 'Convert PDF to Word',
+      description: 'Converts a PDF to a NEW editable Word document (.docx) on this computer: paragraphs, headings, lists, tables and pictures. Returns counts only, never the text. Scanned pages without text come out as pictures (run a recipe with the ocr step first). Never uploads the file.',
+      inputSchema: {
+        path: z.string().describe('The PDF, inside an allowed folder.'),
+        output: z.string().optional().describe('Path of the new .docx. Defaults to the same name with .docx.'),
+        pages: z.string().optional().describe('Pages to convert, e.g. "1-3,7" or "all" (default).'),
+        overwrite: z.boolean().optional(),
+        lang: langInput,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ path: p, output, pages, overwrite, lang }) => {
+      const l = lang ?? defaults.lang ?? 'es';
+      try {
+        const input = await guard.readable(p);
+        const bytes = new Uint8Array(await fs.readFile(input));
+        if (kindOf(bytes) !== 'pdf') return fail(t(l, 'INVALID_PDF', { name: path.basename(input) }));
+        const target = await guard.writable(output ?? input.replace(/\.pdf$/i, '') + '.docx', { inputs: [input], overwrite, extension: '.docx' });
+        const { bytes: docx, report } = await pdfToWord(bytes, { pages, title: path.parse(input).name });
+        await safeWrite(target, docx, { inputs: [input], overwrite });
+        return text({
+          output: target,
+          bytes: docx.byteLength,
+          ...report,
+          notes: [
+            ...(report.scannedPages.length ? [t(l, 'note.toWordScanned', { pages: report.scannedPages.join(', ') })] : []),
+            ...(report.unreadablePages.length ? [t(l, 'note.toWordUnreadable', { pages: report.unreadablePages.join(', ') })] : []),
+          ],
+        });
+      } catch (err) {
+        if (err instanceof HilvanaError) return fail(JSON.stringify({ code: err.code, message: t(l, err.code, err.details), ...(err.code === 'PASSWORD_REQUIRED' ? { hint: PASSWORD_HINT[l] } : {}) }, null, 2));
+        return fail(String((err as Error).message));
       }
     },
   );

@@ -44,7 +44,7 @@ afterAll(async () => {
 describe('hilvana-mcp', () => {
   it('exposes the tools and the recipe schema', async () => {
     const tools = (await client.listTools()).tools.map((t) => t.name).sort();
-    expect(tools).toEqual(['kdp_check', 'pdf_inspect', 'pdf_list', 'recipe_plan', 'recipe_run', 'word_to_pdf']);
+    expect(tools).toEqual(['kdp_check', 'pdf_inspect', 'pdf_list', 'pdf_to_word', 'recipe_plan', 'recipe_run', 'word_to_pdf']);
     const res = await client.readResource({ uri: 'hilvana://recipe-schema' });
     expect((res.contents[0] as { text: string }).text).toContain('"steps"');
   });
@@ -247,6 +247,17 @@ describe('hilvana-mcp', () => {
     const res = await call('word_to_pdf', { path: 'a.pdf', output: 'x.pdf' });
     expect(res.isError).toBe(true);
     expect(res.content[0]!.text).toMatch(/not a Word document/);
+  });
+
+  it('converts a PDF to a new Word document, returning counts and no text', async () => {
+    const res = json(await call('pdf_to_word', { path: 'a.pdf', pages: '1' }));
+    expect(res).toMatchObject({ pages: 1, scannedPages: [], unreadablePages: [], notes: [] });
+    expect(res.output).toMatch(/a\.docx$/);
+    expect(Object.keys(res)).not.toContain('text');
+    const again = await call('pdf_to_word', { path: 'a.pdf' });
+    expect(again.content[0]!.text).toMatch(/already exists/);
+    const notPdf = await call('pdf_to_word', { path: 'contrato.docx', output: 'x.docx' });
+    expect(notPdf.isError).toBe(true);
   });
 
   it('runs recipes that mix Word and PDF', async () => {

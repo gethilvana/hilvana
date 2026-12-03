@@ -6,7 +6,7 @@ import * as core from '@hilvana/core';
 import { HilvanaError } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, placeWords, recognize, wordToPdf, type FontLoader, type OcrAssets } from '@hilvana/office';
 import { Recipe, describeStep, plan, kdpGoals, kindOf, run, runBatch, RecipeError, t, wordWarning, type InputFile, type KdpHints, type Lang, type WordConverter } from '@hilvana/recipes';
-import type { FromWorker, KdpCheck, ToWorker, Output } from './protocol';
+import { DOCX_TYPE, type FromWorker, type KdpCheck, type ToWorker, type Output } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -186,6 +186,23 @@ async function handle(msg: ToWorker): Promise<void> {
           ...(report.unreadable ? [t(msg.lang, 'note.extractUnreadable', { count: report.unreadable })] : []),
         ];
         return post({ type: 'done', job: msg.job, outputs, notes, warnings }, outputs.map((o) => o.bytes.buffer));
+      } catch (err) {
+        return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
+      }
+    }
+    case 'toWord': {
+      try {
+        const file = files.get(msg.id);
+        if (!file) return post({ type: 'failed', job: msg.job, error: 'missing file' });
+        const stem = file.name.replace(/\.[^.]+$/, '');
+        const { bytes, report } = await core.pdfToWord(file.bytes, { pages: msg.pages, title: stem, wasmUrl: new URL('../pdfjs/wasm/', self.location.href).href });
+        const outputs: Output[] = [{ name: `${stem}.docx`, bytes, pageCount: report.pages, type: DOCX_TYPE }];
+        const notes = [t(msg.lang, 'note.toWord', { paragraphs: report.paragraphs, tables: report.tables, images: report.images })];
+        const warnings = [
+          ...(report.scannedPages.length ? [t(msg.lang, 'note.toWordScanned', { pages: report.scannedPages.join(', ') })] : []),
+          ...(report.unreadablePages.length ? [t(msg.lang, 'note.toWordUnreadable', { pages: report.unreadablePages.join(', ') })] : []),
+        ];
+        return post({ type: 'done', job: msg.job, outputs, notes, warnings }, [bytes.buffer]);
       } catch (err) {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }

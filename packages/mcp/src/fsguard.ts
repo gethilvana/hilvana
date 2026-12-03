@@ -62,9 +62,10 @@ export class FolderGuard {
    * the target must not be one of the inputs, and an existing file is only replaced
    * when `overwrite` is true.
    */
-  async writable(p: string, opts: { inputs: string[]; overwrite?: boolean }): Promise<string> {
+  async writable(p: string, opts: { inputs: string[]; overwrite?: boolean; extension?: '.pdf' | '.docx' }): Promise<string> {
     const target = this.expand(p);
-    if (!target.toLowerCase().endsWith('.pdf')) throw new Error('The output must be a .pdf file.');
+    const ext = opts.extension ?? '.pdf';
+    if (!target.toLowerCase().endsWith(ext)) throw new Error(`The output must be a ${ext} file.`);
     const parent = await fs.realpath(path.dirname(target)).catch(() => {
       throw new Error(`Output folder not found: ${path.dirname(p)}`);
     });

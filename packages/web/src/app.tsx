@@ -229,6 +229,7 @@ export function App() {
   else if (tool.id === 'crop' && options.cropMode === 'margins' && !(options.cropTop || options.cropRight || options.cropBottom || options.cropLeft)) blocker = s.crop.nothing;
   else if (tool.id === 'crop' && first?.preview && !pagesOf(options.cropPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'extract' && first?.preview && !pagesOf(options.extractPages, first.preview.pageCount)) blocker = s.toimages.badPages;
+  else if (tool.id === 'toword' && first?.preview && !pagesOf(options.wordPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'flatten' && !options.flattenForms && !options.flattenAnnotations) blocker = s.flatten.nothing;
   else if (tool.id === 'sanitize' && !options.sanitizeJs && !options.sanitizeFiles && !options.sanitizeLinks) blocker = s.sanitize.nothing;
   const nothingToDo = tool.id === 'pages' && !options.pagesOrder;
@@ -278,6 +279,9 @@ export function App() {
         const where = pagesExpr(options.extractPages);
         const r = await engine.extractImages(first!.id, where && where !== 'all' ? where : undefined, lang);
         res = { ...r, zipName: `${first!.name.replace(/\.[^.]+$/, '')}-${lang === 'es' ? 'imagenes' : 'images'}.zip` };
+      } else if (tool.id === 'toword') {
+        const where = pagesExpr(options.wordPages);
+        res = await engine.toWord(first!.id, where && where !== 'all' ? where : undefined, lang);
       } else if (tool.id === 'agent') {
         const recipe = agentReady.recipe!;
         const r = await engine.run(recipe, usable.map((d) => ({ id: d.id, name: d.name })), lang);

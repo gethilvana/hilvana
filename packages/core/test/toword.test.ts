@@ -1,0 +1,104 @@
+/** PDF → Word: paragraphs, headings, lists, tables (ruled and not), pictures, colors and scanned pages. */
+import { describe, expect, it } from 'vitest';
+import { unzipSync, strFromU8 } from 'fflate';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { encodePng, fontOf, pdfToWord } from '@hilvana/core';
+
+const LOREM = 'The quick brown fox jumps over the lazy dog while the committee reviews the figures';
+
+async function sample() {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const regular = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const page = doc.addPage([612, 792]);
+  let y = 720;
+  page.drawText('Annual report', { x: 72, y, size: 22, font: bold });
+  y -= 40;
+  // A paragraph wrapped over three lines that reach the right margin.
+  // Two lines that fill the 72–540 column, then a short one.
+  expect(regular.widthOfTextAtSize(LOREM, 11)).toBeGreaterThan(400);
+  for (const line of [LOREM, LOREM, 'the last line ends early.']) {
+    page.drawText(line, { x: 72, y, size: 11, font: regular });
+    y -= 14;
+  }
+  y -= 14;
+  page.drawText('Highlighted in red.', { x: 72, y, size: 11, font: regular, color: rgb(0.8, 0, 0) });
+  y -= 28;
+  for (const item of ['First point', 'Second point']) {
+    page.drawText('•', { x: 72, y, size: 11, font: regular });
+    page.drawText(item, { x: 90, y, size: 11, font: regular });
+    y -= 16;
+  }
+  y -= 20;
+  // A 3×2 table with every rule drawn.
+  const xs = [72, 202, 332, 462], ys = [y, y - 20, y - 40];
+  for (const x of xs) page.drawLine({ start: { x, y: ys[0]! }, end: { x, y: ys[2]! }, thickness: 0.7 });
+  for (const yy of ys) page.drawLine({ start: { x: xs[0]!, y: yy }, end: { x: xs[3]!, y: yy }, thickness: 0.7 });
+  [['Name', 'Units', 'Price'], ['Pens', '12', '3.50']].forEach((row, r) => row.forEach((t, c) => page.drawText(t, { x: xs[c]! + 4, y: ys[r]! - 14, size: 10, font: regular })));
+  y -= 80;
+  // A table without rules: columns separated only by space.
+  for (const row of [['Obs', 'Time', 'Group'], ['1', '10', 'A'], ['2', '14', 'B'], ['3', '9', 'A']]) {
+    row.forEach((t, c) => page.drawText(t, { x: 100 + c * 80, y, size: 10, font: regular }));
+    y -= 14;
+  }
+  // Second page: a picture.
+  const p2 = doc.addPage([612, 792]);
+  const img = await doc.embedPng(encodePng(40, 30, 3, new Uint8Array(40 * 30 * 3).fill(90)));
+  p2.drawImage(img, { x: 72, y: 500, width: 200, height: 150 });
+  p2.drawText('Caption under the picture.', { x: 72, y: 480, size: 11, font: regular });
+  return doc.save();
+}
+
+function documentXml(bytes: Uint8Array) {
+  const files = unzipSync(bytes);
+  expect(Object.keys(files)).toEqual(expect.arrayContaining(['[Content_Types].xml', '_rels/.rels', 'word/document.xml', 'word/styles.xml']));
+  return { xml: strFromU8(files['word/document.xml']!), files };
+}
+
+const text = (xml: string) => [...xml.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join('');
+
+describe('pdfToWord', () => {
+  it('rebuilds headings, paragraphs, lists, tables and pictures', async () => {
+    const { bytes, report } = await pdfToWord(await sample(), { title: 'Report' });
+    const { xml, files } = documentXml(bytes);
+    expect(report).toMatchObject({ pages: 2, headings: 1, listItems: 2, tables: 2, images: 1, scannedPages: [], unreadablePages: [] });
+    expect(xml).toMatch(/<w:pStyle w:val="Heading1"\/>[\s\S]*Annual report/);
+    // The wrapped lines come back as one paragraph.
+    expect(text(xml)).toContain(`${LOREM} ${LOREM} the last line ends early.`);
+    expect(xml).toMatch(/<w:color w:val="CC0000"\/>[\s\S]{0,200}Highlighted in red\./);
+    expect(xml.match(/<w:pStyle w:val="ListParagraph"\/>/g)).toHaveLength(2);
+    expect(xml.match(/<w:tbl>/g)).toHaveLength(2);
+    expect(text(xml)).toMatch(/NameUnitsPrice.*Pens123\.50/);
+    expect(text(xml)).toMatch(/ObsTimeGroup110A214B39A/);
+    expect(xml).toContain('<w:pageBreakBefore/>');
+    expect(Object.keys(files).some((f) => /^word\/media\/image1\.png$/.test(f))).toBe(true);
+    expect(strFromU8(files['docProps/core.xml']!)).toContain('<dc:title>Report</dc:title>');
+  });
+
+  it('converts only the pages asked for', async () => {
+    const { report, bytes } = await pdfToWord(await sample(), { pages: '2' });
+    expect(report).toMatchObject({ pages: 1, tables: 0, images: 1 });
+    expect(text(documentXml(bytes).xml)).toBe('Caption under the picture.');
+  });
+
+  it('reports pages that are only a picture as scanned', async () => {
+    const doc = await PDFDocument.create({ updateMetadata: false });
+    const img = await doc.embedPng(encodePng(20, 30, 1, new Uint8Array(600).fill(128)));
+    doc.addPage([400, 600]).drawImage(img, { x: 0, y: 0, width: 400, height: 600 });
+    const { report } = await pdfToWord(await doc.save());
+    expect(report.scannedPages).toEqual([1]);
+  });
+
+  it('refuses something that is not a PDF', async () => {
+    await expect(pdfToWord(new TextEncoder().encode('hello'))).rejects.toThrow();
+  });
+});
+
+describe('fontOf', () => {
+  it('maps embedded fonts to the names Word knows, with weight and slant', () => {
+    expect(fontOf('ABCDEF+Carlito-Bold')).toEqual({ family: 'Calibri', bold: true, italic: false });
+    expect(fontOf('Arimo-Italic')).toEqual({ family: 'Arial', bold: false, italic: true });
+    expect(fontOf('Helvetica-BoldOblique')).toMatchObject({ family: 'Arial', bold: true, italic: true });
+    expect(fontOf('TimesNewRomanPSMT')).toMatchObject({ family: 'Times New Roman', bold: false });
+  });
+});

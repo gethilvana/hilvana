@@ -124,6 +124,11 @@ export class Engine {
     return this.job<KdpCheck>((job) => ({ type: 'kdpCheck', job, id, spec, lang }));
   }
 
+  /** Converts a PDF already added under `id` to a Word document. */
+  toWord(id: string, pages: string | undefined, lang: Lang) {
+    return this.job<{ outputs: Output[]; notes: string[]; warnings: string[] }>((job) => ({ type: 'toWord', job, id, pages, lang }));
+  }
+
   /** Extracts the images embedded in a file already added under `id`. */
   extractImages(id: string, pages: string | undefined, lang: Lang) {
     return this.job<{ outputs: Output[]; notes: string[]; warnings: string[] }>((job) => ({ type: 'extractImages', job, id, pages, lang }));
