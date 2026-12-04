@@ -200,7 +200,7 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
     'pdf_inspect',
     {
       title: 'Inspect a PDF',
-      description: 'Returns structure only: page count, page sizes and rotation, encryption, which metadata fields are set (names only, never their values), signatures, file size, and form fields when there is a form (name, type, pages, options, required, read-only, whether it already has a value; never the values). It also counts active content (active: scripts, embedded files, external links; never their code, names or addresses), which a sanitize step removes. Never returns text or images. Use form.fields to build a fillForm step.',
+      description: 'Describes what a document is, for any PDF or Word file and any task; it does not judge it against a standard. Returns structure only: page count, page sizes and rotation, encryption, which metadata fields are set (names only, never their values), signatures, file size, and form fields when there is a form (name, type, pages, options, required, read-only, whether it already has a value; never the values). It also counts active content (active: scripts, embedded files, external links; never their code, names or addresses), which a sanitize step removes. Never returns text or images. Use form.fields to build a fillForm step. To check a book interior for Amazon KDP, use kdp_check instead.',
       inputSchema: { path: z.string() },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -224,7 +224,7 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
     'kdp_check',
     {
       title: 'Check a PDF for Amazon KDP',
-      description: 'Checks a print interior against Amazon KDP requirements for a paperback or hardcover: page size (trim plus bleed), page count, margins and gutter by page count, embedded fonts, image resolution (300 DPI), transparency, annotations, bookmarks, metadata. Returns the findings by page; never page text or images. Read only.',
+      description: 'Only for a book interior that will be printed through Amazon KDP: answers whether KDP will accept it for a given trim size and binding, and what to fix. For anything else about a PDF (pages, protection, forms, signatures), use pdf_inspect. Checks against KDP requirements for a paperback or hardcover: page size (trim plus bleed), page count, margins and gutter by page count, embedded fonts, image resolution (300 DPI), transparency, annotations, bookmarks, metadata. Returns the findings by page; never page text or images. Read only: fix what it finds with a recipe that has a kdpPrepare step.',
       inputSchema: {
         path: z.string().describe('The PDF, inside an allowed folder.'),
         binding: z.enum(['paperback', 'hardcover']),
