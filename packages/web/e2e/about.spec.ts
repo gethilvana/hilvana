@@ -79,3 +79,23 @@ test('robots.txt points to the sitemap, and every page in it is served', async (
   expect(locs).toEqual(['/acerca/', '/en/about/', '/']);
   for (const loc of locs) expect((await page.request.get(loc)).status(), loc).toBe(200);
 });
+
+test('on a short laptop window nothing in the product page runs over the next section', async ({ page }) => {
+  // 1366 × 620: a laptop with its browser bars. The kit fixed sections at one screen from 1280 up, so the
+  // questions slid under the footer and the name set large covered the footer's columns.
+  await page.setViewportSize({ width: 1366, height: 620 });
+  for (const url of ['/acerca/', '/en/about/']) {
+    await page.goto(url);
+    const r = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      return {
+        word: box('.close__word').bottom, links: box('.closing__links').top,
+        legal: box('.footer__legal').bottom, footer: box('footer.closing').bottom,
+        faq: box('#preguntas').bottom, privacy: box('#privacidad').bottom,
+      };
+    });
+    expect(r.word, url).toBeLessThanOrEqual(r.links);
+    expect(r.legal, url).toBeLessThanOrEqual(r.footer);
+    expect(r.faq, url).toBeLessThanOrEqual(r.privacy);
+  }
+});

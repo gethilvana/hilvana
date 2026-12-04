@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.1 · 2026-12-04
+
+**Product page on a short laptop window.** From 1280px wide, the kit fixed every section at exactly one screen. On a window 600 to 800px tall (a laptop with its browser bars), content taller than the window ran under the next section: the common questions slid under the footer, and the big "Hilvana" in the footer covered its link columns. Sections now keep at least one screen and grow with their content, as they already did below 1280px. The footer's first row never gets shorter than its content, the big name also scales with the window's height, and the KDP window keeps a readable height. A new end-to-end test checks this at 1366 × 620.
+
 ## 0.29.0 · 2026-12-04
 
 **A product page** at `/acerca/` (Spanish) and `/en/about/` (English), built with the Taste Skill (tasteskill 2.5) and checked with its finish gate. Until now the site opened straight onto the Merge tool, with nothing that said what Hilvana is. The app stays at `/`, and its footer links to the page in its language.
