@@ -49,8 +49,8 @@ curl -H "x-hilvana-test-key: $AGENT_TEST_KEY" https://pdf.jorgegrajales.dev/api/
 
 1. **Polar** (primero en el sandbox, `sandbox.polar.sh`):
    - Crear la organización y copiar su **ID** (es público).
-   - Producto «Hilvana Pro» con dos precios (USD 36 al año, USD 5 al mes) y el beneficio *License Keys* **sin** *Limit usage*.
-   - Producto «200 planes de Hilvana», pago único de USD 10, con *License Keys* y **Limit usage = 200**, sin vencimiento.
+   - Un beneficio *License Keys* «Hilvana Pro» **sin** límite de uso, y dos productos que lo comparten: «Hilvana Pro anual» (USD 36 cada año) y «Hilvana Pro mensual» (USD 5 cada mes). Polar no permite precio mensual y anual en el mismo producto.
+   - Un beneficio *License Keys* «200 planes» con **límite de uso = 200** y sin vencimiento, y el producto «200 planes de Hilvana», pago único de USD 10, con ese beneficio.
    - Producto «Apoyar a Hilvana» con precio libre y sin beneficios.
    - Un enlace de pago (*Checkout link*) para cada uno.
 2. **Cloudflare**, en `wrangler.jsonc` o en el panel del Worker:
@@ -60,7 +60,7 @@ curl -H "x-hilvana-test-key: $AGENT_TEST_KEY" https://pdf.jorgegrajales.dev/api/
 3. **Build de la web** (variables de Workers Builds):
    - `VITE_BUY_PRO`, `VITE_BUY_PRO_MONTHLY`, `VITE_BUY_PACK` y `VITE_DONATE` con los enlaces de pago. Un enlace vacío no se muestra.
    - `VITE_AGENT=true` el día que el asistente se abra para todos.
-4. **Prueba de punta a punta en el sandbox:** comprar con la tarjeta de prueba de Polar, pegar la clave, pedir un plan y revisar `/api/stats`.
+4. **Prueba de punta a punta en el sandbox:** comprar con la tarjeta de prueba `4242 4242 4242 4242` (en el sandbox, los correos solo llegan a miembros de la organización: compra con tu propio correo), pegar la clave, pedir un plan y revisar `/api/stats`.
 5. **Abrir:** `AGENT_ENABLED = "true"`, `POLAR_API` de producción y los enlaces reales.
 6. Antes de cobrar en serio: consultar con un contador (persona natural con RUT, ingresos del exterior vía Polar) y revisar la política del empleador sobre proyectos personales con ingresos (monetización, sección 7.1).
 
