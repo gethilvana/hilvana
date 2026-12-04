@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.1 · 2026-12-04
+
+- **MCP: when to use `pdf_inspect` and when `kdp_check`.** Glama's review noted that both surface overlapping findings, which could make an agent pick the wrong one.
+  - `pdf_inspect` now opens by saying it describes any document and does not judge it against a standard, and points to `kdp_check` for KDP interiors.
+  - `kdp_check` now opens with "Only for a book interior that will be printed through Amazon KDP", points to `pdf_inspect` for anything else, and says its findings are fixed with a `kdpPrepare` step.
+  - The `.mcpb` manifest says the same.
+  - A test fixes both cross-references.
+- **Cobro conectado al sandbox de Polar** (#63): organization ID and sandbox API in `wrangler.jsonc`, checkout links in `packages/web/.env.production`. Donations go through GitHub Sponsors, because Polar's acceptable use policy does not allow them. Tested live: links, invalid keys, a real free plan, the offers box on desktop and mobile, and `/api/stats`.
+
 ## 0.27.0 · 2026-12-03
 
 **Charging for the assistant, ready before it opens** (`docs/cobro.md`, monetization v1.0). Everything that runs on the device stays free, unlimited and without an account.

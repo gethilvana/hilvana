@@ -56,7 +56,11 @@ describe('hilvana-mcp', () => {
     expect(text).toMatch(/deliberately no tool that returns page text/);
     expect(text).toContain('pdf_to_word');
     expect(text).toMatch(/Destructive steps \(.*redact.*sanitize/);
-    const run = (await client.listTools()).tools.find((t) => t.name === 'recipe_run')!;
+    const tools = (await client.listTools()).tools;
+    const run = tools.find((t) => t.name === 'recipe_run')!;
+    // Glama review: pdf_inspect and kdp_check overlap; each says when to use the other.
+    expect(tools.find((t) => t.name === 'pdf_inspect')!.description).toMatch(/use kdp_check instead/);
+    expect(tools.find((t) => t.name === 'kdp_check')!.description).toMatch(/^Only for a book interior.*use pdf_inspect/);
     expect(run.description).toContain('{"op":"sanitize"}');
   });
 
