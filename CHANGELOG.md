@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.27.2 · 2026-12-04
+
+Findings from an AI agent that tested production with synthetic PDFs.
+
+- **High priority, a stale download.** After merging A and B, removing B (or reordering the files) and clicking "Download" without running again downloaded the old PDF, still with B's pages.
+  - Now the result clears as soon as the files, their order, their status or the options change, so "Download" only ever offers a file made from what is on screen.
+  - Changing language keeps the result, except in the stamp, number and watermark tools, whose default texts change with it.
+  - Saving a recipe from the result keeps it too.
+- **Skipped files are named next to the result.** With two PDFs and a `.txt`, merge said only "Done"; it now adds "2 files were used; notas.txt was skipped because this tool does not take it."
+- **"How to check it" is accurate.** It said the page only downloads its fonts. It now says the page downloads its own code (JavaScript and WebAssembly), fonts and the OCR language models, all from its own domain. It also says the "Ask in words" assistant sends the request and the files' structure, never their content, and that offline use works after a first visit.
+- **CI fix:** the test that scans the build for other sites' addresses failed since #63. It now allows Polar checkout links and GitHub Sponsors, which are links people click, never fetched.
+- Tests (e2e):
+  - remove and reorder after a result, then re-run and check the downloaded pages;
+  - an option changed after a result;
+  - the skipped file named in the result;
+  - a language change keeps the result.
+
 ## 0.27.1 · 2026-12-04
 
 - **MCP: when to use `pdf_inspect` and when `kdp_check`.** Glama's review noted that both surface overlapping findings, which could make an agent pick the wrong one.

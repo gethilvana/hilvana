@@ -101,6 +101,9 @@ test('changing language keeps the files and the work in progress', async ({ page
   await expect(page.locator('.file-meta').first()).toContainText('2 pages');
   await runTool(page);
   await expect(page.getByRole('heading', { name: 'Done' })).toBeVisible();
+  // Changing language again keeps the result: the files and options did not change.
+  await page.getByRole('button', { name: 'Español' }).click();
+  await expect(page.getByRole('heading', { name: 'Listo' })).toBeVisible();
 });
 
 test('drag and drop adds files like the file picker', async ({ page }) => {
@@ -139,4 +142,42 @@ test('leaving a result while its preview is drawing leaves no errors behind', as
     await page.getByRole('button', { name: 'Empezar de nuevo' }).click(); // unmounts the result at once
   }
   await page.waitForTimeout(1500); // the fixture fails the test if pdf.js left an uncaught error
+});
+
+// Found by an AI agent testing production (Dec 2026): after merging, removing or reordering files
+// left "Download" offering the old PDF, with pages the person had just removed.
+test('changing the files or options after a result clears it, so a stale file is never downloaded', async ({ page }) => {
+  await open(page, 'merge');
+  await addBuffers(page, [{ name: 'A.pdf', buffer: await makePdf(1, 'Alfa') }, { name: 'B.pdf', buffer: await makePdf(1, 'Beta') }]);
+  await runTool(page);
+  await expect(page.locator('.result')).toBeVisible();
+  await page.getByRole('button', { name: 'Quitar B.pdf' }).click();
+  await expect(page.locator('.result')).toHaveCount(0);
+  await expect(page.locator('.btn-download')).toHaveCount(0);
+
+  await addBuffers(page, [{ name: 'B.pdf', buffer: await makePdf(1, 'Beta') }]);
+  await runTool(page);
+  expect(await pageTexts((await download(page)).bytes)).toEqual([expect.stringContaining('Alfa'), expect.stringContaining('Beta')]);
+  await page.getByRole('button', { name: 'Bajar A.pdf' }).click();
+  await expect(page.locator('.result')).toHaveCount(0);
+  await runTool(page);
+  expect(await pageTexts((await download(page)).bytes)).toEqual([expect.stringContaining('Beta'), expect.stringContaining('Alfa')]);
+
+  // Options too: a compression level chosen after the result.
+  await open(page, 'compress');
+  await addFiles(page, 'factura-octubre.pdf');
+  await runTool(page);
+  await page.getByLabel('Nivel').selectOption('max');
+  await expect(page.locator('.result')).toHaveCount(0);
+});
+
+test('files the tool did not take are named next to the result', async ({ page }) => {
+  await open(page, 'merge');
+  await addBuffers(page, [
+    { name: 'A.pdf', buffer: await makePdf(1, 'Alfa') },
+    { name: 'B.pdf', buffer: await makePdf(1, 'Beta') },
+    { name: 'notas.txt', buffer: Buffer.from('hola'), mimeType: 'text/plain' },
+  ]);
+  await runTool(page);
+  await expect(page.locator('.result')).toContainText('Se usaron 2 archivos; se omitió notas.txt porque esta herramienta no lo admite.');
 });

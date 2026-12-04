@@ -66,6 +66,21 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
+  // What the result was made from. When the files, their order or the options change, the result
+  // on screen no longer matches them: it is cleared, so "Download" never hands out a stale file.
+  // (Changing language swaps the default stamp, number and watermark texts: that only matters in those tools.)
+  const { stampText, numberFormat, watermarkText, ...otherOptions } = options;
+  const texts = tool.id === 'stamp' || tool.id === 'number' || tool.id === 'watermark' ? [stampText, numberFormat, watermarkText] : [];
+  const inputKey = JSON.stringify([
+    docs.map((d) => `${d.id}:${d.status}`), otherOptions, texts, signature?.length ?? 0, cert?.name ?? null,
+    newPassword,
+    tool.id === 'recipes' ? [recipeId, applyMode, outputName, recipeImages] : null, // saving a recipe changes recipeId
+    tool.id === 'agent' ? agentReady.recipe : null,
+  ]);
+  const resultKey = useRef('');
+  useEffect(() => {
+    if (result && inputKey !== resultKey.current) setResult(null);
+  }, [inputKey, result]);
   const docsRef = useRef(docs);
   docsRef.current = docs;
   // Each run gets a number; switching tools or starting over makes older runs stale (D19).
@@ -242,6 +257,7 @@ export function App() {
     setBusy(true);
     setError(null);
     setResult(null);
+    resultKey.current = inputKey;
     try {
       let res: Result;
       if (tool.id === 'ocr') {
@@ -326,6 +342,9 @@ export function App() {
         };
       }
       if (mine !== runId.current) return;
+      // Files on the list that this tool did not take: say so next to the download.
+      const skipped = tool.single ? [] : docs.filter((d) => d.status === 'error' || (!!d.kind && !accepts(tool, d.kind))).map((d) => d.name);
+      if (skipped.length) res = { ...res, notes: [...res.notes, s.result.skipped(usable.length, skipped)] };
       setResult(res);
       requestAnimationFrame(() => resultRef.current?.querySelector<HTMLElement>('#result')?.focus());
     } catch (err) {
