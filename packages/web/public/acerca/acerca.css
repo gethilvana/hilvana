@@ -111,3 +111,21 @@
 /* the hero's window takes the lit sage ground: its small grey words step darker to keep 4.5:1 */
 .hero__art .ui-win .ui-win__label, .hero__art .ui-win .ui-win__st { color: #3b4752; }
 .hero__art .ui-win .ui-win__st.is-work { color: #33482e; }
+
+/* a short desktop window (1280px or wider, 600 to 800px tall: a laptop with its browser bars). From 1280 the kit
+   fixes every section at exactly its screens, so content taller than the window ran under the next section
+   (the questions under the footer, the name set large over the footer's columns). Here, as the kit already does
+   from 640 to 1279, a section keeps at least its screens and grows with what it holds. */
+@media (min-width: 1280px) {
+  main > :is(section, .section):not(.hero), footer.closing {
+    height: auto; min-height: calc(var(--h, 1) * 100vh); min-height: calc(var(--h, 1) * 100svh);
+    display: flex; flex-direction: column;
+  }
+  main > :is(section, .section):not(.hero) > .wrap, footer.closing > .wrap { flex: 1 0 auto; height: auto; min-height: 0; }
+}
+/* the closing's first row never gets shorter than its content, and the name scales with the window's height too */
+footer.closing > .wrap { grid-template-rows: minmax(min-content, 1fr) auto; }
+.close__word { font-size: min(clamp(64px, 14.5vw, 216px), 24svh); }
+@media (max-width: 639px) { .close__word { font-size: clamp(56px, 19vw, 96px); } }
+/* the KDP window keeps a readable height on a short window instead of shrinking to what the screen leaves */
+#kdp .app.ui { min-height: 360px; }
