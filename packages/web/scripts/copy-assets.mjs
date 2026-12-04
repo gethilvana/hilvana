@@ -19,6 +19,15 @@ for (const family of ['carlito', 'caladea', 'arimo', 'tinos', 'cousine', 'noto-s
   for (const f of readdirSync(src)) if (f.endsWith('.woff')) cpSync(path.join(src, f), path.join(dst, f));
 }
 
+// The product page (public/acerca, public/en/about) is plain HTML: it loads the app's two faces from here.
+mkdirSync(path.join(pub, 'fonts', 'landing'), { recursive: true });
+for (const [family, files] of [
+  ['bricolage-grotesque', ['latin-wght-normal', 'latin-ext-wght-normal']],
+  ['atkinson-hyperlegible-next', ['latin-wght-normal', 'latin-ext-wght-normal']],
+]) {
+  for (const f of files) cpSync(path.join(pkgDir(`@fontsource-variable/${family}`), 'files', `${family}-${f}.woff2`), path.join(pub, 'fonts', 'landing', `${family}-${f}.woff2`));
+}
+
 // Mathematical symbols (≥ ≤ ≠ ±): a cut-down Noto Sans Math that ships with @hilvana/office.
 cpSync(new URL('../../office/fonts/', import.meta.url).pathname, path.join(pub, 'fonts', 'hilvana-math'), { recursive: true });
 

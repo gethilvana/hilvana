@@ -65,7 +65,7 @@ function serviceWorker(): Plugin {
         }
       };
       walk(outDir);
-      const shell = ['./', ...files.filter((f) => !/^(fonts|pdfjs|ocr)\//.test(f) && !/^(sw\.js|_headers|_redirects|robots\.txt)$/.test(f)).map((f) => `./${f}`)];
+      const shell = ['./', ...files.filter((f) => !/^(fonts|pdfjs|ocr|kit|acerca|en)\//.test(f) && !/^(sw\.js|_headers|_redirects|robots\.txt|sitemap\.xml)$/.test(f)).map((f) => `./${f}`)];
       const version = createHash('sha256').update(shell.join('\n')).update(files.map((f) => statSync(path.join(outDir, f)).size).join(',')).digest('hex').slice(0, 12);
       const template = readFileSync(new URL('./src/sw-template.js', import.meta.url), 'utf8');
       writeFileSync(path.join(outDir, 'sw.js'), template.replace('__VERSION__', version).replace('__BUILT__', new Date().toISOString().replace(/\D/g, '').slice(0, 14)).replace('__SHELL__', JSON.stringify(shell)));

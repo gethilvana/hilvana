@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29.0 · 2026-12-04
+
+**A product page** at `/acerca/` (Spanish) and `/en/about/` (English), built with the Taste Skill (tasteskill 2.5) and checked with its finish gate. Until now the site opened straight onto the Merge tool, with nothing that said what Hilvana is. The app stays at `/`, and its footer links to the page in its language.
+
+- **What it shows, in Hilvana's own interface drawn as live HTML:** the Merge window in the hero, the KDP checker with a flagged margin, the three steps (drop, choose options, download and check), redaction, OCR, signing, recipes in the terminal and Claude, privacy figures and common questions.
+- **Same privacy rules as the app.** The page carries the app's Content-Security-Policy, loads nothing from another site, and has no inline styles or scripts. It uses the app's own typefaces and colours.
+- **Checked.** axe finds no WCAG 2.1 AA violations; Lighthouse scores 100 for accessibility, best practices and SEO, and 90 for performance. New end-to-end tests cover loading, the policy, links and the app's footer link.
+- **Findable.** A `sitemap.xml` (with Spanish and English alternates) and a `Sitemap:` line in `robots.txt`. The README links to the site, and the npm pages of `hilvana` and `hilvana-mcp`, the `.mcpb` manifest and the MCP registry entry (`websiteUrl`) point to the English product page.
+- The Taste Skill kit is vendored, trimmed to the 45 files the page loads, in `public/kit/` (MIT), and listed in the third-party notices.
+
 ## 0.28.0 · 2026-12-04
 
 **Design review of the web**, using four outside design skills (Hallmark, Impeccable, Taste Skill, anti-ui-slop) and Apple's Human Interface Guidelines, then measured with Lighthouse and axe. The app is a tool people work in, so the review held it to "the tool disappears into the task": its identity (the stitched thread, Bricolage and Atkinson Hyperlegible) stays, and the fixes are in how it behaves.

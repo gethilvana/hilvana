@@ -522,6 +522,7 @@ export function App() {
       <footer class="foot">
         <PrivacyNote s={s} onOpen={() => setPrivacyOpen(true)} />
         <p class="foot-meta">
+          <a class="link" href={s.aboutHref}>{s.about}</a>
           <a class="link" href={SOURCE} rel="noopener">{s.openSource}</a>
           <a class="link" href="./THIRD_PARTY_NOTICES.txt">{s.thirdParty}</a>
           <a class="link" href={`${SOURCE}/blob/main/TERMS.md`} rel="noopener">{s.terms}</a>

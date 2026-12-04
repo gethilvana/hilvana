@@ -3,7 +3,7 @@ import { CoverageReport } from 'monocart-coverage-reports';
 import { coverageOptions } from './coverage-options';
 
 /** Every request the app may make: its own files, its fonts, pdf.js data, and the agent's /api/plan (same site, structure only). Nothing else, ever. */
-const ALLOWED = /^http:\/\/localhost:\d+\/(\?[^#]*)?$|^http:\/\/localhost:\d+\/(index\.html|sw\.js|manifest\.webmanifest|icon[\w-]*\.(svg|png)|assets\/[\w.-]+|fonts\/[\w-]+\/[\w.-]+\.woff|pdfjs\/[\w/.-]+|ocr\/[\w.-]+\/[\w.-]+\.(wasm|gz)|api\/(plan|license))(\?[^#]*)?$/;
+const ALLOWED = /^http:\/\/localhost:\d+\/(\?[^#]*)?$|^http:\/\/localhost:\d+\/(index\.html|sw\.js|manifest\.webmanifest|icon[\w-]*\.(svg|png)|assets\/[\w.-]+|fonts\/[\w-]+\/[\w.-]+\.woff2?|acerca\/[\w.-]*|en\/about\/[\w.-]*|kit\/[\w/.-]+|pdfjs\/[\w/.-]+|ocr\/[\w.-]+\/[\w.-]+\.(wasm|gz)|api\/(plan|license))(\?[^#]*)?$/;
 
 export const test = base.extend<{ coverage: void; networkGuard: void; allowExternal: boolean }>({
   allowExternal: [false, { option: true }],
