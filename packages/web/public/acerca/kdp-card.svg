@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <rect width="320" height="200" fill="#d3eae5"/>
+  <rect x="96" y="22" width="150" height="210" rx="4" fill="#ffffff"/>
+  <rect x="96" y="22" width="14" height="210" fill="#f6e1dd"/>
+  <path d="M110 22v210" stroke="#b23a2a" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <g fill="#13233a" opacity=".78"><rect x="114" y="52" width="108" height="7" rx="2"/><rect x="114" y="70" width="116" height="5" rx="2"/><rect x="114" y="82" width="112" height="5" rx="2"/><rect x="114" y="94" width="116" height="5" rx="2"/><rect x="114" y="106" width="96" height="5" rx="2"/><rect x="114" y="124" width="116" height="5" rx="2"/><rect x="114" y="136" width="108" height="5" rx="2"/><rect x="114" y="148" width="116" height="5" rx="2"/><rect x="114" y="160" width="84" height="5" rx="2"/></g>
+  <rect x="150" y="166" width="126" height="26" rx="13" fill="#13233a"/>
+  <text x="213" y="183" font-family="system-ui, sans-serif" font-size="12" fill="#ffffff" text-anchor="middle">Margen: 0,25 in</text>
+</svg>

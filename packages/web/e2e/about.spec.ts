@@ -1,0 +1,72 @@
+// The product page: /acerca/ (Spanish) and /en/about/ (English). Plain HTML on tasteskill's kit (public/kit),
+// held to the app's own privacy rules: the same Content-Security-Policy, nothing loaded from another site.
+import { test, expect } from './test';
+import { readFile, readdir } from 'node:fs/promises';
+import path from 'node:path';
+
+const dist = new URL('../dist/', import.meta.url).pathname;
+const PAGES = [
+  { url: '/acerca/', file: 'acerca/index.html', lang: 'es', h1: 'Herramientas de PDF que no suben tus archivos', open: 'Abrir Hilvana', other: '/en/about/' },
+  { url: '/en/about/', file: 'en/about/index.html', lang: 'en', h1: 'PDF tools that never upload your files', open: 'Open Hilvana', other: '/acerca/' },
+];
+/** Links people may click on the page. Nothing on it is fetched from these. */
+const LINKS = /^https:\/\/(github\.com\/gethilvana\/hilvana(\/|$)|www\.npmjs\.com\/package\/hilvana$|jorgegrajales\.dev$|pdf\.jorgegrajales\.dev\/(acerca|en\/about)\/(share\.jpg)?$)/;
+
+async function walk(dir: string): Promise<string[]> {
+  const out: string[] = [];
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...await walk(p));
+    else out.push(p);
+  }
+  return out;
+}
+
+for (const p of PAGES) {
+  test(`the ${p.lang} product page loads its own files only, with no errors`, async ({ page }) => {
+    const problems: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+    page.on('response', (r) => { if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`); });
+    await page.goto(p.url);
+    await expect(page.locator('html')).toHaveAttribute('lang', p.lang);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(p.h1);
+    // the moments, the effect and the fragments all run: scroll the whole page
+    for (let y = 0; y < 12; y++) { await page.mouse.wheel(0, 700); await page.waitForTimeout(100); }
+    expect(problems).toEqual([]);
+    // the main action opens the app; the other language is one click away
+    await expect(page.locator('main').getByRole('link', { name: p.open })).toHaveAttribute('href', '/#/merge');
+    await expect(page.locator(`footer a[href="${p.other}"]`)).toHaveCount(1);
+  });
+}
+
+test('the product pages carry the app\'s Content-Security-Policy and nothing inline', async () => {
+  const app = await readFile(path.join(dist, 'index.html'), 'utf8');
+  const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(app)![1]!;
+  for (const p of PAGES) {
+    const html = await readFile(path.join(dist, p.file), 'utf8');
+    expect(/http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1], p.file).toBe(csp);
+    expect(html, `${p.file}: a style attribute (blocked by the CSP)`).not.toMatch(/\sstyle="/);
+    expect(html, `${p.file}: an inline <style>`).not.toMatch(/<style[\s>]/);
+    expect(html.match(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/json")[^>]*>/g) ?? [], `${p.file}: an inline script`).toEqual([]);
+    // everything it loads is its own; the other-site addresses are links to click
+    expect([...html.matchAll(/<(?:script|img)[^>]+src="(https?:[^"]+)"/g)].map((m) => m[1])).toEqual([]);
+    expect([...html.matchAll(/<link[^>]+rel="(?:stylesheet|modulepreload|icon)"[^>]+href="(https?:[^"]+)"/g)].map((m) => m[1])).toEqual([]);
+    const other = [...html.matchAll(/(?:href|content)="(https?:[^"]+)"/g)].map((m) => m[1]!).filter((u) => !LINKS.test(u));
+    expect(other, p.file).toEqual([]);
+  }
+  // the kit's code names no other site it could load from (an SVG namespace and a map link it never builds here)
+  const found = new Set<string>();
+  for (const f of (await walk(path.join(dist, 'kit'))).filter((x) => /\.(js|css)$/.test(x))) {
+    for (const m of (await readFile(f, 'utf8')).matchAll(/https?:\/\/[^\s"'`)<>\\]+/g)) {
+      if (!/^http:\/\/www\.w3\.org\/|^https:\/\/www\.openstreetmap\.org\/search/.test(m[0])) found.add(m[0]);
+    }
+  }
+  expect([...found]).toEqual([]);
+});
+
+test('the app links to the product page in its language', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Qué es Hilvana' }).click();
+  await expect(page).toHaveURL(/\/acerca\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(PAGES[0]!.h1);
+});

@@ -62,5 +62,10 @@ const mathOfl = path.resolve(webDir, '../office/fonts/OFL.txt');
 if (existsSync(mathOfl)) {
   text += `\n\n${'='.repeat(72)}\nNoto Sans Math (mathematical symbols only, composite glyphs flattened), in fonts/hilvana-math\nhttps://github.com/notofonts/math\n${'='.repeat(72)}\n\n${readFileSync(mathOfl, 'utf8').trim()}\n`;
 }
+// The product page (/acerca/, /en/about/) uses a vendored copy of tasteskill's kit, in kit/ (MIT).
+const kitLicense = path.join(webDir, 'public', 'kit', 'LICENSE');
+if (existsSync(kitLicense)) {
+  text += `\n\n${'='.repeat(72)}\ntasteskill kit (CSS and scripts of the product page), in kit/\nhttps://github.com/Leonxlnx/taste-skill\n${'='.repeat(72)}\n\n${readFileSync(kitLicense, 'utf8').trim()}\n`;
+}
 writeFileSync(out, text);
 console.log(`Wrote ${path.relative(webDir, out)} (${entries.length} packages)`);

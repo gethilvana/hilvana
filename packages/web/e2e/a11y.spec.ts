@@ -142,3 +142,13 @@ test.describe(() => {
     await expect(page.getByRole('dialog')).toContainText('Pídelo en palabras es la única parte que usa internet');
   });
 });
+
+for (const url of ['/acerca/', '/en/about/']) {
+  test(`product page ${url}: no WCAG 2.1 AA violations, at the top and after scrolling through it`, async ({ page }) => {
+    await page.goto(url);
+    await page.waitForTimeout(1500); // the hero's entrance fades its words in
+    expect(summary(await axe(page))).toEqual([]);
+    for (let y = 0; y < 12; y++) { await page.mouse.wheel(0, 700); await page.waitForTimeout(100); }
+    expect(summary(await axe(page))).toEqual([]);
+  });
+}

@@ -62,6 +62,16 @@ Las fotos HEIC se convierten a JPEG en la página antes de entrar al motor, con 
 
 En la CLI y el MCP no hay decodificador HEVC. Una foto HEIC se rechaza con `HEIC_NOT_SUPPORTED`, un mensaje que remite a la web o a exportarla como JPEG.
 
+## Página del producto
+
+`/acerca/` (español) y `/en/about/` (inglés) presentan Hilvana a quien llega por primera vez: qué es, el revisor de KDP, los tres pasos, las herramientas, la privacidad y las preguntas frecuentes. La app sigue en `/`; su pie enlaza a la página en su idioma.
+
+- Es HTML plano en `public/acerca/` y `public/en/about/`, hecho con el kit de [tasteskill](https://github.com/Leonxlnx/taste-skill) (MIT), copiado y recortado en `public/kit/` a los archivos que la página carga. No se editan esos archivos; el estilo propio está en `public/acerca/acerca.css`.
+- Lleva la misma política de seguridad que la app: nada en línea (ni `style=` ni `<script>` sin `src`), todo servido desde el propio dominio. Las tipografías son las de la app, copiadas a `public/fonts/landing/` por `scripts/copy-assets.mjs`.
+- El service worker no la guarda en el shell (`kit/`, `acerca/`, `en/` quedan fuera).
+- `e2e/about.spec.ts` comprueba que carga sin errores ni peticiones a otros sitios y que la política coincide con la de la app; `e2e/a11y.spec.ts` la pasa por axe.
+- Para cambiar un texto, cámbialo en las dos páginas.
+
 ## Desarrollo
 
 ```bash

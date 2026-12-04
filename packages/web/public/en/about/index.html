@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hilvana: PDF tools that never upload your files</title>
+<meta name="description" content="Merge, compress, sign, redact and convert PDF and Word files in your browser, free and without an account. Check your book for Amazon KDP before you upload it.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hilvana: PDF tools that never upload your files">
+<meta property="og:description" content="26 PDF tools that work in your browser, free and open source.">
+<meta property="og:image" content="https://pdf.jorgegrajales.dev/en/about/share.jpg">
+<meta property="og:url" content="https://pdf.jorgegrajales.dev/en/about/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://pdf.jorgegrajales.dev/en/about/">
+<link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/acerca/">
+<link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/about/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#edf0f2">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="stylesheet" href="/kit/system.css">
+<link rel="stylesheet" href="/kit/ui/cards.css">
+<link rel="stylesheet" href="/kit/motion/motion.css">
+<link rel="stylesheet" href="/kit/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/kit/layout/layout.css">
+<link rel="stylesheet" href="/kit/ui/base.css">
+<link rel="stylesheet" href="/kit/ui/window/fragment.css">
+<link rel="stylesheet" href="/kit/ui/doc/fragment.css">
+<link rel="stylesheet" href="/kit/ui/files/fragment.css">
+<link rel="stylesheet" href="/kit/ui/toggles/fragment.css">
+<link rel="stylesheet" href="/kit/ui/notify/fragment.css">
+<link rel="stylesheet" href="/kit/ui/checklist/fragment.css">
+<link rel="stylesheet" href="/kit/ui/search/fragment.css">
+<link rel="stylesheet" href="/kit/diagrams/diagram.css">
+<link rel="stylesheet" href="/kit/moments/counter-rolls/moment.css">
+<link rel="stylesheet" href="/kit/moments/pinned-chapters/moment.css">
+<link rel="stylesheet" href="/acerca/acerca.css">
+<script src="/kit/boot.js"></script>
+<script src="/kit/backgrounds/backgrounds.js"></script>
+<link rel="modulepreload" href="/kit/moments/moments.js">
+<link rel="modulepreload" href="/kit/moments/lib.js">
+<link rel="modulepreload" href="/kit/moments/counter-rolls/moment.js">
+<link rel="modulepreload" href="/kit/moments/pinned-chapters/moment.js">
+</head>
+<body>
+<!-- type: software
+     deal: hero collage, nav nav-mega, close close-word, footer footer-dark, rhythm space, buttons tonal,
+           mark: the client's own (icon.svg), ground sage, effect grain-gradient (the hero's art)
+     palette: the client's brand (linen, navy ink, thread teal) via start.mjs brand; type bricolage with the app's
+           own text face, Atkinson Hyperlegible Next
+     moments: pinned-chapters (#como), counter-rolls (#privacidad) -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><img class="logo-mark" src="/icon.svg" alt="" width="26" height="26">Hilvana</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#herramientas">Tools <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Arrange and convert</p>
+              <a href="/#/merge">Merge PDF<span>Several files in one</span></a>
+              <a href="/#/word">Word to PDF<span>With selectable text</span></a>
+              <a href="/#/toword">PDF to Word<span>Editable paragraphs and tables</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Sign and protect</p>
+              <a href="/#/sign">Sign<span>With your drawn signature</span></a>
+              <a href="/#/redact">Redact<span>Removes the text for real</span></a>
+              <a href="/#/compress">Compress<span>Down to the size you ask</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="/#/kdp">
+              <div class="panel"><img class="frame__img" src="/acerca/kdp-card.svg" alt="A book page with its inside margin marked" width="320" height="200" loading="lazy"></div>
+              <span class="t-card">Prepare for KDP</span>
+              <span class="t-small muted">Checks your book interior</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#kdp">KDP</a></div>
+      <div class="nav__item"><a class="nav__link" href="#privacidad">Privacy</a></div>
+      <div class="nav__item"><a class="nav__link" href="#preguntas">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="/acerca/" hreflang="es" lang="es">Español</a>
+      <a class="btn btn--primary" href="/#/merge">Open Hilvana</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">PDF tools that never upload your files</h1>
+        <p class="hero__lead">Merge, compress, sign and convert PDF and Word files in your browser. The page cannot send your documents to any other site: they stay on your computer.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/#/merge">Open Hilvana<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="https://github.com/gethilvana/hilvana">See the code</a></div>
+        <p class="hero__proof">26 free tools, no account. Open source under the MIT licence.</p>
+      </div>
+      <div class="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-seed="14">
+        <div class="ly-piece ly-piece--main" role="img" aria-label="Hilvana merging four files into a complete 21-page contract, without sending them to the internet">
+          <div aria-hidden="true">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Ready" data-work="Reading" data-done="Ready">
+            <div class="ui-win__bar">
+              <span class="ui-dots"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">Hilvana <i>/</i> <b>Merge PDF</b></span>
+              <span class="ui-spacer"></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 3.5h6v4H3zM7 8.5h6v4H7z"/></svg>Merge</span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 2.5v11M3.5 5h3M9.5 11h3"/></svg>Split</span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 2.5v4m0 3v4M5 5l3 2 3-2M5 11l3-2 3 2"/></svg>Compress</span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 11.5c2-3 3-6 4.5-6s.5 5 2 5 1.5-2 4.5-2"/></svg>Sign</span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>Word to PDF</span>
+                <span class="ui-win__label">Protect</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Redact</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Metadata</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols"><span>File</span><span>Contents</span><span>Status</span><span>Order</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">1</span><span class="ui-win__who">Lease_agreement.pdf</span><span class="ui-win__sub">12 pages · 1.4 MB</span><span class="ui-win__st is-done" data-st>Ready</span><span class="ui-win__age">1</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">2</span><span class="ui-win__who">Inventory_annex.pdf</span><span class="ui-win__sub">4 pages · 380 KB</span><span class="ui-win__st is-done" data-st>Ready</span><span class="ui-win__age">2</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">3</span><span class="ui-win__who">Building_quote.docx</span><span class="ui-win__sub">Word · 3 pages</span><span class="ui-win__st is-done" data-st>Ready</span><span class="ui-win__age">3</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">4</span><span class="ui-win__who">Handover_photos.pdf</span><span class="ui-win__sub">2 pages · 2.1 MB</span><span class="ui-win__st is-done" data-st>Ready</span><span class="ui-win__age">4</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">5</span><span class="ui-win__who">Clearance_letter.pdf</span><span class="ui-win__sub">1 page · 96 KB</span><span class="ui-win__st" data-st>Reading</span><span class="ui-win__age">5</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          </div>
+        </div>
+        <div class="ly-piece ly-piece--note d-card" aria-hidden="true" data-ly-steps="700">
+          <div class="d-card__row"><h5>Full_contract.pdf</h5><span class="d-chip" data-step data-step-at="4">Ready</span></div>
+          <div class="d-note__line" data-step><i>✓</i><span><b>4 files</b> merged, 21 pages</span></div>
+          <div class="d-note__line" data-step><i>✓</i><span>Author and dates <b>removed</b></span></div>
+          <div class="d-note__line" data-step><i>✓</i><span><b>0 bytes</b> sent to the internet</span></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="kdp" aria-labelledby="kdp-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="kdp-h">Hilvana checks your book before you upload it to KDP</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">Hilvana compares your book interior with Amazon KDP print rules: trim size, margins and page count. It tells you which page fails, why, and fixes it.</p>
+          <a class="link" href="/#/kdp">Open the KDP checker</a>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="Hilvana's KDP checker: a list of books and page 37 of one of them, its inside margin marked as too narrow for 214 pages" data-ui-pause-host>
+        <div class="app__pane app__pane--list" aria-hidden="true">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="2 issues" data-work="Checking" data-done="Ready">
+            <div class="ui-win__bar">
+              <span class="ui-dots"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">Hilvana <i>/</i> <b>Prepare for KDP</b></span>
+              <span class="ui-spacer"></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 2.5h8a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2z"/></svg>Books<em>9</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.5M8 10.5v.5"/></svg>With issues<em>3</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Ready<em>6</em></span>
+                <span class="ui-win__label">Trim sizes</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>6 × 9 in</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>5.5 × 8.5 in</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols"><span>Book</span><span>Interior</span><span>Status</span><span>Pages</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">NL</span><span class="ui-win__who">The Northern Lighthouse</span><span class="ui-win__sub">6 × 9 in · paperback</span><span class="ui-win__st is-you" data-st>2 issues</span><span class="ui-win__age">214</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">CC</span><span class="ui-win__who">Cat Colouring Book</span><span class="ui-win__sub">8.5 × 11 in · colouring</span><span class="ui-win__st is-done" data-st>Ready</span><span class="ui-win__age">96</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">GR</span><span class="ui-win__who">Grandma's Recipes</span><span class="ui-win__sub">7 × 10 in · colour</span><span class="ui-win__st is-done" data-st>Ready</span><span class="ui-win__age">132</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">TJ</span><span class="ui-win__who">Travel Journal</span><span class="ui-win__sub">5 × 8 in · blank pages</span><span class="ui-win__st" data-st>Checking</span><span class="ui-win__age">120</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">SP</span><span class="ui-win__who">Sea Poems</span><span class="ui-win__sub">5.5 × 8.5 in · hardcover</span><span class="ui-win__st is-you" data-st>1 issue</span><span class="ui-win__age">88</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">KG</span><span class="ui-win__who">The Kitchen Garden</span><span class="ui-win__sub">6 × 9 in · paperback</span><span class="ui-win__st is-done" data-st>Ready</span><span class="ui-win__age">176</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">BS</span><span class="ui-win__who">Bedtime Stories</span><span class="ui-win__sub">8 × 8 in · colour</span><span class="ui-win__st is-done" data-st>Ready</span><span class="ui-win__age">40</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">PS</span><span class="ui-win__who">Pocket Sudoku</span><span class="ui-win__sub">5 × 8 in · paperback</span><span class="ui-win__st is-you" data-st>1 issue</span><span class="ui-win__age">310</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">TB</span><span class="ui-win__who">The Bay</span><span class="ui-win__sub">6 × 9 in · paperback</span><span class="ui-win__st is-done" data-st>Ready</span><span class="ui-win__age">268</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" data-ui-loop aria-hidden="true">
+          <div class="ui ui-doc" data-ui="doc">
+            <article class="ui-doc__page">
+              <div class="ui-doc__label">The Northern Lighthouse · page 37 of 214</div>
+              <div class="ui-doc__title">4. The Night of the Storm</div>
+              <div class="ui-doc__text">The wind came before the rain. Marta climbed the spiral stair counting the steps, as her father had taught her, and lit the big lamp.</div>
+              <div class="ui-doc__text"><mark class="ui-doc__mark is-on">From the top she could see the whole coast</mark>, end to end, the village lights coming on one by one.</div>
+              <div class="ui-doc__text">Down in the harbour the fishermen tied their boats twice. Nobody had seen a sea like this since the winter the old pier sank.</div>
+              <div class="ui-doc__text"><mark class="ui-doc__mark" data-kind="Size" data-msg="The page is 6.14 × 9.21 in; KDP asks for 6 × 9 in without bleed." data-where="Pages 1 to 214">Marta wrote the time in the logbook</mark>: a quarter past eleven.</div>
+              <div class="ui-doc__text">The light swept the water every twelve seconds, as always, and the glass shook with every gust.</div>
+              <div class="ui-doc__text">At dawn the storm had passed, and the beach was left with timber, nets and a tin box shut with a padlock.</div>
+            </article>
+            <aside class="ui-doc__note ui-panel is-on">
+              <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Margin</span></div>
+              <div class="ui-doc__msg" data-doc-msg>The inside margin is 0.25 in; with 214 pages KDP asks for at least 0.5 in.</div>
+              <div class="ui-doc__where" data-doc-where>KDP paperback rules</div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2" id="como" data-moment="pinned-chapters" aria-labelledby="como-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="como-h">3 steps, no account, no upload</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Drop your PDF or Word files</h3>
+            <p>Drag PDF, Word files or photos onto the page. They are read in your browser, not on a server.</p>
+            <figure class="mo-pc__visual step-ui" role="img" aria-label="Six files read in the browser: four PDFs and two Word documents">
+              <div class="ui ui-files" data-ui="files" data-reading="Reading {n} of {total}" aria-hidden="true">
+                <div class="ui-files__status"><span class="ui-dot"></span><span data-files-status>6 files read</span></div>
+                <ul class="ui-files__grid">
+                  <li class="ui-file is-done"><span class="ui-file__icon"><img src="/kit/icons/pdf.svg" alt="" width="32" height="32" loading="lazy"></span><span class="ui-file__name">Lease_agreement.pdf</span><span class="ui-file__kind">PDF</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                  <li class="ui-file is-done"><span class="ui-file__icon"><img src="/kit/icons/docx.svg" alt="" width="32" height="32" loading="lazy"></span><span class="ui-file__name">Building_quote.docx</span><span class="ui-file__kind">Word</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                  <li class="ui-file is-done"><span class="ui-file__icon"><img src="/kit/icons/pdf.svg" alt="" width="32" height="32" loading="lazy"></span><span class="ui-file__name">Inventory_annex.pdf</span><span class="ui-file__kind">PDF</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                  <li class="ui-file is-done"><span class="ui-file__icon"><img src="/kit/icons/pdf.svg" alt="" width="32" height="32" loading="lazy"></span><span class="ui-file__name">Handover_photos.pdf</span><span class="ui-file__kind">PDF</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                  <li class="ui-file is-done"><span class="ui-file__icon"><img src="/kit/icons/docx.svg" alt="" width="32" height="32" loading="lazy"></span><span class="ui-file__name">Handover_record.docx</span><span class="ui-file__kind">Word</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                  <li class="ui-file is-done"><span class="ui-file__icon"><img src="/kit/icons/pdf.svg" alt="" width="32" height="32" loading="lazy"></span><span class="ui-file__name">Clearance_letter.pdf</span><span class="ui-file__kind">PDF</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                </ul>
+              </div>
+            </figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Choose the tool's options</h3>
+            <p>Each tool shows its options plainly. If something removes information, Hilvana asks you first.</p>
+            <figure class="mo-pc__visual step-ui" role="img" aria-label="The Compress options: at most 2 MB, remove metadata and keep the text selectable">
+              <div class="ui ui-panel ui-toggles" data-ui="toggles" aria-hidden="true">
+                <div class="ui-head">
+                  <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16"><path d="M8 2.5v4m0 3v4M5 5l3 2 3-2M5 11l3-2 3 2"/></svg>
+                  <div class="ui-title">Compress</div>
+                  <span class="ui-spacer"></span>
+                  <div class="ui-meta" data-tg-count>3 of 4 on</div>
+                </div>
+                <ul class="ui-toggles__list">
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">At most 2 MB</span><span class="ui-tg__sub">The gentlest setting that fits</span></span><span class="ui-switch is-on"><i></i></span></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Keep the text</span><span class="ui-tg__sub">You can search and copy it</span></span><span class="ui-switch is-on"><i></i></span></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Turn black and white</span><span class="ui-tg__sub">Only for scans</span></span><span class="ui-switch"><i></i></span></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Remove metadata</span><span class="ui-tg__sub">Author, program and dates</span></span><span class="ui-switch is-on"><i></i></span></li>
+                </ul>
+              </div>
+            </figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Download the checked PDF</h3>
+            <p>The result is saved on your computer. Hilvana checks it meets what you asked: the size, the pages, the signature.</p>
+            <figure class="mo-pc__visual step-ui" role="img" aria-label="Three notices: the file ready at 1.8 MB, 21 pages checked and the download saved">
+              <div class="ui ui-notify" data-ui="notify" aria-hidden="true">
+                <ul class="ui-notify__list" data-notify-list>
+                  <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Full_contract.pdf ready<time>now</time></span><span class="ui-note__body">1.8 MB, under the 2 MB you asked for</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Download</span></li>
+                  <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg></span><span class="ui-note__text"><span class="ui-note__title">21 pages checked<time>now</time></span><span class="ui-note__body">The same ones that went in, in the same order</span></span></li>
+                  <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Saved to Downloads<time>now</time></span><span class="ui-note__body">Your originals did not change</span></span></li>
+                </ul>
+              </div>
+            </figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section g2" id="herramientas" aria-labelledby="herramientas-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="herramientas-h">26 tools in five groups. <span class="muted">All free.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Redact a PDF for real</h3>
+            <p>Find a name or an e-mail address across the document and remove the text under it, not just cover it.</p>
+            <div class="panel" role="img" aria-label="A redaction in progress: three matches of an e-mail address, removed and checked">
+              <div class="stage stage--fade-b"><div class="at-rise fit at-low" data-ui-loop aria-hidden="true">
+                <div class="ui ui-panel ui-checks" data-ui="checklist">
+                  <div class="ui-checks__head"><div class="ui-title">Redact ana@company.example</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>2 of 4</div></div>
+                  <div class="ui-checks__bar"><i data-checks-bar></i></div>
+                  <ul class="ui-checks__list">
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">3 matches in 21 pages</span></li>
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Black boxes drawn</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Text underneath removed</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Checked: it can no longer be found</span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Reads scanned PDFs</h3>
+            <p>Text recognition runs on your computer, in English or Spanish, and the PDF ends up with text you can search.</p>
+            <div class="panel" role="img" aria-label="A search for the word rent finding matches inside a scanned contract">
+              <div class="stage stage--fade-b"><div class="at-rise fit to-edge" aria-hidden="true">
+                <div class="ui ui-panel ui-search" data-ui="search">
+                  <div class="ui-search__field"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-search__q"><span data-search-q>monthly rent</span><i class="ui-search__caret"></i></span><kbd class="ui-search__kbd">Ctrl F</kbd></div>
+                  <div class="ui-search__group">Scanned contract, 12 pages</div>
+                  <ul class="ui-search__list" data-search-list>
+                    <li class="ui-search__row is-sel"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg></span><span class="ui-search__t">The <b>monthly rent</b> shall be</span><span class="ui-search__m">p. 2</span></li>
+                    <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg></span><span class="ui-search__t">Yearly review of the <b>monthly rent</b></span><span class="ui-search__m">p. 3</span></li>
+                    <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg></span><span class="ui-search__t">Late payment of the <b>rent</b></span><span class="ui-search__m">p. 7</span></li>
+                  </ul>
+                  <div class="ui-search__foot"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd> to move</span><span><kbd>Enter</kbd> to open</span></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Sign a PDF by hand or with a certificate</h3>
+          <p>Draw your signature and place it, or sign with your .p12 certificate so any later change shows.</p>
+          <div class="panel" role="img" aria-label="A contract signed with a certificate: the signature is valid and the document has not changed">
+            <div class="stage stage--fade-b"><div class="at-rise fit at-low" aria-hidden="true">
+              <div class="d-card d-sign">
+                <div class="d-card__row"><h5>Full_contract.pdf</h5><span class="d-chip">Valid signature</span></div>
+                <div class="d-sign__stroke"><svg viewBox="0 0 240 60"><path d="M8 44c18-30 30-34 34-24s-6 22 4 18 18-30 26-28-4 26 6 24 14-16 22-14 2 14 10 12 20-12 30-10 26 2 40-4"/></svg></div>
+                <div class="d-note__line"><i>✓</i><span>Signed by <b>Ana Ruiz</b>, page 21</span></div>
+                <div class="d-note__line"><i>✓</i><span>Certificate <b>ana-ruiz.p12</b></span></div>
+                <div class="d-note__line"><i>✓</i><span><b>No changes</b> since signing</span></div>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Repeat the work with Hilvana in a terminal or Claude</h3>
+          <p>Save several steps as a recipe and run it on the web, with <code>npx hilvana</code> or from Claude through the MCP server.</p>
+          <div class="panel">
+            <div class="dg" data-diagram><script type="application/json">{"layout":"hub","alt":"A Hilvana recipe that runs in the browser, in a terminal with npm and in Claude.","center":{"label":"Your recipe"},"spokes":[{"label":"Browser","icon":"ui:globe"},{"label":"Terminal","icon":"ui:terminal"},{"label":"npm","icon":"npm"},{"label":"Claude","icon":"claude"},{"label":"GitHub","icon":"github"}]}</script></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="privacidad" aria-labelledby="privacidad-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="privacidad-h">Privacy the browser enforces</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="t-lead">The page's security policy blocks any connection to another site. No analytics, no ads and no accounts. After the first visit it also works offline.</p>
+          <a class="link" href="https://github.com/gethilvana/hilvana/blob/main/PRIVACY.md">Read the privacy policy</a>
+        </div>
+      </div>
+      <div class="grid stats" data-moment="counter-rolls">
+        <div class="stat span-3"><p class="t-stat" role="img">26</p><p class="t-small muted">tools on the web, all free</p></div>
+        <div class="stat span-3"><p class="t-stat" role="img">0</p><p class="t-small muted">files sent to a server</p></div>
+        <div class="stat span-3"><p class="t-stat" role="img">2</p><p class="t-small muted">languages: English and Spanish</p></div>
+        <div class="stat span-3"><p class="t-stat" role="img">3</p><p class="t-small muted">ways to use it: web, terminal and MCP</p></div>
+      </div>
+      <div class="faq faq--cols grid" id="preguntas">
+        <div class="faq__item span-6"><h3>Does Hilvana upload my files to a server?</h3><p>No. They are processed in your browser, and the page has no permission to send them to another site.</p></div>
+        <div class="faq__item span-6"><h3>How much does Hilvana cost?</h3><p>The 26 tools are free, with no file limit. The code is open source under the MIT licence.</p></div>
+        <div class="faq__item span-6"><h3>Does Hilvana work offline?</h3><p>Yes. After the first visit it stays saved in your browser, and you can install it as an app.</p></div>
+        <div class="faq__item span-6"><h3>What if my PDF has a password?</h3><p>Hilvana asks for it and uses it only on your computer. It is never stored and never leaves the page.</p></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Open Hilvana and drop in a PDF</h2><p class="t-lead">No account or install, in Chrome, Edge, Firefox or Safari.</p></div>
+        <a class="btn btn--primary" href="/#/merge">Open Hilvana<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Hilvana</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <p class="footer__lede">PDF tools that work in your browser.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#kdp">KDP checker</a></li><li><a href="#como">How it works</a></li><li><a href="#herramientas">Tools</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Privacy</h3><ul><li><a href="#privacidad">What it protects</a></li><li><a href="https://github.com/gethilvana/hilvana/blob/main/PRIVACY.md">Policy</a></li><li><a href="https://github.com/gethilvana/hilvana/blob/main/TERMS.md">Terms</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/gethilvana/hilvana">GitHub</a></li><li><a href="https://www.npmjs.com/package/hilvana">npm</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Questions</h3><ul><li><a href="#preguntas">Common questions</a></li><li><a href="https://github.com/gethilvana/hilvana/issues">Report a problem</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Hilvana, by <a href="https://jorgegrajales.dev">Jorge Grajales</a></span>
+        <span><a href="/acerca/" hreflang="es" lang="es">Español</a> &nbsp; Product names and logos are trademarks of their owners.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/kit/system.js"></script>
+<script type="module" src="/kit/motion/motion.js"></script>
+<script type="module" src="/kit/layout/layout.js"></script>
+<script type="module" src="/kit/diagrams/mount.js"></script>
+</body>
+</html>
