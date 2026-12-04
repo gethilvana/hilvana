@@ -70,3 +70,12 @@ test('the app links to the product page in its language', async ({ page }) => {
   await expect(page).toHaveURL(/\/acerca\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(PAGES[0]!.h1);
 });
+
+test('robots.txt points to the sitemap, and every page in it is served', async ({ page }) => {
+  const robots = await (await page.request.get('/robots.txt')).text();
+  expect(robots).toContain('Sitemap: https://pdf.jorgegrajales.dev/sitemap.xml');
+  const sitemap = await (await page.request.get('/sitemap.xml')).text();
+  const locs = [...sitemap.matchAll(/<loc>https:\/\/pdf\.jorgegrajales\.dev(\/[^<]*)<\/loc>/g)].map((m) => m[1]!);
+  expect(locs).toEqual(['/acerca/', '/en/about/', '/']);
+  for (const loc of locs) expect((await page.request.get(loc)).status(), loc).toBe(200);
+});

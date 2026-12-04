@@ -3,6 +3,7 @@
   "name": "io.github.gethilvana/hilvana",
   "title": "Hilvana",
   "description": "Verifiable PDF recipes on your machine: merge, sign, OCR, redact, compress, prepare KDP books.",
+  "websiteUrl": "https://pdf.jorgegrajales.dev/en/about/",
   "repository": {
     "url": "https://github.com/gethilvana/hilvana",
     "source": "github",
