@@ -11,6 +11,13 @@
   --alert-pale: #f6e1dd;
   --rule: #c5cdd6;
   --rule-soft: #dde2e8;
+  --ink-hover: #0c1829;
+  --warn: #b7791f;
+  --code-bg: #13233a;
+  --code-ink: #e8eef4;
+  --scrim: rgb(19 35 58 / 0.45);
+  /* Documents stay white in both appearances: a page, a signature pad, a thumbnail. */
+  --page: #ffffff;
 
   --display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
   --body: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
@@ -28,8 +35,37 @@
   --radius: 10px;
   --stitch: 7 5;
 
-  color-scheme: light;
+  color-scheme: light dark;
 }
+
+/* Dark appearance: the same thread on a night desk. Contrast on --linen / --paper:
+   ink 15.4 / 13.7, ink-2 10.3 / 9.2, ink-3 7.3 / 6.5, thread-strong 11.2 / 10.0, alert 8.2 / 7.3. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --linen: #0f1621;
+    --paper: #172130;
+    --ink: #e7edf3;
+    --ink-2: #b9c4d0;
+    --ink-3: #98a6b6;
+    --thread: #3cbfa9;
+    --thread-strong: #7fdccb;
+    --thread-pale: #143a34;
+    --alert: #ff8f7c;
+    --alert-pale: #3b2220;
+    --rule: #3b4859;
+    --rule-soft: #2a3646;
+    --ink-hover: #ffffff;
+    --warn: #e0a84a;
+    --code-bg: #0a0f17;
+    --code-ink: #e7edf3;
+    --scrim: rgb(0 0 0 / 0.6);
+  }
+}
+
+/* The parts of the page the browser draws, in the palette. */
+html, body { overflow-x: clip; }
+::selection { background: var(--thread-pale); color: var(--ink); }
+:root { accent-color: var(--thread); caret-color: var(--thread); scrollbar-color: var(--rule) transparent; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -143,12 +179,12 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
   padding: 0.55rem 0.75rem 0.55rem 0.55rem; border: 1px solid var(--rule-soft); border-radius: var(--radius); background: var(--paper);
 }
 .file.is-bad { border-color: var(--alert); background: var(--alert-pale); }
-.thumb { width: 42px; height: 54px; border-radius: 4px; overflow: hidden; background: var(--paper); border: 1px solid var(--rule); display: grid; place-items: center; position: relative; }
+.thumb { width: 42px; height: 54px; border-radius: 4px; overflow: hidden; background: var(--page); border: 1px solid var(--rule); display: grid; place-items: center; position: relative; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .thumb-blank { width: 60%; height: 2px; background: var(--rule); box-shadow: 0 6px 0 var(--rule), 0 12px 0 var(--rule); }
 .file-main { display: grid; min-width: 0; }
 .file-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.file-meta { color: var(--ink-2); font-size: var(--t-s); }
+.file-meta { color: var(--ink-2); font-size: var(--t-s); font-variant-numeric: tabular-nums; }
 .file-error { color: var(--alert); font-size: var(--t-s); }
 .file.is-locked { border-color: var(--rule); background: var(--paper); }
 .file-password { display: grid; gap: 0.3rem; margin-top: 0.5rem; max-width: 26rem; }
@@ -157,24 +193,24 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .file-password input { flex: 1 1 9rem; min-width: 0; min-height: 40px; padding: 0.45rem 0.6rem; border: 1px solid var(--rule); border-radius: 8px; }
 .file-password input:focus { border-color: var(--thread); }
 .file-note { color: var(--ink-2); font-size: var(--t-s); padding-left: 1.2rem; position: relative; }
-.file-note::before { content: ''; position: absolute; left: 0.1rem; top: 0.45em; width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 2px solid #b7791f; }
+.file-note::before { content: ''; position: absolute; left: 0.1rem; top: 0.45em; width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 2px solid var(--warn); }
 .file-actions { display: flex; gap: 0.15rem; }
 .file-warnings { font-size: var(--t-s); color: var(--ink-2); margin-top: 0.2rem; }
 .file-warnings summary { cursor: pointer; }
 .file-warnings ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
 
 .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: none; border-radius: 8px; cursor: pointer; color: var(--ink-2); }
-.icon-btn svg { width: 16px; height: 16px; fill: currentColor; }
+.icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
 .icon-btn:hover:not(:disabled) { background: var(--linen); color: var(--ink); }
-.icon-btn:disabled { opacity: 0.3; cursor: default; }
+.icon-btn:disabled { opacity: 0.35; cursor: default; }
 .icon-btn-small { width: 28px; height: 28px; }
 
 /* ---------- Buttons ---------- */
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; border-radius: var(--radius); border: 1.5px solid transparent; padding: 0.55rem 1rem; cursor: pointer; text-decoration: none; font-weight: 700; line-height: 1.2; }
 .btn-primary { background: var(--ink); color: var(--paper); }
-.btn-primary:hover:not(:disabled) { background: #0c1829; }
-.btn-primary:disabled { background: var(--rule); color: var(--paper); cursor: not-allowed; }
+.btn-primary:hover:not(:disabled) { background: var(--ink-hover); }
+.btn-primary:disabled { background: var(--rule-soft); color: var(--ink-3); cursor: not-allowed; }
 .btn-thread { background: var(--paper); color: var(--thread-strong); border-color: var(--thread); }
 .btn-thread:hover { background: var(--thread-pale); }
 .btn-quiet { background: none; color: var(--ink); border-color: var(--rule); font-weight: 400; }
@@ -232,7 +268,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .saved-list { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .saved-list legend { font-weight: 700; font-size: var(--t-s); margin-bottom: 0.35rem; padding: 0; }
 .saved-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.7rem 0.85rem; border: 1px solid var(--rule-soft); border-radius: 10px; background: var(--paper); }
-.saved-item.is-chosen { border-color: var(--thread); box-shadow: inset 3px 0 0 var(--thread); }
+.saved-item.is-chosen { border-color: var(--thread); background: var(--thread-pale); }
 .saved-pick { display: flex; align-items: flex-start; gap: 0.6rem; flex: 1 1 14rem; min-width: 0; cursor: pointer; }
 .saved-pick input { accent-color: var(--thread); width: 1.1rem; height: 1.1rem; margin-top: 0.2rem; flex: none; }
 .saved-text { display: grid; gap: 0.15rem; min-width: 0; }
@@ -269,7 +305,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .page-toggle { position: relative; display: block; width: 100%; aspect-ratio: 0.77; padding: 6px; border: 1px solid var(--rule-soft); border-radius: 8px; background: var(--linen); cursor: pointer; }
 .page[draggable='true'] .page-toggle { cursor: grab; }
 .page-img { display: grid; place-items: center; width: 100%; height: 100%; container-type: size; }
-.page-img img { max-width: 100cqw; max-height: 100cqh; background: var(--paper); box-shadow: 0 0 0 1px var(--rule-soft); transform: rotate(var(--turn, 0deg)); transition: transform 220ms ease; }
+.page-img img { max-width: 100cqw; max-height: 100cqh; background: var(--page); box-shadow: 0 0 0 1px var(--rule-soft); transform: rotate(var(--turn, 0deg)); transition: transform 220ms ease; }
 /* A quarter turn swaps width and height, so the page must fit the box sideways. */
 .page-img.is-quarter img { max-width: 100cqh; max-height: 100cqw; }
 .page.is-removed .page-img { opacity: 0.3; }
@@ -283,10 +319,10 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 
 .signature { gap: 0.75rem; }
 .signature .segmented { justify-self: start; }
-.signature-pad { width: 100%; height: 170px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper) linear-gradient(transparent calc(100% - 44px), var(--rule-soft) calc(100% - 44px), var(--rule-soft) calc(100% - 43px), transparent calc(100% - 43px)); touch-action: none; cursor: crosshair; }
+.signature-pad { width: 100%; height: 170px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--page) linear-gradient(transparent calc(100% - 44px), var(--rule-soft) calc(100% - 44px), var(--rule-soft) calc(100% - 43px), transparent calc(100% - 43px)); touch-action: none; cursor: crosshair; }
 .signature-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .signature-upload { display: grid; gap: 0.75rem; justify-items: start; }
-.signature-preview { max-height: 110px; border: 1px solid var(--rule-soft); border-radius: 8px; padding: 0.5rem; background: var(--paper); }
+.signature-preview { max-height: 110px; border: 1px solid var(--rule-soft); border-radius: 8px; padding: 0.5rem; background: var(--page); }
 
 /* ---------- Metadata ---------- */
 
@@ -306,7 +342,8 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 
 /* ---------- Result ---------- */
 
-.result { margin-top: 2rem; display: grid; gap: 1rem; justify-items: start; padding: 1.5rem; border-radius: var(--radius-sheet); background: var(--paper); border: 2px dashed var(--thread); }
+.result { margin-top: 2rem; display: grid; gap: 1rem; justify-items: start; padding: 1.5rem; border-radius: var(--radius-sheet); background: var(--paper); border: 2px solid var(--thread); }
+.result-more { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: start; }
 .result:focus { outline: none; }
 .result h2 { font-size: var(--t-xl); }
 .result .files { width: 100%; }
@@ -315,7 +352,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .recipe { width: 100%; }
 .recipe summary { cursor: pointer; font-weight: 700; }
 .recipe .hint { margin: 0.5rem 0; max-width: 64ch; }
-.recipe pre { margin: 0 0 0.6rem; padding: 0.9rem 1rem; background: var(--ink); color: #e8eef4; border-radius: var(--radius); overflow-x: auto; font-size: var(--t-xs); line-height: 1.5; }
+.recipe pre { margin: 0 0 0.6rem; padding: 0.9rem 1rem; background: var(--code-bg); color: var(--code-ink); border-radius: var(--radius); overflow-x: auto; font-size: var(--t-xs); line-height: 1.5; }
 .recipe pre code { background: none; padding: 0; color: inherit; }
 
 /* ---------- Footer & dialog ---------- */
@@ -325,9 +362,9 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .privacy-icon { width: 16px; height: 16px; fill: var(--thread-pale); stroke: var(--thread); stroke-width: 1.4; }
 .foot-meta { font-size: var(--t-s); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
 
-.dialog { border: 0; border-radius: var(--radius-sheet); padding: 1.75rem; max-width: min(560px, calc(100vw - 2rem)); color: var(--ink); display: none; }
+.dialog { border: 1px solid var(--rule-soft); border-radius: var(--radius-sheet); padding: 1.75rem; max-width: min(560px, calc(100vw - 2rem)); color: var(--ink); background: var(--paper); display: none; }
 .dialog[open] { display: grid; gap: 0.9rem; }
-.dialog::backdrop { background: rgb(19 35 58 / 0.45); }
+.dialog::backdrop { background: var(--scrim); }
 .dialog h2 { font-size: var(--t-xl); }
 .dialog p { max-width: 60ch; }
 .dialog form { margin-top: 0.4rem; }
@@ -357,6 +394,17 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
   .action { justify-items: stretch; }
   .meta-list dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .foot { padding: 1rem; }
+}
+
+/* Fingers: hit areas of 44px, and the drop zone says what a phone can do. */
+.drop-title-touch { display: none; }
+@media (pointer: coarse) {
+  .icon-btn { width: 44px; height: 44px; }
+  .icon-btn-small { width: 40px; height: 40px; }
+  .drop-title { display: none; }
+  .drop-title-touch { display: block; }
+  .drop-or { display: none; }
+  .segmented button { min-height: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -399,7 +447,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 }
 /* Placing the signature on the page */
 .sign-place { display: grid; gap: 0.5rem; }
-.sign-page { position: relative; width: 100%; max-width: 520px; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: #fff; user-select: none; -webkit-user-select: none; }
+.sign-page { position: relative; width: 100%; max-width: 520px; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--page); user-select: none; -webkit-user-select: none; }
 .sign-page > img { display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
 .sign-box { position: absolute; border: 2px dashed var(--thread); border-radius: 4px; background: rgba(255, 255, 255, 0.35); cursor: move; touch-action: none; box-sizing: border-box; }
 .sign-box:focus-visible { outline: 3px solid var(--thread); outline-offset: 2px; }
@@ -408,5 +456,5 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 /* Big enough to grab with a finger, drawn as a small corner. */
 .sign-handle { position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; }
 .sign-handle::after { content: ''; position: absolute; right: 9px; bottom: 9px; width: 10px; height: 10px; background: var(--thread); border-radius: 2px; }
-.agent-adjusted { display: grid; gap: 0.35rem; padding: 0.6rem 0.75rem; border-left: 4px solid var(--alert); background: var(--paper-2, rgba(0, 0, 0, 0.03)); border-radius: 4px; }
+.agent-adjusted { display: grid; gap: 0.35rem; padding: 0.6rem 0.75rem; border: 1px solid var(--alert); background: var(--alert-pale); border-radius: 8px; }
 .agent-adjusted p { margin: 0; font-weight: 600; }

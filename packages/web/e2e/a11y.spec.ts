@@ -31,6 +31,28 @@ test('result panel and privacy dialog have no violations', async ({ page }) => {
   expect(summary(await axe(page))).toEqual([]);
 });
 
+// The dark appearance (prefers-color-scheme: dark) holds the same contrast: every tool, with files.
+test.describe('dark appearance', () => {
+  test.use({ colorScheme: 'dark' });
+  for (const [tool, files] of TOOLS) {
+    test(`${tool}: no WCAG 2.1 AA violations in dark mode`, async ({ page }) => {
+      await open(page, tool);
+      await addFiles(page, ...files);
+      expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(15, 22, 33)');
+      expect(summary(await axe(page))).toEqual([]);
+    });
+  }
+  test('result panel and privacy dialog in dark mode', async ({ page }) => {
+    await open(page, 'merge');
+    await addFiles(page, 'factura-octubre.pdf', 'factura-noviembre.pdf');
+    await runTool(page);
+    await page.locator('.recipe summary').click();
+    expect(summary(await axe(page))).toEqual([]);
+    await page.getByRole('button', { name: 'Cómo comprobarlo' }).click();
+    expect(summary(await axe(page))).toEqual([]);
+  });
+});
+
 test('English pages have no violations either', async ({ page }) => {
   await open(page, 'stamp', 'en');
   await addFiles(page, 'factura-octubre.pdf');

@@ -41,8 +41,9 @@ export function DropZone({ s, tool, compact, onFiles }: { s: Strings; tool: Tool
       ) : (
         <>
           <p class="drop-title">{s.drop.title}</p>
+          <p class="drop-title drop-title-touch">{s.drop.titleTouch}</p>
           <p class="drop-sub">
-            {s.drop.or}{' '}
+            <span class="drop-or">{s.drop.or}</span>{' '}
             <button type="button" class="btn btn-thread" onClick={() => input.current?.click()}>{s.drop.choose}</button>
           </p>
           <p class="drop-accepts">{tool.single ? (tool.accept === 'docs' ? s.accepts.one : tool.accept === 'pdf' ? s.accepts.onePdf : accepts) : accepts}</p>

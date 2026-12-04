@@ -33,7 +33,7 @@ const es = {
   language: 'Idioma',
   tools: 'Herramientas',
   groups: { arrange: 'Unir y ordenar', convert: 'Convertir', mark: 'Firmar y marcar', reduce: 'Reducir y proteger', automate: 'Automatizar' },
-  drop: { title: 'Suelta tus archivos aquí', or: 'o', choose: 'elige archivos', again: 'Agregar más archivos' },
+  drop: { title: 'Suelta tus archivos aquí', titleTouch: 'Agrega tus archivos', or: 'o', choose: 'Elegir archivos', again: 'Agregar más archivos' },
   accepts: { pdf: 'PDF', pdfWord: 'PDF o Word (.docx)', word: 'Word (.docx)', images: 'Imágenes PNG, JPG o HEIC (iPhone)', any: 'PDF, Word o imágenes', one: 'Un PDF o Word', onePdf: 'Un PDF' },
   file: {
     pages: (n: number) => (n === 1 ? '1 página' : `${n} páginas`),
@@ -471,7 +471,7 @@ const en: Strings = {
   language: 'Language',
   tools: 'Tools',
   groups: { arrange: 'Combine and arrange', convert: 'Convert', mark: 'Sign and mark', reduce: 'Reduce and protect', automate: 'Automate' },
-  drop: { title: 'Drop your files here', or: 'or', choose: 'choose files', again: 'Add more files' },
+  drop: { title: 'Drop your files here', titleTouch: 'Add your files', or: 'or', choose: 'Choose files', again: 'Add more files' },
   accepts: { pdf: 'PDF', pdfWord: 'PDF or Word (.docx)', word: 'Word (.docx)', images: 'PNG, JPG or HEIC (iPhone) images', any: 'PDF, Word or images', one: 'One PDF or Word file', onePdf: 'One PDF' },
   file: {
     pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
