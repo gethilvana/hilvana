@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.28.0 · 2026-12-04
+
+**Design review of the web**, using four outside design skills (Hallmark, Impeccable, Taste Skill, anti-ui-slop) and Apple's Human Interface Guidelines, then measured with Lighthouse and axe. The app is a tool people work in, so the review held it to "the tool disappears into the task": its identity (the stitched thread, Bricolage and Atkinson Hyperlegible) stays, and the fixes are in how it behaves.
+
+- **Dark appearance.** The site follows the system's light or dark setting.
+  - Every colour is now a token; dark mode measured at ink 15.4:1, secondary text 10.3:1, thread 11.2:1 and alert 8.2:1 on the background.
+  - Documents stay white in both appearances: thumbnails, page previews, the signature pad and its preview.
+  - The browser's address bar colour follows the appearance.
+- **The result reads as a result.**
+  - Its frame is solid instead of dashed; a dashed line already means "drop files here".
+  - When there is one file, "Download" (or "Save or share" on phones) becomes the filled main button.
+  - "Save recipe" and "Start over" sit side by side.
+- **Phones and tablets.**
+  - On a touch screen the drop zone says "Add your files" instead of "Drop your files here", which a phone cannot do.
+  - The move and remove buttons on each file are 44 px.
+- **Smaller fixes:**
+  - "Choose files" is capitalized like every other button.
+  - File sizes use tabular figures.
+  - Text selection, caret, checkboxes and scrollbars use the palette.
+  - A disabled main button is easier to read (4.6:1).
+  - Two coloured bars down one side of a box (a chosen saved recipe, the agent's adjusted-plan notice) became full borders with a tint.
+  - The pending-file note's amber is a token.
+  - `robots.txt` added (Lighthouse SEO).
+- **Measured:**
+  - Lighthouse on merge, sign, KDP, recipes and the agent page, desktop and mobile, light and dark: 100 for accessibility, best practices and SEO, 99 to 100 for performance.
+  - axe (WCAG 2.1 AA) now also runs on every tool in dark mode, with files loaded, plus the result panel and the privacy dialog.
+  - A touch-screen test checks the drop-zone wording and the 44 px buttons.
+
 ## 0.27.2 · 2026-12-04
 
 Findings from an AI agent that tested production with synthetic PDFs.

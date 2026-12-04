@@ -51,7 +51,7 @@ function ShareButton({ s, bytes, name, type, primary }: { s: Strings; bytes: Uin
   );
 }
 
-function OutputRow({ s, out, share }: { s: Strings; out: Output; share: boolean }) {
+function OutputRow({ s, out, share, only }: { s: Strings; out: Output; share: boolean; only: boolean }) {
   const url = useObjectUrl(out.bytes, out.type ?? 'application/pdf');
   const [thumb, setThumb] = useState<string>();
   useEffect(() => {
@@ -78,8 +78,8 @@ function OutputRow({ s, out, share }: { s: Strings; out: Output; share: boolean 
         <span class="file-meta">{[out.type && out.type !== DOCX_TYPE ? s.result.pixels(out.width ?? 0, out.height ?? 0) : s.result.pages(out.pageCount), formatSize(out.bytes.byteLength)].join(', ')}</span>
       </div>
       <div class="output-actions">
-        {share && <ShareButton s={s} bytes={out.bytes} name={out.name} type={out.type ?? 'application/pdf'} />}
-        <a class={`btn ${share ? 'btn-quiet' : 'btn-thread'} btn-download`} href={url} download={out.name}>{s.result.download}</a>
+        {share && <ShareButton s={s} bytes={out.bytes} name={out.name} type={out.type ?? 'application/pdf'} primary={only} />}
+        <a class={`btn ${share ? 'btn-quiet' : only ? 'btn-primary' : 'btn-thread'} btn-download`} href={url} download={out.name}>{s.result.download}</a>
       </div>
     </li>
   );
@@ -133,7 +133,7 @@ export function ResultPanel({ s, result, onReset, save }: {
   return (
     <section class="result" aria-labelledby="result-title" tabIndex={-1} id="result">
       <h2 id="result-title">{s.result.title}</h2>
-      <ol class="files">{result.outputs.map((o) => <OutputRow key={o.name} s={s} out={o} share={share} />)}</ol>
+      <ol class="files">{result.outputs.map((o) => <OutputRow key={o.name} s={s} out={o} share={share} only={result.outputs.length === 1} />)}</ol>
       {result.outputs.length > 1 && <ZipLink s={s} outputs={result.outputs} name={result.zipName ?? 'hilvana.zip'} share={share} />}
       {result.notes.length > 0 && <ul class="notes">{result.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       {result.warnings.length > 0 && (
@@ -149,8 +149,10 @@ export function ResultPanel({ s, result, onReset, save }: {
           }}>{copied ? s.result.copied : s.result.copy}</button>
         </details>
       )}
-      {save && ('blocked' in save ? <p class="hint">{s.saved.cannotSave}</p> : <SaveRecipe s={s} defaultName={save.defaultName} onSave={save.onSave} />)}
-      <button type="button" class="btn btn-quiet" onClick={onReset}>{s.result.again}</button>
+      <div class="result-more">
+        {save && ('blocked' in save ? <p class="hint">{s.saved.cannotSave}</p> : <SaveRecipe s={s} defaultName={save.defaultName} onSave={save.onSave} />)}
+        <button type="button" class="btn btn-quiet" onClick={onReset}>{s.result.again}</button>
+      </div>
     </section>
   );
 }

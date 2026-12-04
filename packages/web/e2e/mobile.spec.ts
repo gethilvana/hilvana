@@ -48,3 +48,16 @@ test('closing the share sheet is not an error', async ({ page }) => {
   await page.getByRole('button', { name: 'Save or share' }).click();
   await expect(page.locator('.result .file-error')).toHaveCount(0);
 });
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true });
+  test('the drop zone asks to add files, and file buttons are big enough for a finger', async ({ page }) => {
+    await open(page, 'merge');
+    await expect(page.locator('.drop-title-touch')).toHaveText('Agrega tus archivos');
+    await expect(page.getByText('Suelta tus archivos aquí')).toBeHidden();
+    await addFiles(page, 'factura-octubre.pdf', 'factura-noviembre.pdf');
+    const box = await page.getByRole('button', { name: 'Quitar factura-octubre.pdf' }).boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  });
+});
