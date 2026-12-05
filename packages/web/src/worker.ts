@@ -112,9 +112,11 @@ async function handle(msg: ToWorker): Promise<void> {
           lang: msg.lang, word: convertOnce, textFonts: loadTextFonts, confirmed: true, kdpHints: KDP_HINTS[msg.lang],
           ocr: { assets: ocrAssets, pageWords: async (page) => provided?.[page] },
         });
+        // Nothing to flatten or clean: no copy (on a signed PDF it would only lose the signature).
+        if (res.unchanged) return post({ type: 'done', job: msg.job, outputs: [], notes: [...res.notes, t(msg.lang, 'note.unchanged')], warnings: [], unchanged: true });
         const outputs: Output[] = res.outputs.map((o) => ({ name: o.filename, bytes: o.bytes, pageCount: o.pageCount }));
         const unmet = res.goals.filter((g) => !g.met);
-        return post({ type: 'done', job: msg.job, outputs, notes: [...res.notes, ...unmet.map((g) => g.message)], warnings: res.warnings, pending: unmet.length }, outputs.map((o) => o.bytes.buffer));
+        return post({ type: 'done', job: msg.job, outputs, notes: [...res.notes, ...unmet.map((g) => g.message)], warnings: res.warnings, pending: unmet.length, kept: res.keptAnnotations }, outputs.map((o) => o.bytes.buffer));
       } catch (err) {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }
@@ -128,11 +130,18 @@ async function handle(msg: ToWorker): Promise<void> {
         const res = await runBatch(msg.recipe, inputs, { lang: msg.lang, kdpHints: KDP_HINTS[msg.lang], word: convertOnce, textFonts: loadTextFonts, confirmed: true, ocr: { assets: ocrAssets } });
         const outputs: Output[] = res.outputs.map((o) => ({ name: o.filename, bytes: o.bytes, pageCount: o.pageCount }));
         const done = res.items.filter((i) => i.result);
-        const notes = [t(msg.lang, 'batch.done', { ok: res.succeeded, total: res.items.length }), ...done.flatMap((i) => i.result!.goals.filter((g) => !g.met).map((g) => `${i.input}: ${g.message}`))];
+        const same = done.filter((i) => i.result!.unchanged);
+        const notes = [
+          t(msg.lang, 'batch.done', { ok: res.succeeded, total: res.items.length }),
+          ...same.map((i) => `${i.input}: ${t(msg.lang, 'note.unchanged')}`),
+          ...done.flatMap((i) => i.result!.goals.filter((g) => !g.met).map((g) => `${i.input}: ${g.message}`)),
+        ];
         const warnings = [...res.items.flatMap((i) => (i.issues ?? []).map((x) => x.message)), ...new Set(done.flatMap((i) => i.result!.warnings))];
+        const kept = done.reduce((n, i) => n + i.result!.keptAnnotations, 0);
+        if (!outputs.length && same.length && same.length === done.length) return post({ type: 'done', job: msg.job, outputs, notes, warnings, unchanged: true });
         if (!outputs.length) return post({ type: 'failed', job: msg.job, error: warnings.join(' ') });
         const pending = done.reduce((n, i) => n + i.result!.goals.filter((g) => !g.met).length, 0);
-        return post({ type: 'done', job: msg.job, outputs, notes, warnings, pending }, outputs.map((o) => o.bytes.buffer));
+        return post({ type: 'done', job: msg.job, outputs, notes, warnings, pending, kept }, outputs.map((o) => o.bytes.buffer));
       } catch (err) {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }
@@ -197,14 +206,26 @@ async function handle(msg: ToWorker): Promise<void> {
         const file = files.get(msg.id);
         if (!file) return post({ type: 'failed', job: msg.job, error: 'missing file' });
         const stem = file.name.replace(/\.[^.]+$/, '');
-        const { bytes, report } = await core.pdfToWord(file.bytes, { pages: msg.pages, title: stem, wasmUrl: new URL('../pdfjs/wasm/', self.location.href).href });
+        // Recognize first: the same OCR step as the OCR tool, with the words read on the page side.
+        let source = file.bytes;
+        const ocrNotes: string[] = [];
+        if (msg.ocr) {
+          const words = msg.ocr.words;
+          const res = await run({ version: 1, steps: [{ op: 'ocr', language: msg.ocr.language }] }, [{ name: file.name, bytes: file.original, password: file.password }], {
+            lang: msg.lang, confirmed: true, ocr: { assets: ocrAssets, pageWords: async (page) => words[page] },
+          });
+          source = res.bytes;
+          ocrNotes.push(...res.notes);
+        }
+        const recognizedPages = msg.ocr ? Object.keys(msg.ocr.words).map(Number) : undefined;
+        const { bytes, report } = await core.pdfToWord(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: new URL('../pdfjs/wasm/', self.location.href).href });
         const outputs: Output[] = [{ name: `${stem}.docx`, bytes, pageCount: report.pages, type: DOCX_TYPE }];
-        const notes = [t(msg.lang, 'note.toWord', { paragraphs: report.paragraphs, tables: report.tables, images: report.images })];
+        const notes = [...ocrNotes, t(msg.lang, 'note.toWord', { paragraphs: report.paragraphs, tables: report.tables, images: report.images })];
         const warnings = [
-          ...(report.scannedPages.length ? [t(msg.lang, 'note.toWordScanned', { pages: report.scannedPages.join(', ') })] : []),
+          ...(report.scannedPages.length ? [t(msg.lang, msg.ocr ? 'note.toWordStillScanned' : 'note.toWordScannedWeb', { pages: report.scannedPages.join(', ') })] : []),
           ...(report.unreadablePages.length ? [t(msg.lang, 'note.toWordUnreadable', { pages: report.unreadablePages.join(', ') })] : []),
         ];
-        return post({ type: 'done', job: msg.job, outputs, notes, warnings }, [bytes.buffer]);
+        return post({ type: 'done', job: msg.job, outputs, notes, warnings, scanned: report.scannedPages }, [bytes.buffer]);
       } catch (err) {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }

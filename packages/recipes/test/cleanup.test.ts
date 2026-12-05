@@ -44,6 +44,28 @@ describe('flatten step', { timeout: 60_000 }, () => {
     const res = await run(recipe({ op: 'flatten' }), files, { lang: 'es', confirmed: true });
     expect((await inspect(res.outputs[0]!.bytes)).form).toBeUndefined();
     expect(res.notes[0]).toMatch(/^Se aplanaron \d+ campos y 0 anotaciones/);
+    expect(res.unchanged).toBe(false);
+  });
+
+  it('says when nothing changed, and how many annotations it left as they were', async () => {
+    const plain = await run(recipe({ op: 'flatten' }), [{ name: 'p.pdf', bytes: await makePdf(1) }], { lang: 'es', confirmed: true });
+    expect(plain.unchanged).toBe(true);
+    expect(plain.notes).toEqual(['No había campos ni anotaciones que aplanar.']);
+
+    // A sticky note: its text only shows when opened, so it stays a note.
+    const doc = await PDFDocument.load(await makePdf(1));
+    const ctx = doc.context;
+    const note = ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Text', Rect: [10, 10, 30, 30], Contents: PDFString.of('Revisar') }));
+    doc.getPage(0).node.set(PDFName.of('Annots'), ctx.obj([note]));
+    const kept = await run(recipe({ op: 'flatten' }), [{ name: 'n.pdf', bytes: await doc.save() }], { lang: 'es', confirmed: true });
+    expect(kept.unchanged).toBe(true);
+    expect(kept.keptAnnotations).toBe(1);
+    expect(kept.notes.join(' ')).toMatch(/1 notas adhesivas o adjuntos quedaron igual/);
+    expect(kept.notes.join(' ')).not.toMatch(/No había/);
+
+    // In a longer recipe the copy is still made: another step changed the file.
+    const two = await run({ version: 1, steps: [{ op: 'flatten' }, { op: 'rotate', angle: 90 }] }, [{ name: 'p.pdf', bytes: await makePdf(1) }], { lang: 'es', confirmed: true });
+    expect(two.unchanged).toBe(false);
   });
 });
 
@@ -65,6 +87,8 @@ describe('sanitize step', { timeout: 60_000 }, () => {
 
     const clean = await run(recipe({ op: 'sanitize' }), [{ name: 'c.pdf', bytes: await makePdf(1) }], { lang: 'en', confirmed: true });
     expect(clean.notes).toContain('The file had no scripts, attachments or external links.');
+    expect(clean.unchanged).toBe(true);
+    expect(res.unchanged).toBe(false);
   });
 
   it('none of the three is offered to the integrated agent yet', () => {

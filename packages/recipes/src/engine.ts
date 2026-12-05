@@ -142,6 +142,10 @@ export interface RunResult {
   notes: string[];
   /** The KDP check of the (first) result, when the recipe has goals.kdp or a kdpPrepare step. */
   kdp?: core.KdpReport;
+  /** Nothing to change: every step was flatten or sanitize with nothing to do. The web, CLI and MCP make no copy. */
+  unchanged: boolean;
+  /** Annotations flatten left as they were (they only show when opened, or carry no appearance). */
+  keptAnnotations: number;
 }
 
 /** What kind of file an input is. Certificates have no magic number, so they are told by their name. */
@@ -535,11 +539,12 @@ export async function run(
 
   let doc: Uint8Array | undefined;
   const notes: string[] = [];
+  const noop = { count: 0, kept: 0 };
   const steps = withSource(recipe.steps);
   for (const [i, step] of steps.entries()) {
     if (inPlace && step.op === 'merge') { doc = originals.find((f) => f.name === docs[0]!.name)!.bytes; continue; }
     try {
-      doc = await apply(step, doc, { byName, pdfs, images, notes, lang, goals: recipe.goals, fonts: opts.textFonts ?? (() => fallbackTextFonts()), passwords, ocr: opts.ocr });
+      doc = await apply(step, doc, { byName, pdfs, images, notes, noop, lang, goals: recipe.goals, fonts: opts.textFonts ?? (() => fallbackTextFonts()), passwords, ocr: opts.ocr });
     } catch (err) {
       throw new RecipeError([issueFromError(err, lang, i + 1)]);
     }
@@ -612,6 +617,10 @@ export async function run(
     steps: p.steps,
     warnings: p.warnings,
     notes,
+    // Every step of the recipe was flatten or sanitize and found nothing to change, on one document: the
+    // result is a copy of the input (minus, on a signed PDF, its signature). Surfaces offer no copy then.
+    unchanged: docs.length === 1 && recipe.steps.length > 0 && noop.count === recipe.steps.length,
+    keptAnnotations: noop.kept,
     ...(kdp ? { kdp } : {}),
   };
 }
@@ -639,7 +648,7 @@ export function formatPages(pages: number[]): string {
 async function apply(
   step: Step,
   doc: Uint8Array | undefined,
-  ctx: { byName: Map<string, Uint8Array>; pdfs: InputFile[]; images: InputFile[]; notes: string[]; lang: Lang; goals?: Goals; fonts: core.FontSource; passwords: Map<string, string | undefined>; ocr?: EngineOptions['ocr'] },
+  ctx: { byName: Map<string, Uint8Array>; pdfs: InputFile[]; images: InputFile[]; notes: string[]; noop?: { count: number; kept: number }; lang: Lang; goals?: Goals; fonts: core.FontSource; passwords: Map<string, string | undefined>; ocr?: EngineOptions['ocr'] },
 ): Promise<Uint8Array> {
   const need = () => doc as Uint8Array;
   switch (step.op) {
@@ -735,7 +744,15 @@ async function apply(
     }
     case 'flatten': {
       const { bytes, report } = await core.flatten(need(), { forms: step.forms, annotations: step.annotations });
-      ctx.notes.push(report.fields || report.annotations ? t(ctx.lang, 'note.flatten', { fields: report.fields, annotations: report.annotations }) : t(ctx.lang, 'note.flattenNothing'));
+      const changed = report.fields + report.annotations + report.removed > 0;
+      const kept = report.kept.notes + report.kept.noAppearance;
+      // "Nothing to flatten" would be wrong when annotations were there and were left on purpose.
+      if (report.fields || report.annotations) ctx.notes.push(t(ctx.lang, 'note.flatten', { fields: report.fields, annotations: report.annotations }));
+      else if (!kept) ctx.notes.push(t(ctx.lang, 'note.flattenNothing'));
+      if (ctx.noop) ctx.noop.kept += kept;
+      if (report.kept.notes) ctx.notes.push(t(ctx.lang, 'note.flattenKeptNotes', { count: report.kept.notes }));
+      if (report.kept.noAppearance) ctx.notes.push(t(ctx.lang, 'note.flattenKeptNoAppearance', { count: report.kept.noAppearance }));
+      if (!changed && ctx.noop) ctx.noop.count++;
       return bytes;
     }
     case 'sanitize': {
@@ -747,6 +764,7 @@ async function apply(
         report.links ? t(lang, 'sanitize.links', { count: report.links }) : '',
       ].filter(Boolean);
       ctx.notes.push(what.length ? t(lang, 'note.sanitize', { what: what.length > 1 ? `${what.slice(0, -1).join(', ')}${t(lang, 'list.and')}${what.at(-1)}` : what[0] }) : t(lang, 'note.sanitizeNothing'));
+      if (!what.length && ctx.noop) ctx.noop.count++;
       return bytes;
     }
     case 'kdpPrepare': {

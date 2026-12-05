@@ -79,7 +79,7 @@ async function annotated() {
 describe('flatten', () => {
   it('draws annotations into the page with their appearance, keeps links and drops pop-ups and hidden notes', async () => {
     const { bytes, report } = await flatten(await annotated());
-    expect(report).toEqual({ fields: 0, annotations: 1, removed: 2 });
+    expect(report).toEqual({ fields: 0, annotations: 1, removed: 2, kept: { noAppearance: 0, notes: 0 } });
     const page = (await open(bytes)).getPage(0);
     expect(page.node.Annots()!.size()).toBe(1); // the link
     const xobjects = page.node.Resources()!.lookup(PDFName.of('XObject'), PDFDict);
@@ -95,6 +95,31 @@ describe('flatten', () => {
     const doc = await open(bytes);
     expect(doc.catalog.has(PDFName.of('AcroForm'))).toBe(false);
     expect(doc.getPages().every((p) => !p.node.Annots())).toBe(true);
+  });
+
+  it('leaves alone what it cannot draw as shown: a highlight with no appearance, a sticky note and its pop-up', async () => {
+    const doc = await PDFDocument.create({ updateMetadata: false });
+    const page = doc.addPage([612, 792]);
+    const ctx = doc.context;
+    const ap = ctx.register(ctx.stream('BT /F1 12 Tf (hola) Tj ET', { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 100, 20] }));
+    const freeText = ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'FreeText', Rect: [50, 600, 150, 620], AP: { N: ap }, Contents: PDFString.of('hola') }));
+    // Made by a viewer that draws highlights itself: no /AP, so drawing it would lose it.
+    const highlight = ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Highlight', Rect: [50, 500, 200, 515], QuadPoints: [50, 515, 200, 515, 50, 500, 200, 500], C: [1, 1, 0] }));
+    const icon = ctx.register(ctx.stream('1 1 0 rg 0 0 20 20 re f', { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 20, 20] }));
+    const note = ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Text', Rect: [300, 300, 320, 320], AP: { N: icon }, Contents: PDFString.of('Revisar la cifra') }));
+    const popup = ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Popup', Rect: [330, 300, 500, 400], Parent: note }));
+    page.node.set(PDFName.of('Annots'), ctx.obj([freeText, highlight, note, popup]));
+
+    const { bytes, report } = await flatten(await doc.save(), { forms: false });
+    expect(report).toEqual({ fields: 0, annotations: 1, removed: 0, kept: { noAppearance: 1, notes: 1 } });
+    const annots = (await open(bytes)).getPage(0).node.Annots()!;
+    const kinds = annots.asArray().map((r) => String((annots.context.lookup(r, PDFDict)).get(PDFName.of('Subtype'))));
+    expect(kinds.sort()).toEqual(['/Highlight', '/Popup', '/Text']);
+  });
+
+  it('reports nothing to do on a page with nothing to flatten', async () => {
+    const { report } = await flatten(await pagesWith(() => {}));
+    expect(report).toEqual({ fields: 0, annotations: 0, removed: 0, kept: { noAppearance: 0, notes: 0 } });
   });
 
   it('can leave the form and flatten only annotations', async () => {

@@ -165,9 +165,16 @@ export interface FlattenReport {
   fields: number;
   /** Annotations drawn into the page. */
   annotations: number;
-  /** Annotations removed without drawing: hidden ones, or ones with nothing to draw (pop-up windows of comments). */
+  /** Annotations removed without drawing: hidden ones, or pop-up windows of comments that were drawn. */
   removed: number;
+  /** Annotations left as they were, because flattening would change what the person sees:
+   *  `noAppearance`: no appearance stream to draw (a reader draws its own, and Hilvana cannot copy it);
+   *  `notes`: sticky notes, attachments and sounds, whose content only shows when opened. */
+  kept: { noAppearance: number; notes: number };
 }
+
+/** Annotations whose content is not on the page but opens from an icon: drawing the icon would lose it. */
+const OPENS_ON_CLICK = new Set(['/Text', '/FileAttachment', '/Sound', '/Movie', '/Screen', '/RichMedia', '/3D']);
 
 /**
  * Draws form fields and annotations into the page with their own appearance, then removes them, so
@@ -178,25 +185,38 @@ export async function flatten(bytes: Uint8Array, opts: FlattenOptions = {}): Pro
   const forms = opts.forms ?? true;
   const annotations = opts.annotations ?? true;
   const doc = await load(bytes);
-  const report: FlattenReport = { fields: 0, annotations: 0, removed: 0 };
+  const report: FlattenReport = { fields: 0, annotations: 0, removed: 0, kept: { noAppearance: 0, notes: 0 } };
   for (const page of doc.getPages()) {
     const annots = page.node.Annots();
     if (!annots) continue;
     const keep: PDFObject[] = [];
+    const kept = new Set<PDFDict>();
+    const popups: { raw: PDFObject; a: PDFDict }[] = [];
     for (let k = 0; k < annots.size(); k++) {
       const raw = annots.get(k);
       const a = doc.context.lookup(raw);
       if (!(a instanceof PDFDict)) continue;
       const subtype = a.lookup(PDFName.of('Subtype'))?.toString();
       const isWidget = subtype === '/Widget';
-      if (subtype === '/Link' || (isWidget ? !forms : !annotations)) { keep.push(raw); continue; }
+      if (subtype === '/Link' || (isWidget ? !forms : !annotations)) { keep.push(raw); kept.add(a); continue; }
       const flags = (a.lookup(PDFName.of('F')) as PDFNumber | undefined)?.asNumber() ?? 0;
+      if (subtype === '/Popup') { popups.push({ raw, a }); continue; }
       if (flags & (HIDDEN | NO_VIEW)) { report.removed++; continue; }
-      if (subtype === '/Popup') { report.removed++; continue; }
+      if (!isWidget && OPENS_ON_CLICK.has(subtype ?? '')) { keep.push(raw); kept.add(a); report.kept.notes++; continue; }
       const appearance = appearanceOf(doc, a);
-      if (!appearance) { if (isWidget) report.removed++; else keep.push(raw); continue; }
+      if (!appearance) {
+        if (isWidget) report.removed++;
+        else { keep.push(raw); kept.add(a); report.kept.noAppearance++; }
+        continue;
+      }
       drawAppearance(doc, page, a, appearance);
       if (isWidget) report.fields++; else report.annotations++;
+    }
+    // A pop-up window stays with the comment it belongs to; it goes when its comment was drawn or removed.
+    for (const { raw, a } of popups) {
+      const parent = a.lookup(PDFName.of('Parent'));
+      if (parent instanceof PDFDict && kept.has(parent)) keep.push(raw);
+      else report.removed++;
     }
     if (keep.length) page.node.set(PDFName.of('Annots'), doc.context.obj(keep));
     else page.node.delete(PDFName.of('Annots'));

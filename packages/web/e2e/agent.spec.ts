@@ -93,6 +93,16 @@ test('asks for confirmation before steps that remove content', async ({ page }) 
   expect((await download(page)).pdf.getPageCount()).toBe(2);
 });
 
+test('takes out metadata removal that nobody asked for, and says so', async ({ page }) => {
+  await withAgent(page, recipe({ version: 1, steps: [{ op: 'compress', level: 'max' }, { op: 'stripMetadata' }] }));
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  await askFor(page, 'Comprime este PDF al máximo');
+  await expect(page.locator('.agent-steps li')).toHaveCount(1);
+  await expect(page.locator('.agent-steps')).not.toContainText('metadatos');
+  await expect(page.locator('.agent')).toContainText('Quité «eliminar metadatos» del plan: no lo pediste');
+});
+
 test('answers a question, then plans', async ({ page }) => {
   const bodies = await withAgent(page,
     said('question', '¿Qué páginas quieres quitar?'),

@@ -287,7 +287,23 @@ export function App() {
   const nothingToDo = tool.id === 'pages' && !options.pagesOrder;
   const canRun = !blocker && !reading && !busy && !nothingToDo;
 
-  async function runTool() {
+  /** Reads the given pages on this device, one at a time, as the OCR tool does. Undefined if the run was replaced. */
+  async function recognize(pages: number[], mine: number) {
+    const preview = first!.preview;
+    const words: Record<number, PageWords> = {};
+    if (!preview) return words;
+    setProgress(s.ocr.preparing);
+    for (const [i, n] of pages.entries()) {
+      if (mine !== runId.current) return undefined;
+      const raster = await preview.raster(n);
+      setProgress(s.ocr.progress(i + 1, pages.length));
+      words[n] = await engine.ocrPage(raster, options.ocrLanguage, lang);
+    }
+    return words;
+  }
+
+  /** `ocrPages`: PDF to Word again, after recognizing the text of these scanned pages. */
+  async function runTool(ocrPages?: number[]) {
     if (!canRun) return;
     const mine = ++runId.current;
     setBusy(true);
@@ -299,18 +315,10 @@ export function App() {
       if (tool.id === 'ocr') {
         // Pages are drawn here, one at a time, and read in the worker: memory stays flat on phones.
         const preview = first!.preview;
-        const words: Record<number, PageWords> = {};
-        if (preview) {
-          const scans: number[] = [];
-          for (let n = 1; n <= preview.pageCount; n++) if ((await preview.textLength(n)) < 10) scans.push(n);
-          setProgress(s.ocr.preparing);
-          for (const [i, n] of scans.entries()) {
-            if (mine !== runId.current) return;
-            const raster = await preview.raster(n);
-            setProgress(s.ocr.progress(i + 1, scans.length));
-            words[n] = await engine.ocrPage(raster, options.ocrLanguage, lang);
-          }
-        }
+        const scans: number[] = [];
+        if (preview) for (let n = 1; n <= preview.pageCount; n++) if ((await preview.textLength(n)) < 10) scans.push(n);
+        const words = await recognize(scans, mine);
+        if (!words) return;
         const recipe = buildRecipe('ocr', options, [first!.name], lang);
         res = { ...(await engine.run(recipe, [{ id: first!.id, name: first!.name }], lang, words)), recipe };
       } else if (tool.id === 'toimages') {
@@ -334,7 +342,11 @@ export function App() {
         res = { ...r, zipName: `${first!.name.replace(/\.[^.]+$/, '')}-${lang === 'es' ? 'imagenes' : 'images'}.zip` };
       } else if (tool.id === 'toword') {
         const where = pagesExpr(options.wordPages);
-        res = await engine.toWord(first!.id, where && where !== 'all' ? where : undefined, lang);
+        const words = ocrPages ? await recognize(ocrPages, mine) : undefined;
+        if (ocrPages && !words) return;
+        const r = await engine.toWord(first!.id, where && where !== 'all' ? where : undefined, lang, words && { words, language: options.ocrLanguage });
+        // Scanned pages came out as pictures: the result offers to read them and convert again.
+        res = { ...r, ...(!ocrPages && r.scanned?.length ? { ocrPages: r.scanned } : {}) };
       } else if (tool.id === 'agent') {
         const recipe = agentReady.recipe!;
         const r = await engine.run(recipe, usable.map((d) => ({ id: d.id, name: d.name })), lang);
@@ -530,7 +542,7 @@ export function App() {
 
             <div class="action">
               {blocker && docs.length > 0 && !reading && <p class="blocker">{blocker}</p>}
-              <button type="button" class="btn btn-primary btn-large" disabled={!canRun} aria-busy={busy} onClick={runTool}>
+              <button type="button" class="btn btn-primary btn-large" disabled={!canRun} aria-busy={busy} onClick={() => runTool()}>
                 {busy ? progress ?? text.busy : text.action}
               </button>
               <Stitch running={busy} class="action-stitch" />
@@ -539,7 +551,7 @@ export function App() {
           </div>
 
           <div ref={resultRef} aria-live="polite">
-            {result && <ResultPanel s={s} result={result} save={tool.id === 'recipes' || !result.recipe ? undefined
+            {result && <ResultPanel s={s} result={result} onOcr={result.ocrPages && !busy ? () => runTool(result.ocrPages) : undefined} save={tool.id === 'recipes' || !result.recipe ? undefined
               : secretIn(result.recipe as SavedRecipe['recipe']) ? { blocked: true }
               : { defaultName: s.saved.defaultName(text.name), onSave: (name) => {
                 const item = saveRecipe(name, result.recipe as SavedRecipe['recipe']);

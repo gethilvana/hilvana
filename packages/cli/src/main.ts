@@ -319,6 +319,8 @@ async function single(cmd: string, positionals: string[], v: Values, lang: Lang)
   await warnIfSigned(input, src, lang);
   const anchor = v.anchor as core.Anchor | undefined;
   let out: Uint8Array;
+  // Flatten and sanitize with nothing to change write no copy: a copy would only lose a signature.
+  let unchanged = false;
   switch (cmd) {
     case 'pages':
       if (!!v.keep === !!v.remove) throw new UsageError(lang === 'es' ? 'Usa --keep o --remove (uno de los dos).' : 'Use either --keep or --remove.');
@@ -370,7 +372,11 @@ async function single(cmd: string, positionals: string[], v: Values, lang: Lang)
       if (v.only && !['forms', 'annotations'].includes(v.only)) throw new UsageError(lang === 'es' ? '--only debe ser forms o annotations.' : '--only must be forms or annotations.');
       const { bytes, report } = await core.flatten(src, { forms: v.only !== 'annotations', annotations: v.only !== 'forms' });
       out = bytes;
-      process.stdout.write(`  ${report.fields || report.annotations ? t(lang, 'note.flatten', { fields: report.fields, annotations: report.annotations }) : t(lang, 'note.flattenNothing')}\n`);
+      if (report.fields || report.annotations) process.stdout.write(`  ${t(lang, 'note.flatten', { fields: report.fields, annotations: report.annotations })}\n`);
+      else if (!report.kept.notes && !report.kept.noAppearance) process.stdout.write(`  ${t(lang, 'note.flattenNothing')}\n`);
+      if (report.kept.notes) process.stdout.write(`  ⚠ ${t(lang, 'note.flattenKeptNotes', { count: report.kept.notes })}\n`);
+      if (report.kept.noAppearance) process.stdout.write(`  ⚠ ${t(lang, 'note.flattenKeptNoAppearance', { count: report.kept.noAppearance })}\n`);
+      unchanged = report.fields + report.annotations + report.removed === 0;
       break;
     }
     case 'sanitize': {
@@ -380,6 +386,7 @@ async function single(cmd: string, positionals: string[], v: Values, lang: Lang)
       out = bytes;
       const what = (['javascript', 'attachments', 'links'] as const).filter((k) => report[k]).map((k) => t(lang, `sanitize.${k}`, { count: report[k] }));
       process.stdout.write(`  ${what.length ? t(lang, 'note.sanitize', { what: what.join(', ') }) : t(lang, 'note.sanitizeNothing')}\n`);
+      unchanged = what.length === 0;
       break;
     }
     case 'unlock':
@@ -403,6 +410,10 @@ async function single(cmd: string, positionals: string[], v: Values, lang: Lang)
     }
     default:
       throw new UsageError(`✗ ${lang === 'es' ? `Comando desconocido: "${cmd}". Usa hilvana --help.` : `Unknown command: "${cmd}". Run hilvana --help.`}`);
+  }
+  if (unchanged) {
+    process.stdout.write(`  ${t(lang, 'note.unchanged')}\n`);
+    return;
   }
   await write(v.output ?? defaultOutput(input, cmd), out, [input, ...(v.image ? [v.image] : [])], v.force, lang);
 }
@@ -725,6 +736,11 @@ async function main(argv: string[]) {
         if (!confirmed) throw new RecipeError([{ code: 'CONFIRMATION_REQUIRED', message: t(lang, 'CONFIRMATION_REQUIRED', { steps: p.destructiveSteps.join(', ') }) + (lang === 'es' ? ' (usa --yes)' : ' (use --yes)') }]);
       }
       const res = await run(recipe, files, { lang, confirmed, word });
+      if (res.unchanged) {
+        for (const n of res.notes) process.stdout.write(`  ${n}\n`);
+        process.stdout.write(`  ${t(lang, 'note.unchanged')}\n`);
+        return;
+      }
       if (res.outputs.length > 1) {
         // A recipe that ends with split writes its parts into a folder (-o), created if needed.
         const dir = v.output ?? path.dirname(inputs[0]!);

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.29.5 · 2026-12-04
+
+Findings from the same AI agent's tests of Flatten, Sanitize and PDF to Word.
+
+- **Flatten no longer loses or misreports annotations.**
+  - A highlight or comment with no appearance of its own (some viewers draw them themselves) was kept editable while the result said "no fields or annotations to flatten". It still stays as it was, because drawing it would lose it, and the result now says how many were left and why.
+  - A sticky note was drawn as its icon and its pop-up was removed, so its text could no longer be read. Sticky notes, file attachments and media, whose content only shows when opened, now stay as they are, with their pop-up.
+  - When some annotations stay, the title reads **"PDF made · some annotations were left as they were"** instead of "Done".
+- **Flatten and Sanitize make no copy when there is nothing to change.** On a digitally signed PDF they warned that the copy would lose the signature and made it anyway. Now the title reads **"No changes"** with no download, in the web app, the CLI (no file written) and the MCP server (`unchanged: true`). A longer recipe, or a batch, still makes copies of the files that changed.
+- **PDF to Word offers to recognize scanned pages.** When pages come out as pictures, the result has a **"Recognize text and convert again"** button. It reads those pages on the device, as the OCR tool does, and converts again: the recognized text becomes editable paragraphs, and the scan under it is left out so the text does not come twice.
+- **The agent no longer adds "remove metadata" that nobody asked for.** Asked to "compress as much as possible", the model sometimes added it despite the prompt's rule. The step removes information (author, app, dates), so the app now takes it out of the plan unless the request mentions metadata, properties, the author or privacy, and says so. The prompt is unchanged (still version 2).
+
 ## 0.29.4 · 2026-12-04
 
 Findings from a wider review by an AI agent, with synthetic test files.

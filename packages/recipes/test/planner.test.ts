@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { PROMPT_VERSION, aliasInputs, plan, plannerSchema, readAnswer, systemPrompt, userMessage, type PlannerInput } from '@hilvana/recipes';
+import { PROMPT_VERSION, aliasInputs, dropUnasked, plan, plannerSchema, readAnswer, systemPrompt, userMessage, type PlannerInput } from '@hilvana/recipes';
 import { PDFDocument } from 'pdf-lib';
 
 /**
@@ -81,5 +81,24 @@ describe('hidden names (D19)', () => {
     const { restore } = aliasInputs(inputs);
     expect(restore({ version: 1, steps: [{ op: 'merge', files: ['otro.pdf'] }] })).toEqual({ version: 1, steps: [{ op: 'merge', files: ['otro.pdf'] }] });
     expect(restore('nope')).toBe('nope');
+  });
+});
+
+describe('steps nobody asked for', () => {
+  const compressStrip = { version: 1, steps: [{ op: 'compress', level: 'max' }, { op: 'stripMetadata' }] };
+
+  it('drops metadata removal that "compress as much as possible" did not ask for', () => {
+    const out = dropUnasked(compressStrip, 'Comprime este PDF al máximo');
+    expect(out.dropped).toEqual(['stripMetadata']);
+    expect((out.recipe as any).steps).toEqual([{ op: 'compress', level: 'max' }]);
+  });
+
+  it('keeps it when the request or a reply mentions it, or when it is the whole recipe', () => {
+    for (const text of ['Comprime al máximo y quita los metadatos', 'compress it and remove the author', 'reduce el tamaño\nsí, borra las propiedades']) {
+      expect(dropUnasked(compressStrip, text).dropped).toEqual([]);
+    }
+    const only = { version: 1, steps: [{ op: 'stripMetadata' }] };
+    expect(dropUnasked(only, 'déjalo limpio').recipe).toBe(only);
+    expect(dropUnasked('nonsense', 'x').recipe).toBe('nonsense');
   });
 });

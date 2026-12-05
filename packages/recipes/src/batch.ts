@@ -106,7 +106,8 @@ export async function runBatch(raw: unknown, files: InputFile[], opts: EngineOpt
   for (const [k, doc] of docs.entries()) {
     try {
       const result = await run(raw, [doc, ...shared], { ...opts, index: k + 1 });
-      for (const out of result.outputs) {
+      // A document with nothing to flatten or clean gets no copy, as in a single run.
+      for (const out of result.unchanged ? [] : result.outputs) {
         let filename = out.filename;
         for (let n = 2; taken.has(filename.toLowerCase()); n++) filename = out.filename.replace(/(\.pdf)?$/i, ` (${n})$1`);
         taken.add(filename.toLowerCase());

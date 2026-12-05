@@ -35,7 +35,8 @@ export type ToWorker =
   | { type: 'find'; job: number; id: string; terms: string[]; patterns: string[]; lang: Lang }
   | { type: 'kdpCheck'; job: number; id: string; spec: KdpSpec; lang: Lang }
   | { type: 'extractImages'; job: number; id: string; pages?: string; lang: Lang }
-  | { type: 'toWord'; job: number; id: string; pages?: string; lang: Lang }
+  /** `ocr`: words recognized on the scanned pages; the worker adds them as a text layer before converting. */
+  | { type: 'toWord'; job: number; id: string; pages?: string; lang: Lang; ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' } }
   | { type: 'plan'; job: number; recipe: unknown; files: { id: string; name: string }[]; lang: Lang };
 
 /** A recipe checked against the real files, as the agent panel shows it. */
@@ -54,7 +55,7 @@ export interface CheckedPlan {
 
 export type FromWorker =
   | { type: 'added'; id: string; kind: Kind; info?: PdfInfo; preview?: Uint8Array; warnings?: string[]; error?: string; needsPassword?: boolean }
-  | { type: 'done'; job: number; outputs: Output[]; notes: string[]; warnings: string[]; pending?: number }
+  | { type: 'done'; job: number; outputs: Output[]; notes: string[]; warnings: string[]; pending?: number; unchanged?: boolean; kept?: number; scanned?: number[] }
   | { type: 'certificate'; job: number; info: CertificateInfo }
   | { type: 'described'; job: number; steps: string[] }
   | { type: 'found'; job: number; matches: TextMatch[] }
