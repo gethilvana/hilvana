@@ -10,7 +10,7 @@ Hilvana runs PDF work as **recipes**: a JSON list of steps, checked against the 
 ## Two ways to run it
 
 - **The `hilvana` MCP server** (installed with this plugin): `pdf_list`, `pdf_inspect`, `kdp_check`, `recipe_plan`, `recipe_run`, `word_to_pdf`, `pdf_to_word`, `recipe_list`. It can only touch the project folder and the folders the person added in the plugin settings. Prefer it.
-- **The CLI**, when the server is not available (another agent, a sandbox): `npx -y hilvana@0.29.8 <command>`. `npx -y hilvana@0.29.8 --help` lists the commands; `run <recipe.json> <files…> --dry-run` plans without writing. The first run downloads the package from npm; after that, nothing leaves the machine.
+- **The CLI**, when the server is not available (another agent, a sandbox): `npx -y hilvana@0.29.9 <command>`. `npx -y hilvana@0.29.9 --help` lists the commands; `run <recipe.json> <files…> --dry-run` plans without writing. The first run downloads the package from npm; after that, nothing leaves the machine.
 
 ## The workflow
 
@@ -69,7 +69,7 @@ Answer in the person's language.
 ## Reference
 
 <!-- generated:start (node scripts/plugin.mjs) -->
-Hilvana 0.29.8. Recipe steps (the full schema is the `hilvana://recipe-schema` resource, or `npx -y hilvana@0.29.8 schema`):
+Hilvana 0.29.9. Recipe steps (the full schema is the `hilvana://recipe-schema` resource, or `npx -y hilvana@0.29.9 schema`):
 
 `merge`, `unlock`, `fromImages`, `select`, `remove`, `rotate`, `stampText`, `sign`, `watermark`, `numberPages`, `stripMetadata`, `setMetadata`, `optimize`, `compress`, `split`, `ocr`, `redact`, `protect`, `signDigital`, `kdpPrepare`, `fillForm`, `crop`, `flatten`, `sanitize`
 

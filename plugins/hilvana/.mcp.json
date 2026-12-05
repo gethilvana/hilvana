@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "hilvana-mcp@0.29.8",
+        "hilvana-mcp@0.29.9",
         "--lang",
         "${user_config.language}",
         "${CLAUDE_PROJECT_DIR}"
