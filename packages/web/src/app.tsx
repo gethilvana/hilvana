@@ -86,6 +86,27 @@ export function App() {
   // Each run gets a number; switching tools or starting over makes older runs stale (D19).
   const runId = useRef(0);
 
+  // Choosing a tool from the list moves the view and the focus to its title: the list is long, so a tool picked
+  // low in it would otherwise open out of view, and the next Tab would still walk the rest of the list.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const focusTitle = useRef(false);
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!focusTitle.current) return;
+    focusTitle.current = false;
+    scrollTo({ top: 0 });
+    titleRef.current?.focus({ preventScroll: true });
+    // keep the chosen tool visible inside the list, which scrolls on its own on a short window
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>('a[aria-current="page"]');
+    if (nav && current) {
+      const a = current.getBoundingClientRect(), n = nav.getBoundingClientRect();
+      const bottom = Math.min(n.bottom, innerHeight);
+      if (a.top < n.top) nav.scrollTop -= n.top - a.top + 8;
+      else if (a.bottom > bottom) nav.scrollTop += a.bottom - bottom + 8;
+    }
+  }, [toolId]);
+
   useEffect(() => {
     const onHash = () => setToolId(toolFromHash());
     addEventListener('hashchange', onHash);
@@ -360,6 +381,7 @@ export function App() {
   }
 
   function goTool(id: ToolId) {
+    focusTitle.current = true;
     if (location.hash !== `#/${id}`) location.hash = `/${id}`;
     else setToolId(id);
   }
@@ -369,6 +391,7 @@ export function App() {
 
   return (
     <div class="app">
+      <a class="skip" href="#main" onClick={(e) => { e.preventDefault(); titleRef.current?.focus(); }}>{s.skipToTool}</a>
       <header class="top">
         <a class="brand" href="./" aria-label="Hilvana"><Wordmark /></a>
         <p class="tagline">{s.tagline}</p>
@@ -382,7 +405,7 @@ export function App() {
       </header>
 
       <div class="body">
-        <nav class="tools" aria-label={s.tools}>
+        <nav class="tools" aria-label={s.tools} ref={navRef}>
           {GROUPS.map((g) => (
             <section key={g} class="tool-group">
               <h2>{s.groups[g]}</h2>
@@ -410,7 +433,7 @@ export function App() {
             </select>
           </div>
 
-          <h1>{text.name}</h1>
+          <h1 ref={titleRef} tabIndex={-1}>{text.name}</h1>
           <p class="purpose">{text.purpose}</p>
 
           <div class="sheet">
