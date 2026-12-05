@@ -113,7 +113,8 @@ async function handle(msg: ToWorker): Promise<void> {
           ocr: { assets: ocrAssets, pageWords: async (page) => provided?.[page] },
         });
         const outputs: Output[] = res.outputs.map((o) => ({ name: o.filename, bytes: o.bytes, pageCount: o.pageCount }));
-        return post({ type: 'done', job: msg.job, outputs, notes: [...res.notes, ...res.goals.filter((g) => !g.met).map((g) => g.message)], warnings: res.warnings }, outputs.map((o) => o.bytes.buffer));
+        const unmet = res.goals.filter((g) => !g.met);
+        return post({ type: 'done', job: msg.job, outputs, notes: [...res.notes, ...unmet.map((g) => g.message)], warnings: res.warnings, pending: unmet.length }, outputs.map((o) => o.bytes.buffer));
       } catch (err) {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }
@@ -130,7 +131,8 @@ async function handle(msg: ToWorker): Promise<void> {
         const notes = [t(msg.lang, 'batch.done', { ok: res.succeeded, total: res.items.length }), ...done.flatMap((i) => i.result!.goals.filter((g) => !g.met).map((g) => `${i.input}: ${g.message}`))];
         const warnings = [...res.items.flatMap((i) => (i.issues ?? []).map((x) => x.message)), ...new Set(done.flatMap((i) => i.result!.warnings))];
         if (!outputs.length) return post({ type: 'failed', job: msg.job, error: warnings.join(' ') });
-        return post({ type: 'done', job: msg.job, outputs, notes, warnings }, outputs.map((o) => o.bytes.buffer));
+        const pending = done.reduce((n, i) => n + i.result!.goals.filter((g) => !g.met).length, 0);
+        return post({ type: 'done', job: msg.job, outputs, notes, warnings, pending }, outputs.map((o) => o.bytes.buffer));
       } catch (err) {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }

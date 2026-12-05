@@ -405,6 +405,7 @@ const es = {
   needOne: 'Esta herramienta trabaja con un archivo a la vez; se usará el primero.',
   result: {
     title: 'Listo',
+    titlePending: 'PDF generado · quedan correcciones',
     download: 'Descargar',
     share: 'Guardar o compartir',
     shareFailed: 'No se pudo abrir el menú para compartir. Prueba con «Descargar».',
@@ -846,6 +847,7 @@ const en: Strings = {
   needOne: 'This tool works on one file at a time; the first one will be used.',
   result: {
     title: 'Done',
+    titlePending: 'PDF made · fixes remain',
     download: 'Download',
     share: 'Save or share',
     shareFailed: 'Could not open the share menu. Try "Download".',

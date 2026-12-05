@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.29.4 · 2026-12-04
+
+Findings from a wider review by an AI agent, with synthetic test files.
+
+- **Redaction works on PDFs whose content is encoded in a chain** (`[/ASCII85Decode /FlateDecode]`, as ReportLab writes it), plain Helvetica and embedded fonts alike. Before, Hilvana found the phrase but refused to redact ("content Hilvana cannot redact safely yet"), so no file was produced.
+  - `decodeStream()` now reads filter chains: Flate and LZW (with PNG predictors), ASCII85, ASCIIHex and RunLength. Compression, OCR text layers and image extraction use it too.
+  - The safety rule stays: when Hilvana cannot check that the text is gone, it gives no file. The message now says why and what may work (saving it again with the browser's "Print → Save as PDF").
+  - Tests: the decoders against the PDF reference's examples, and redaction of ASCII85 + Flate and ASCIIHex pages, checked with pdf.js. The redaction benchmark gives the same result as before (186 of 194 real PDFs; 8 refused).
+- **A result that still misses a goal no longer says "Done".** A KDP interior padded to 24 pages but with fonts that are not embedded said "Done" above the open findings. The title now reads **"PDF made · fixes remain"** ("PDF generado · quedan correcciones") whenever a goal is not met: KDP checks, a size target, batches.
+- **The product page opens the app in its own language.** From `/en/about/`, "Open Hilvana" opened the app in Spanish in a browser set to Spanish. Every link from the page now carries `?lang=`. The app takes it as the person's choice and removes it from the address, so the language switch still rules.
+- **Product page:**
+  - The hero's second button is "See the tools" ("Ver herramientas"), which goes to the tools on the page. The code stays one click away in the footer.
+  - Each tool card opens its tool: redact, OCR, sign and recipes.
+
 ## 0.29.3 · 2026-12-04
 
 - **A direct link to a tool low in the list now shows it in the list.** Opening `#/compress` or `#/recipes` on a short window showed the tool, but the list stayed at its top, so the chosen tool was out of sight. The list now scrolls to the current tool whenever the tool changes: on a direct link, with the back button, or from the list. A direct link still leaves the focus at the start of the page. Found by the same AI agent after 0.29.2; a new test covers it.

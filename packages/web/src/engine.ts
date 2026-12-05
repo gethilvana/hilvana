@@ -5,7 +5,8 @@ import type { Lang } from '@hilvana/recipes';
 import type { CheckedPlan, FromWorker, KdpCheck, Output, ToWorker } from './protocol';
 
 type Added = Extract<FromWorker, { type: 'added' }>;
-export interface JobResult { outputs: Output[]; notes: string[]; warnings: string[] }
+/** `pending`: goals the result still misses (a KDP check that found errors, a size target not reached). */
+export interface JobResult { outputs: Output[]; notes: string[]; warnings: string[]; pending?: number }
 
 /** Talks to the processing worker. Bytes are transferred, never copied through anything else. */
 export class Engine {
@@ -52,7 +53,7 @@ export class Engine {
     const job = this.jobs.get(m.job);
     this.jobs.delete(m.job);
     if (!job) return;
-    if (m.type === 'done') job.resolve({ outputs: m.outputs, notes: m.notes, warnings: m.warnings });
+    if (m.type === 'done') job.resolve({ outputs: m.outputs, notes: m.notes, warnings: m.warnings, pending: m.pending ?? 0 });
     else if (m.type === 'certificate') job.resolve(m.info);
     else if (m.type === 'described') job.resolve(m.steps);
     else if (m.type === 'found') job.resolve(m.matches);

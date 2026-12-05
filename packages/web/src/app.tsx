@@ -112,6 +112,16 @@ export function App() {
     }
   }
 
+  // A link that names the language (the English product page opens /?lang=en#/merge) sets it once and
+  // keeps it as the choice; the parameter then leaves the address, so the language switch still rules.
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (!url.searchParams.has('lang')) return;
+    if (url.searchParams.get('lang') === lang) saveLang(lang);
+    url.searchParams.delete('lang');
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  }, []);
+
   useEffect(() => {
     const onHash = () => setToolId(toolFromHash());
     addEventListener('hashchange', onHash);
@@ -345,6 +355,7 @@ export function App() {
           outputs: all.flatMap((r) => r.outputs),
           notes: all.flatMap((r) => r.notes),
           warnings: all.flatMap((r) => r.warnings),
+          pending: all.reduce((n, r) => n + (r.pending ?? 0), 0),
           recipe: all[0]!.recipe,
           recipeEach: all.length > 1,
           zipName: lang === 'es' ? 'documentos.zip' : 'documents.zip',

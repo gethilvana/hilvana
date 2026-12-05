@@ -36,8 +36,27 @@ test('checks a coloring book against KDP and prepares it: 8.5 x 11", margins, pa
   for (const p of out.pdf.getPages()) expect(p.getSize()).toEqual({ width: 612, height: 792 });
   expect(out.pdf.getTitle()).toBeUndefined();
   await expect(page.locator('.result')).not.toContainText('✗');
+  await expect(page.locator('#result-title')).toHaveText('Listo');
   expect((await recipe(page)).steps).toEqual([{ op: 'kdpPrepare', binding: 'paperback', trim: '8.5x11', ink: 'black-white', padToMinimum: true }]);
   expect(net.external()).toEqual([]);
+});
+
+test('a prepared file that still fails a KDP check says fixes remain, not "Done"', async ({ page }) => {
+  // Helvetica is a standard font: pdf-lib writes it without embedding it, which KDP refuses and only the
+  // source can fix. The file is made (pages padded, size fitted), but it is not ready to upload.
+  const { PDFDocument, StandardFonts } = await import('pdf-lib');
+  const d = await PDFDocument.create();
+  const font = await d.embedFont(StandardFonts.Helvetica);
+  for (let i = 0; i < 2; i++) d.addPage([612, 792]).drawText(`Page ${i + 1}`, { x: 100, y: 400, size: 24, font });
+  await open(page, 'kdp');
+  await addBuffers(page, [{ name: 'libro.pdf', buffer: Buffer.from(await d.save()) }]);
+  await expect(status(page)).toHaveText(/por corregir antes de subirlo/, { timeout: 30_000 });
+  await page.getByLabel('Completar con páginas en blanco').check();
+  await runTool(page);
+  const out = await download(page);
+  expect(out.pdf.getPageCount()).toBe(24);
+  await expect(page.locator('#result-title')).toHaveText('PDF generado · quedan correcciones');
+  await expect(page.locator('.result .notes')).toContainText(/fuente/i);
 });
 
 test('checks again when the format changes, in English too', async ({ page }) => {
