@@ -57,6 +57,11 @@ describe('D1 · text outside the standard fonts', () => {
     await expect(watermark(await makePdf(1), 'Ελλάδα')).rejects.toMatchObject({ code: 'UNSUPPORTED_CHARACTERS' });
   });
 
+  it('refuses characters no font has, naming them, instead of drawing "?"', async () => {
+    await expect(stampText(await makePdf(1), { text: 'REVISIÓN 日本語', fonts: FONTS })).rejects.toMatchObject({ code: 'UNSUPPORTED_CHARACTERS', details: { chars: '日本語' } });
+    await expect(watermark(await makePdf(1), 'REVISIÓN 日本語', { fonts: FONTS })).rejects.toMatchObject({ code: 'UNSUPPORTED_CHARACTERS', details: { chars: '日本語' } });
+  });
+
   it('keeps the small standard font when text is plain', async () => {
     const plain = await stampText(await makePdf(1), { text: 'Recibido — señor Núñez €', fonts: FONTS });
     const doc = await PDFDocument.load(plain);

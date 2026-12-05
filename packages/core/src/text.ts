@@ -50,7 +50,8 @@ function winAnsiEncodable(font: PDFFont, text: string): boolean {
 
 /**
  * Prepares the fonts to draw `texts`: the standard Helvetica when it can encode everything (small files),
- * otherwise the given fonts with per-character fallback. Characters no font has become "?".
+ * otherwise the given fonts with per-character fallback. Characters no font has fail with
+ * UNSUPPORTED_CHARACTERS, naming them: the file is not made, rather than drawn with "?" in their place.
  */
 export async function prepareText(doc: PDFDocument, texts: string[], opts: { bold?: boolean; fonts?: FontSource }): Promise<Face[]> {
   const standard = await doc.embedFont(opts.bold ? StandardFonts.HelveticaBold : StandardFonts.Helvetica);
@@ -72,6 +73,9 @@ export async function prepareText(doc: PDFDocument, texts: string[], opts: { bol
     faces.push({ font: await doc.embedFont(bytes, { subset: true }), has: (cp) => kit.hasGlyphForCodePoint(cp) });
   }
   faces.push({ font: standard, has: (cp) => winAnsiEncodable(standard, String.fromCodePoint(cp)) });
+  // Line breaks and tabs are layout, not glyphs.
+  const missing = [...new Set([...texts.join('')])].filter((c) => c.codePointAt(0)! > 32 && !faces.some((f) => f.has(c.codePointAt(0)!)));
+  if (missing.length) throw new HilvanaError('UNSUPPORTED_CHARACTERS', { chars: missing.join('') });
   return faces;
 }
 

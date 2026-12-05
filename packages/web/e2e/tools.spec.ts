@@ -130,6 +130,17 @@ test('signs the last page with a drawn signature', async ({ page }) => {
   expect(xobjects(0)).toBe(0);
 });
 
+test('refuses text with characters no font has, instead of drawing "?"', async ({ page }) => {
+  for (const tool of ['watermark', 'stamp'] as const) {
+    await page.goto(`./?lang=es#/${tool}`);
+    await addFiles(page, 'factura-octubre.pdf');
+    await page.getByLabel('Texto').fill('REVISIÓN 日本語');
+    await page.locator('.action .btn-primary').click();
+    await expect(page.locator('.error')).toContainText('no tiene una fuente para estos caracteres del texto: 日本語');
+    await expect(page.locator('.result')).toHaveCount(0);
+  }
+});
+
 test('stamps text with symbols outside the standard fonts', async ({ page }) => {
   const net = await open(page, 'stamp');
   await addFiles(page, 'factura-octubre.pdf');

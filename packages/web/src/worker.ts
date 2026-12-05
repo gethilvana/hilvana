@@ -24,17 +24,16 @@ const fontLoader: FontLoader = async (family, file) => {
 };
 
 // The OCR engine and models come from this site, like the fonts (see scripts/copy-assets.mjs).
+// Offline, before a language's first use, they are not cached yet: the fetch fails or the service
+// worker answers 503. Either way the person is asked to connect once, in their language.
+async function ocrFile(path: string): Promise<Uint8Array> {
+  const res = await fetch(new URL(path, self.location.href)).catch(() => undefined);
+  if (!res?.ok) throw new HilvanaError('OCR_ASSETS_UNAVAILABLE', { path, status: res?.status ?? 0 });
+  return new Uint8Array(await res.arrayBuffer());
+}
 const ocrAssets: OcrAssets = {
-  async wasm(simd) {
-    const res = await fetch(new URL(`../ocr/tesseract-${__TESSERACT_VERSION__}/${simd ? 'tesseract-core.wasm' : 'tesseract-core-fallback.wasm'}`, self.location.href));
-    if (!res.ok) throw new Error(`OCR engine not available (${res.status})`);
-    return new Uint8Array(await res.arrayBuffer());
-  },
-  async model(lang) {
-    const res = await fetch(new URL(`../ocr/tessdata-${__TESSDATA_VERSION__}/${lang}.traineddata.gz`, self.location.href));
-    if (!res.ok) throw new Error(`OCR model not available (${res.status})`);
-    return new Uint8Array(await res.arrayBuffer());
-  },
+  wasm: (simd) => ocrFile(`../ocr/tesseract-${__TESSERACT_VERSION__}/${simd ? 'tesseract-core.wasm' : 'tesseract-core-fallback.wasm'}`),
+  model: (lang) => ocrFile(`../ocr/tessdata-${__TESSDATA_VERSION__}/${lang}.traineddata.gz`),
 };
 
 let textFonts: Promise<Uint8Array[]> | undefined;

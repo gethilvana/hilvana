@@ -18,6 +18,17 @@ test('recognizes a scan on this device and makes its text searchable', async ({ 
   expect(net.external()).toEqual([]);
 });
 
+test('offline before a language was ever used, asks to connect once, in plain words', async ({ page, browserName }) => {
+  // Cutting off the worker's downloads needs request interception inside workers: Chromium only.
+  test.skip(browserName !== 'chromium', 'worker requests are intercepted only in Chromium');
+  await open(page, 'ocr');
+  await addFiles(page, 'escaneo-ocr.pdf');
+  await page.context().route('**/ocr/**', (route) => route.abort('internetdisconnected'));
+  await page.locator('.action .btn-primary').click();
+  await expect(page.locator('.error')).toContainText('Conéctate a internet para descargar el idioma elegido. Después podrás usarlo sin conexión.');
+  await expect(page.locator('.error')).not.toContainText('OCR engine');
+});
+
 test('redaction search points to OCR when a scan has no text', async ({ page }) => {
   await open(page, 'redact');
   await addFiles(page, 'escaneo-ocr.pdf');
