@@ -11,7 +11,7 @@ import { makePdf } from '../../core/test/helpers.js';
 
 const BIN = fileURLToPath(new URL('../dist/main.js', import.meta.url));
 const exec = (args: string[], env: NodeJS.ProcessEnv = {}) => new Promise<{ code: number; err: string; out: string }>((resolve) =>
-  execFile(process.execPath, [BIN, ...args], { env: { ...process.env, HILVANA_ROOTS: '', ...env } }, (e, out, err) => resolve({ code: e ? (e as { code?: number }).code ?? 1 : 0, out, err })));
+  execFile(process.execPath, [BIN, ...args], { env: { ...process.env, HILVANA_ROOTS: '', HILVANA_ROOT: '', ...env } }, (e, out, err) => resolve({ code: e ? (e as { code?: number }).code ?? 1 : 0, out, err })));
 
 describe('hilvana-mcp binary', { timeout: 60_000 }, () => {
   it('refuses to start without an authorized folder', async () => {
@@ -39,6 +39,17 @@ describe('hilvana-mcp binary', { timeout: 60_000 }, () => {
     expect(tools).toContain('recipe_run');
     const listed = JSON.parse(((await client.callTool({ name: 'pdf_list', arguments: {} })) as { content: { text: string }[] }).content[0]!.text);
     expect(listed.files[0]).toMatchObject({ name: 'x.pdf', pages: 2 });
+    await client.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+
+  it('starts as the Claude Code plugin runs it: no arguments, folder and language in the environment', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'hilvana plugin '));
+    await fs.writeFile(path.join(dir, 'z.pdf'), await makePdf(3));
+    const client = new Client({ name: 'test', version: '0' });
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [BIN], env: { ...process.env, HILVANA_ROOT: dir, HILVANA_ROOTS: '', HILVANA_LANG: 'en' } as Record<string, string>, stderr: 'pipe' }));
+    const listed = JSON.parse(((await client.callTool({ name: 'pdf_list', arguments: {} })) as { content: { text: string }[] }).content[0]!.text);
+    expect(listed.files[0]).toMatchObject({ name: 'z.pdf', pages: 3 });
     await client.close();
     await fs.rm(dir, { recursive: true, force: true });
   });

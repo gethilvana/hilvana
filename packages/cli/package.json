@@ -1,6 +1,6 @@
 {
   "name": "hilvana",
-  "version": "0.29.9",
+  "version": "0.29.10",
   "description": "Hilvana CLI: private, local PDF workflows from the terminal. Merge, split, sign, number and clean PDFs, or run whole recipes.",
   "keywords": [
     "pdf",
@@ -38,8 +38,8 @@
     "provenance": true
   },
   "dependencies": {
-    "@hilvana/core": "^0.29.9",
-    "@hilvana/office": "^0.29.9",
-    "@hilvana/recipes": "^0.29.9"
+    "@hilvana/core": "^0.29.10",
+    "@hilvana/office": "^0.29.10",
+    "@hilvana/recipes": "^0.29.10"
   }
 }

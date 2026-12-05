@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.10 · 2026-12-05
+
+- **Claude Code plugin** (since #78): install with `/plugin marketplace add gethilvana/hilvana` and `/plugin install hilvana@hilvana`. It bundles the MCP server and the `pdf-recipes` skill, which teaches the agent to inspect, plan, confirm and report what actually happened. This release gets it ready for Anthropic's plugin directory:
+  - a README inside the plugin that says what it runs, fetches and sends;
+  - the Hilvana icon;
+  - a plain pinned command (`npx -y hilvana-mcp@0.29.10`), with the folders and the language passed through the environment.
+- **`hilvana-mcp` reads `HILVANA_ROOT`** (one folder, any path, no separator) and **`HILVANA_LANG`** (`es` or `en`). `--root`, bare folders and `HILVANA_ROOTS` work as before.
+
 ## 0.29.9 · 2026-12-05
 
 - **PDF to Word keeps two columns of text as columns.** Lines of the left and right columns came out mixed, one after the other, in a single column. Now text set in two columns becomes a two-column section in Word: the left column reads first, then the right one, and Word reflows them as you edit. A title or a footnote that spans both columns stays outside. A list of labels and values in two columns is not mistaken for columns. Found by the AI agent's tests.

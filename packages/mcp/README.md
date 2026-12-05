@@ -14,7 +14,9 @@
 }
 ```
 
-Folders can be given bare (as above, one or more) or with `--root`. Listed in the [official MCP registry](https://registry.modelcontextprotocol.io) as `io.github.gethilvana/hilvana`.
+Folders can be given bare (as above, one or more) or with `--root`. They can also come from the environment: `HILVANA_ROOTS` (several, separated by `:`, or `;` on Windows) or `HILVANA_ROOT` (one). `HILVANA_LANG` stands for `--lang`.
+
+**Claude Code plugin:** `/plugin marketplace add gethilvana/hilvana`, then `/plugin install hilvana@hilvana`. It adds a skill that teaches the agent the workflow. Listed in the [official MCP registry](https://registry.modelcontextprotocol.io) as `io.github.gethilvana/hilvana`.
 
 Tools: `pdf_list`, `pdf_inspect`, `kdp_check`, `word_to_pdf`, `recipe_plan`, `recipe_run` · Resource: `hilvana://recipe-schema` · MIT
 
