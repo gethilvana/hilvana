@@ -1,0 +1,41 @@
+{
+  "name": "hilvana",
+  "displayName": "Hilvana",
+  "version": "0.29.8",
+  "description": "Verifiable PDF recipes, on your machine: merge, split, compress to a size, sign, number, redact, OCR, flatten, sanitize, fill forms, Word to PDF and back, Amazon KDP interiors. Files never leave your computer, and the agent sees structure, never content.",
+  "author": {
+    "name": "Jorge Grajales",
+    "url": "https://jorgegrajales.dev"
+  },
+  "homepage": "https://pdf.jorgegrajales.dev/en/about/",
+  "repository": "https://github.com/gethilvana/hilvana",
+  "license": "MIT",
+  "keywords": [
+    "pdf",
+    "privacy",
+    "local",
+    "recipes",
+    "ocr",
+    "redaction",
+    "kdp",
+    "mcp"
+  ],
+  "privacyPolicyUrl": "https://github.com/gethilvana/hilvana/blob/main/PRIVACY.md",
+  "termsOfServiceUrl": "https://github.com/gethilvana/hilvana/blob/main/TERMS.md",
+  "documentationUrl": "https://github.com/gethilvana/hilvana/blob/main/docs/plugin.md",
+  "supportUrl": "https://github.com/gethilvana/hilvana/issues",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "Language of Hilvana's messages: es (Spanish) or en (English).",
+      "default": "es"
+    },
+    "extra_folders": {
+      "type": "string",
+      "title": "Other folders",
+      "description": "Folders Hilvana may also read and write besides the project, separated by : (Windows: ;). Leave empty to use only the project folder.",
+      "default": ""
+    }
+  }
+}

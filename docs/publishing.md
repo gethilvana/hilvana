@@ -33,7 +33,7 @@ Los cinco paquetes se publican solos desde GitHub Actions cuando se sube una eti
 
 ## Cada versión
 
-1. Cambia `version` en los cinco `package.json` y en las dependencias internas (`"@hilvana/core": "0.2.0"`, etc.), y también en `server.json` (las dos entradas) y en `packages/mcp/manifest.json`. Una prueba (`packages/mcp/test/distribution.test.ts`) falla si alguno queda atrás. Claude puede hacerlo.
+1. Cambia `version` en los cinco `package.json` y en las dependencias internas (`"@hilvana/core": "0.2.0"`, etc.), y también en `server.json` (las dos entradas) y en `packages/mcp/manifest.json`. Después corre `npm run build && node scripts/plugin.mjs`, que pone la versión en el plugin de Claude Code (`plugins/hilvana`) y regenera su skill. Dos pruebas (`packages/mcp/test/distribution.test.ts` y `plugin.test.ts`) fallan si algo queda atrás. Claude puede hacerlo.
 2. Une los cambios a `main`.
 3. Crea la etiqueta, desde GitHub (*Releases → Draft a new release → Choose a tag: v0.2.0*) o en la terminal:
    ```bash

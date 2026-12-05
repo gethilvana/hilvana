@@ -107,6 +107,17 @@ npx hilvana --help
 npx hilvana merge a.pdf b.pdf -o ambos.pdf
 ```
 
+### Plugin de Claude Code
+
+El plugin instala el servidor MCP y una skill que le enseña al agente a usarlo bien: revisar antes de planear, pedir permiso antes de un paso destructivo y contar lo que pasó, también lo que no salió. Autoriza la carpeta del proyecto (y las que agregues en su configuración).
+
+```
+/plugin marketplace add gethilvana/hilvana
+/plugin install hilvana@hilvana
+```
+
+Detalles en [docs/plugin.md](docs/plugin.md).
+
 ### Usarlo con Claude (MCP)
 
 En la configuración de Claude Desktop (`claude_desktop_config.json`), con la carpeta que quieres autorizar:
@@ -158,6 +169,17 @@ npx hilvana unlock statement.pdf -o statement-open.pdf                          
 npx hilvana redact statement.pdf --find 123456789 --pattern email -o shared.pdf # removed from the file, not covered
 npx hilvana ocr scan.pdf                    # searchable scans, OCR on your machine (Spanish by default)
 ```
+
+### Claude Code plugin
+
+The plugin installs the MCP server plus a skill that teaches the agent to use it well: inspect before planning, ask before any destructive step, and report what happened, including what did not. It authorizes the project folder (and any you add in its settings).
+
+```
+/plugin marketplace add gethilvana/hilvana
+/plugin install hilvana@hilvana
+```
+
+Details in [docs/plugin.md](docs/plugin.md).
 
 ### With Claude (MCP)
 
