@@ -123,7 +123,15 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onHash = () => setToolId(toolFromHash());
+    // Secrets go the moment the address leaves the tool. Left to the toolId effect, a quick
+    // there-and-back (certify → stamp → certify) renders once with the same tool, and the certificate stayed.
+    let last = toolFromHash();
+    const onHash = () => {
+      const next = toolFromHash();
+      if (next !== last) clearSecrets();
+      last = next;
+      setToolId(next);
+    };
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
   }, []);
