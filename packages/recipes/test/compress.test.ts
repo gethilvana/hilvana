@@ -43,6 +43,15 @@ describe('compress step', { timeout: 60_000 }, () => {
     const res = await run({ version: 1, steps: [{ op: 'compress' }], goals: { maxBytes: 2_000 } }, [{ name: 'e.pdf', bytes: await photo() }], { lang: 'en' });
     expect(res.allGoalsMet).toBe(false);
     expect(res.notes.join(' ')).toMatch(/was not reached/);
+    expect(res.targetMissed).toBe(true);
+  });
+
+  it('flags a size target missed by the step itself, as the Compress tool asks for it', async () => {
+    const missed = await run({ version: 1, steps: [{ op: 'compress', targetBytes: 2_000 }] }, [{ name: 'e.pdf', bytes: await photo() }], { lang: 'es' });
+    expect(missed.targetMissed).toBe(true);
+    expect(missed.allGoalsMet).toBe(true); // no recipe goal: only the step's target says it was missed
+    const met = await run({ version: 1, steps: [{ op: 'compress', targetBytes: 50_000_000 }] }, [{ name: 'e.pdf', bytes: await photo() }], { lang: 'es' });
+    expect(met.targetMissed).toBe(false);
   });
 
   it('respects an explicit level and is not a destructive step', async () => {

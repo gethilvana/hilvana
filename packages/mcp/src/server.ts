@@ -374,6 +374,8 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
           pageCount: res.pageCount,
           bytes: res.byteLength,
           allGoalsMet: res.allGoalsMet,
+          // A compress step's size target missed: the file is written, but it is not under the size asked for.
+          targetMissed: res.targetMissed,
           goals: res.goals.map((g) => g.message),
           steps: res.steps,
           warnings: res.warnings,

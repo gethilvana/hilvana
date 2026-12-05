@@ -179,5 +179,5 @@ test('files the tool did not take are named next to the result', async ({ page }
     { name: 'notas.txt', buffer: Buffer.from('hola'), mimeType: 'text/plain' },
   ]);
   await runTool(page);
-  await expect(page.locator('.result')).toContainText('Se usaron 2 archivos; se omitió notas.txt porque esta herramienta no lo admite.');
+  await expect(page.locator('.result')).toContainText('Se usaron 2 archivos. Se omitió notas.txt (esta herramienta no admite este tipo de archivo).');
 });

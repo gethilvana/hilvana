@@ -116,7 +116,7 @@ async function handle(msg: ToWorker): Promise<void> {
         if (res.unchanged) return post({ type: 'done', job: msg.job, outputs: [], notes: [...res.notes, t(msg.lang, 'note.unchanged')], warnings: [], unchanged: true });
         const outputs: Output[] = res.outputs.map((o) => ({ name: o.filename, bytes: o.bytes, pageCount: o.pageCount }));
         const unmet = res.goals.filter((g) => !g.met);
-        return post({ type: 'done', job: msg.job, outputs, notes: [...res.notes, ...unmet.map((g) => g.message)], warnings: res.warnings, pending: unmet.length, kept: res.keptAnnotations }, outputs.map((o) => o.bytes.buffer));
+        return post({ type: 'done', job: msg.job, outputs, notes: [...res.notes, ...unmet.map((g) => g.message)], warnings: res.warnings, pending: unmet.length, kept: res.keptAnnotations, missed: res.targetMissed }, outputs.map((o) => o.bytes.buffer));
       } catch (err) {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }
@@ -141,7 +141,7 @@ async function handle(msg: ToWorker): Promise<void> {
         if (!outputs.length && same.length && same.length === done.length) return post({ type: 'done', job: msg.job, outputs, notes, warnings, unchanged: true });
         if (!outputs.length) return post({ type: 'failed', job: msg.job, error: warnings.join(' ') });
         const pending = done.reduce((n, i) => n + i.result!.goals.filter((g) => !g.met).length, 0);
-        return post({ type: 'done', job: msg.job, outputs, notes, warnings, pending, kept }, outputs.map((o) => o.bytes.buffer));
+        return post({ type: 'done', job: msg.job, outputs, notes, warnings, pending, kept, missed: done.some((i) => i.result!.targetMissed) }, outputs.map((o) => o.bytes.buffer));
       } catch (err) {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }

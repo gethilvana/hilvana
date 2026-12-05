@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.6 · 2026-12-04
+
+Edge cases found by the same AI agent.
+
+- **Compress says so when the size target is not reached.** Asked for 0.5 MB, a 1.6 MB vector PDF came back at 1.59 MB with a note saying the target was missed, under the title "Done". The title now reads **"PDF made · did not reach the target size"** ("PDF generado · no alcanzó el tamaño objetivo"), and the file is still offered. The same applies to recipes and batches with a size target. The MCP server's `recipe_run` adds `targetMissed`.
+- **Merge gives the same reason for a skipped file in the list and in the result.** A damaged PDF showed "The file is not a valid PDF" in the list and "this tool does not take it" in the result. The result now repeats the list's reason for each skipped file, and says "this tool does not take this kind of file" only when that is the reason.
+
 ## 0.29.5 · 2026-12-04
 
 Findings from the same AI agent's tests of Flatten, Sanitize and PDF to Word.

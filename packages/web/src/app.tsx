@@ -392,7 +392,9 @@ export function App() {
       }
       if (mine !== runId.current) return;
       // Files on the list that this tool did not take: say so next to the download.
-      const skipped = tool.single ? [] : docs.filter((d) => d.status === 'error' || (!!d.kind && !accepts(tool, d.kind))).map((d) => d.name);
+      // The reason given in the list (a damaged file) is the one given here; otherwise the tool does not take it.
+      const skipped = tool.single ? [] : docs.filter((d) => d.status === 'error' || (!!d.kind && !accepts(tool, d.kind)))
+        .map((d) => ({ name: d.name, reason: d.status === 'error' ? d.error : undefined }));
       if (skipped.length) res = { ...res, notes: [...res.notes, s.result.skipped(usable.length, skipped)] };
       setResult(res);
       requestAnimationFrame(() => resultRef.current?.querySelector<HTMLElement>('#result')?.focus());
