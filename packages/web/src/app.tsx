@@ -92,11 +92,16 @@ export function App() {
   const focusTitle = useRef(false);
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
+    // keep the current tool visible inside the list, which scrolls on its own on a short window:
+    // also when the page opens on a direct link (#/compress) or the back button changes the tool
+    revealCurrentTool();
     if (!focusTitle.current) return;
     focusTitle.current = false;
     scrollTo({ top: 0 });
     titleRef.current?.focus({ preventScroll: true });
-    // keep the chosen tool visible inside the list, which scrolls on its own on a short window
+  }, [toolId]);
+
+  function revealCurrentTool() {
     const nav = navRef.current;
     const current = nav?.querySelector<HTMLElement>('a[aria-current="page"]');
     if (nav && current) {
@@ -105,7 +110,7 @@ export function App() {
       if (a.top < n.top) nav.scrollTop -= n.top - a.top + 8;
       else if (a.bottom > bottom) nav.scrollTop += a.bottom - bottom + 8;
     }
-  }, [toolId]);
+  }
 
   useEffect(() => {
     const onHash = () => setToolId(toolFromHash());

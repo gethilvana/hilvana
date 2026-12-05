@@ -44,3 +44,15 @@ test('after picking a tool with the keyboard, the next Tab goes into that tool',
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Elegir archivos' })).toBeFocused();
 });
+
+test('a direct link to a tool low in the list shows it marked in the list', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 620 });
+  for (const [hash, name] of [['compress', 'Comprimir'], ['recipes', 'Mis recetas']] as const) {
+    await page.goto(`/#/${hash}`);
+    const link = page.getByRole('navigation', { name: 'Herramientas' }).getByRole('link', { name, exact: true });
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(link).toBeInViewport();
+    // a direct link does not take the focus away from the page's start
+    await expect(page.getByRole('heading', { level: 1 })).not.toBeFocused();
+  }
+});
