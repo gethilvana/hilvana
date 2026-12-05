@@ -123,7 +123,15 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onHash = () => setToolId(toolFromHash());
+    // Secrets go the moment the address leaves the tool. Left to the toolId effect, a quick
+    // there-and-back (certify → stamp → certify) renders once with the same tool, and the certificate stayed.
+    let last = toolFromHash();
+    const onHash = () => {
+      const next = toolFromHash();
+      if (next !== last) clearSecrets();
+      last = next;
+      setToolId(next);
+    };
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
   }, []);
@@ -392,7 +400,9 @@ export function App() {
       }
       if (mine !== runId.current) return;
       // Files on the list that this tool did not take: say so next to the download.
-      const skipped = tool.single ? [] : docs.filter((d) => d.status === 'error' || (!!d.kind && !accepts(tool, d.kind))).map((d) => d.name);
+      // The reason given in the list (a damaged file) is the one given here; otherwise the tool does not take it.
+      const skipped = tool.single ? [] : docs.filter((d) => d.status === 'error' || (!!d.kind && !accepts(tool, d.kind)))
+        .map((d) => ({ name: d.name, reason: d.status === 'error' ? d.error : undefined }));
       if (skipped.length) res = { ...res, notes: [...res.notes, s.result.skipped(usable.length, skipped)] };
       setResult(res);
       requestAnimationFrame(() => resultRef.current?.querySelector<HTMLElement>('#result')?.focus());

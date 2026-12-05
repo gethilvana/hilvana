@@ -7,7 +7,7 @@ import type { CheckedPlan, FromWorker, KdpCheck, Output, ToWorker } from './prot
 type Added = Extract<FromWorker, { type: 'added' }>;
 /** `pending`: goals the result still misses (a KDP check that found errors, a size target not reached). */
 /** `unchanged`: nothing to change, so no copy; `kept`: annotations flatten left as they were. */
-export interface JobResult { outputs: Output[]; notes: string[]; warnings: string[]; pending?: number; unchanged?: boolean; kept?: number; scanned?: number[] }
+export interface JobResult { outputs: Output[]; notes: string[]; warnings: string[]; pending?: number; unchanged?: boolean; kept?: number; scanned?: number[]; missed?: boolean }
 
 /** Talks to the processing worker. Bytes are transferred, never copied through anything else. */
 export class Engine {
@@ -54,7 +54,7 @@ export class Engine {
     const job = this.jobs.get(m.job);
     this.jobs.delete(m.job);
     if (!job) return;
-    if (m.type === 'done') job.resolve({ outputs: m.outputs, notes: m.notes, warnings: m.warnings, pending: m.pending ?? 0, unchanged: !!m.unchanged, kept: m.kept ?? 0, scanned: m.scanned ?? [] });
+    if (m.type === 'done') job.resolve({ outputs: m.outputs, notes: m.notes, warnings: m.warnings, pending: m.pending ?? 0, unchanged: !!m.unchanged, kept: m.kept ?? 0, scanned: m.scanned ?? [], missed: !!m.missed });
     else if (m.type === 'certificate') job.resolve(m.info);
     else if (m.type === 'described') job.resolve(m.steps);
     else if (m.type === 'found') job.resolve(m.matches);

@@ -1,6 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import { test, expect } from './test';
-import { PDFName, PDFDict } from 'pdf-lib';
-import { addFiles, download, fx, open, recipe, runTool } from './helpers';
+import { PDFDocument, PDFName, PDFDict } from 'pdf-lib';
+import { addBuffers, addFiles, download, fx, open, recipe, runTool } from './helpers';
 
 test('merges PDFs and a Word document in the chosen order', async ({ page }) => {
   const net = await open(page, 'merge');
@@ -159,6 +160,20 @@ test('compresses and reports the result', async ({ page }) => {
   expect((await recipe(page)).steps[0]).toEqual({ op: 'compress', level: 'lossless' });
 });
 
+test('says so in the title when the size target is not reached, and still offers the file', async ({ page }) => {
+  // 2.5 MB of random data attached: nothing to compress, so a 2 MB target cannot be met.
+  const doc = await PDFDocument.create();
+  doc.addPage().drawText('Anexo');
+  await doc.attach(new Uint8Array(randomBytes(2_500_000)), 'datos.bin', { mimeType: 'application/octet-stream' });
+  await open(page, 'compress');
+  await addBuffers(page, [{ name: 'anexo.pdf', buffer: Buffer.from(await doc.save()) }]);
+  await page.getByLabel('Nivel').selectOption('target');
+  await runTool(page);
+  await expect(page.locator('#result-title')).toHaveText('PDF generado · no alcanzó el tamaño objetivo');
+  await expect(page.locator('.result')).toContainText('No se alcanzó 2.00 MB');
+  await expect(page.locator('.result .btn-download')).toHaveCount(1);
+});
+
 test('shows and removes identifying metadata', async ({ page }) => {
   await open(page, 'metadata');
   await addFiles(page, 'factura-octubre.pdf');
@@ -174,6 +189,16 @@ test('explains files it cannot read', async ({ page }) => {
   await page.locator('.drop input[type=file]').setInputFiles({ name: 'roto.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\nnot really a pdf') });
   await expect(page.locator('.file-error')).toBeVisible();
   await expect(page.locator('.action .btn-primary')).toBeDisabled();
+});
+
+test('gives the same reason for a damaged file in the list and in the result', async ({ page }) => {
+  await open(page, 'merge');
+  await addFiles(page, 'factura-octubre.pdf', 'factura-noviembre.pdf');
+  await page.locator('.drop input[type=file]').setInputFiles({ name: 'roto.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\nnot really a pdf') });
+  const reason = (await page.locator('.file-error').innerText()).trim().replace(/\.$/, '');
+  await runTool(page);
+  await expect(page.locator('.result')).toContainText(`Se usaron 2 archivos. Se omitió roto.pdf (${reason}).`);
+  expect((await download(page)).pdf.getPageCount()).toBeGreaterThan(1);
 });
 
 test('keeps compatible files when switching tools', async ({ page }) => {

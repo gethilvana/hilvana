@@ -1,5 +1,8 @@
 import type { Lang } from '@hilvana/recipes';
 
+/** A file's own error, as the list shows it, without its closing period, for use inside a sentence. */
+const reasonText = (reason?: string) => reason?.trim().replace(/\.$/, '') || undefined;
+
 export type ToolId =
   | 'merge' | 'pages' | 'split' | 'rotate' | 'crop'
   | 'word' | 'images' | 'ocr' | 'kdp' | 'toimages' | 'extract' | 'toword'
@@ -408,6 +411,7 @@ const es = {
     title: 'Listo',
     titlePending: 'PDF generado · quedan correcciones',
     titleUnchanged: 'Sin cambios',
+    titleMissed: 'PDF generado · no alcanzó el tamaño objetivo',
     ocrAgain: 'Reconocer texto y volver a convertir',
     titleKept: 'PDF generado · algunas anotaciones quedaron igual',
     download: 'Descargar',
@@ -416,7 +420,8 @@ const es = {
     downloadZip: 'Descargar todo (.zip)',
     pixels: (w: number, h: number) => `${w} × ${h} px`,
     pages: (n: number) => (n === 1 ? '1 página' : `${n} páginas`),
-    skipped: (used: number, names: string[]) => `${used === 1 ? 'Se usó 1 archivo' : `Se usaron ${used} archivos`}; ${names.length === 1 ? 'se omitió' : 'se omitieron'} ${names.join(', ')} porque esta herramienta no ${names.length === 1 ? 'lo admite' : 'los admite'}.`,
+    skipped: (used: number, items: { name: string; reason?: string }[]) =>
+      `${used === 1 ? 'Se usó 1 archivo' : `Se usaron ${used} archivos`}. ${items.length === 1 ? 'Se omitió' : 'Se omitieron'} ${items.map((i) => `${i.name} (${reasonText(i.reason) ?? 'esta herramienta no admite este tipo de archivo'})`).join('; ')}.`,
     again: 'Empezar de nuevo',
     recipe: 'Ver como receta',
     recipeHint: 'La misma acción como receta JSON. Úsala con `npx hilvana run` o pídele a tu agente que la ejecute con el servidor MCP.',
@@ -854,6 +859,7 @@ const en: Strings = {
     title: 'Done',
     titlePending: 'PDF made · fixes remain',
     titleUnchanged: 'No changes',
+    titleMissed: 'PDF made · did not reach the target size',
     ocrAgain: 'Recognize text and convert again',
     titleKept: 'PDF made · some annotations were left as they were',
     download: 'Download',
@@ -862,7 +868,8 @@ const en: Strings = {
     downloadZip: 'Download all (.zip)',
     pixels: (w: number, h: number) => `${w} × ${h} px`,
     pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
-    skipped: (used: number, names: string[]) => `${used === 1 ? '1 file was used' : `${used} files were used`}; ${names.join(', ')} ${names.length === 1 ? 'was' : 'were'} skipped because this tool does not take ${names.length === 1 ? 'it' : 'them'}.`,
+    skipped: (used: number, items: { name: string; reason?: string }[]) =>
+      `${used === 1 ? '1 file was used' : `${used} files were used`}. Skipped: ${items.map((i) => `${i.name} (${reasonText(i.reason) ?? 'this tool does not take this kind of file'})`).join('; ')}.`,
     again: 'Start over',
     recipe: 'View as a recipe',
     recipeHint: 'The same action as a JSON recipe. Use it with `npx hilvana run`, or ask your agent to run it through the MCP server.',

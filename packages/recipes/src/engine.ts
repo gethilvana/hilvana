@@ -146,6 +146,8 @@ export interface RunResult {
   unchanged: boolean;
   /** Annotations flatten left as they were (they only show when opened, or carry no appearance). */
   keptAnnotations: number;
+  /** A compress step had a size target and the file stayed above it. */
+  targetMissed: boolean;
 }
 
 /** What kind of file an input is. Certificates have no magic number, so they are told by their name. */
@@ -539,7 +541,7 @@ export async function run(
 
   let doc: Uint8Array | undefined;
   const notes: string[] = [];
-  const noop = { count: 0, kept: 0 };
+  const noop = { count: 0, kept: 0, missed: 0 };
   const steps = withSource(recipe.steps);
   for (const [i, step] of steps.entries()) {
     if (inPlace && step.op === 'merge') { doc = originals.find((f) => f.name === docs[0]!.name)!.bytes; continue; }
@@ -621,6 +623,7 @@ export async function run(
     // result is a copy of the input (minus, on a signed PDF, its signature). Surfaces offer no copy then.
     unchanged: docs.length === 1 && recipe.steps.length > 0 && noop.count === recipe.steps.length,
     keptAnnotations: noop.kept,
+    targetMissed: noop.missed > 0,
     ...(kdp ? { kdp } : {}),
   };
 }
@@ -648,7 +651,7 @@ export function formatPages(pages: number[]): string {
 async function apply(
   step: Step,
   doc: Uint8Array | undefined,
-  ctx: { byName: Map<string, Uint8Array>; pdfs: InputFile[]; images: InputFile[]; notes: string[]; noop?: { count: number; kept: number }; lang: Lang; goals?: Goals; fonts: core.FontSource; passwords: Map<string, string | undefined>; ocr?: EngineOptions['ocr'] },
+  ctx: { byName: Map<string, Uint8Array>; pdfs: InputFile[]; images: InputFile[]; notes: string[]; noop?: { count: number; kept: number; missed: number }; lang: Lang; goals?: Goals; fonts: core.FontSource; passwords: Map<string, string | undefined>; ocr?: EngineOptions['ocr'] },
 ): Promise<Uint8Array> {
   const need = () => doc as Uint8Array;
   switch (step.op) {
@@ -787,7 +790,10 @@ async function apply(
       const { lang } = ctx;
       if (report.level === 'none') ctx.notes.push(t(lang, 'note.compressNone'));
       else ctx.notes.push(t(lang, 'note.compress', { before: formatBytes(report.before), after: formatBytes(report.after), level: t(lang, `level.${report.level}`), images: report.images.recompressed }));
-      if (report.targetMet === false) ctx.notes.push(t(lang, 'note.targetMissed', { target: formatBytes(target!), after: formatBytes(bytes.byteLength) }));
+      if (report.targetMet === false) {
+        ctx.notes.push(t(lang, 'note.targetMissed', { target: formatBytes(target!), after: formatBytes(bytes.byteLength) }));
+        if (ctx.noop) ctx.noop.missed++;
+      }
       return bytes;
     }
   }
