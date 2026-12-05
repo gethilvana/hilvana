@@ -13,7 +13,8 @@ Usage:
   hilvana-mcp <folder> [<folder> ...] [options]
 
 Only files inside the given folders can be read or written.
-You can also set HILVANA_ROOTS (separated by "${path.delimiter}").
+You can also set HILVANA_ROOTS (separated by "${path.delimiter}"), and HILVANA_ROOT for one folder
+(no separator, so any path works). HILVANA_LANG (es|en) stands for --lang.
 
 Saved recipes (.json, as the web app exports them) are read from --recipes, HILVANA_RECIPES,
 or ${DEFAULT_RECIPES_FOLDER} when it exists. That folder is only read, and only for recipes.
@@ -35,12 +36,15 @@ async function main() {
   if (values.help) return void process.stdout.write(HELP);
   if (values.version) return void process.stdout.write(VERSION + '\n');
 
-  const roots = [...(values.root ?? []), ...positionals, ...(process.env.HILVANA_ROOTS?.split(path.delimiter).filter(Boolean) ?? [])];
+  // Plugins pass folders and the language through the environment, so the command stays a plain one.
+  const env = process.env;
+  const roots = [...(values.root ?? []), ...positionals, ...(env.HILVANA_ROOT ? [env.HILVANA_ROOT] : []), ...(env.HILVANA_ROOTS?.split(path.delimiter).filter(Boolean) ?? [])];
   if (roots.length === 0) {
     process.stderr.write('hilvana-mcp: no folder authorized. Pass --root <folder> or set HILVANA_ROOTS.\n');
     process.exit(2);
   }
-  const lang = values.lang === 'en' ? 'en' : values.lang === 'es' ? 'es' : undefined;
+  const langOption = values.lang ?? env.HILVANA_LANG;
+  const lang = langOption === 'en' ? 'en' : langOption === 'es' ? 'es' : undefined;
   const guard = await FolderGuard.create(roots);
   const engine = values.engine === 'native' || values.engine === 'libreoffice' ? values.engine : 'auto';
   const recipes = await RecipeShelf.open(values.recipes ?? (process.env.HILVANA_RECIPES || undefined));

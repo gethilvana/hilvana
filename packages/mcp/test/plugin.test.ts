@@ -18,9 +18,9 @@ describe('Claude Code plugin', () => {
     const server = JSON.parse(read(PLUGIN_FILES.mcp)).mcpServers.hilvana;
     expect(manifest.version).toBe(version);
     expect(server.command).toBe('npx');
-    expect(server.args).toContain(`hilvana-mcp@${version}`);
-    expect(server.args.at(-1)).toBe('${CLAUDE_PROJECT_DIR}');
-    expect(server.env.HILVANA_ROOTS).toBe('${user_config.extra_folders}');
+    // A plain, pinned command: folders and language go through the environment (directory rules).
+    expect(server.args).toEqual(['-y', `hilvana-mcp@${version}`]);
+    expect(server.env).toEqual({ HILVANA_ROOT: '${CLAUDE_PROJECT_DIR}', HILVANA_ROOTS: '${user_config.extra_folders}', HILVANA_LANG: '${user_config.language}' });
     expect(Object.keys(manifest.userConfig).sort()).toEqual(['extra_folders', 'language']);
   });
 
@@ -37,6 +37,16 @@ describe('Claude Code plugin', () => {
       const parsed = Step.safeParse(JSON.parse(s));
       expect(parsed.success, `${s}: ${parsed.error?.message}`).toBe(true);
     }
+  });
+
+  it('ships what the plugin directory asks for: a README of 40+ words, a license, an icon inside the plugin', () => {
+    const manifest = JSON.parse(read(PLUGIN_FILES.manifest));
+    const readme = read('plugins/hilvana/README.md').replace(/```[\s\S]*?```/g, '');
+    expect(readme.split(/\s+/).filter(Boolean).length).toBeGreaterThan(40);
+    for (const said of ['Runs:', 'Fetches:', 'Sends:']) expect(readme).toContain(said);
+    expect(manifest.license).toBe('MIT');
+    expect(manifest.icon).toBe('./icon.svg');
+    expect(read('plugins/hilvana/icon.svg')).toMatch(/^<svg /);
   });
 
   it('keeps the privacy rules in the skill', () => {

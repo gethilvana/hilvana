@@ -4,13 +4,12 @@
       "command": "npx",
       "args": [
         "-y",
-        "hilvana-mcp@0.29.9",
-        "--lang",
-        "${user_config.language}",
-        "${CLAUDE_PROJECT_DIR}"
+        "hilvana-mcp@0.29.10"
       ],
       "env": {
-        "HILVANA_ROOTS": "${user_config.extra_folders}"
+        "HILVANA_ROOT": "${CLAUDE_PROJECT_DIR}",
+        "HILVANA_ROOTS": "${user_config.extra_folders}",
+        "HILVANA_LANG": "${user_config.language}"
       }
     }
   }
