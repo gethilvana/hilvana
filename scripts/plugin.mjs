@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Keeps the Claude Code plugin (plugins/hilvana) in step with the code:
 // - the plugin version and the pinned hilvana-mcp / hilvana versions follow packages/mcp/package.json;
 // - the generated part of the skill (step list, destructive steps) comes from the recipe schema.
