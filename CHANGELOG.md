@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.29.2 · 2026-12-04
+
+Two findings from an AI agent that tested the app in production.
+
+- **A tool picked low in the list opened out of view.** The list of 26 tools is taller than a laptop window, so choosing "Compress" or "My recipes" scrolled the page down, and the tool opened above, out of sight.
+  - The list now scrolls on its own when it is taller than the window, so the page no longer moves.
+  - Choosing a tool brings the page to the top and moves the focus to the tool's title, and keeps the chosen tool visible inside the list.
+- **With the keyboard, "Choose files" took 31 Tabs**, through every tool in the list.
+  - A **"Skip to the tool"** link is now the first stop. It shows only when focused, and it moves the focus to the tool's title without changing the tool. "Choose files" is now the third Tab.
+  - After choosing a tool from the list with the keyboard, the next Tab goes straight into that tool.
+- New tests (`e2e/navigation.spec.ts`) at 1366 × 620 and with the keyboard. Safari skips the Tab test, since it moves Tab between form controls only unless the person turns on "Press Tab to highlight each item".
+
 ## 0.29.1 · 2026-12-04
 
 **Product page on a short laptop window.** From 1280px wide, the kit fixed every section at exactly one screen. On a window 600 to 800px tall (a laptop with its browser bars), content taller than the window ran under the next section: the common questions slid under the footer, and the big "Hilvana" in the footer covered its link columns. Sections now keep at least one screen and grow with their content, as they already did below 1280px. The footer's first row never gets shorter than its content, the big name also scales with the window's height, and the KDP window keeps a readable height. A new end-to-end test checks this at 1366 × 620.
