@@ -4,6 +4,7 @@
  * Privacy: formFields() describes structure only (names, types, options, whether a field is required
  * or already filled), never the values typed into the document. That is what agents and the web see.
  */
+import { dropDanglingRefs, normalizeGenerations } from './refs.js';
 import fontkit from '@pdf-lib/fontkit';
 import {
   PDFArray, PDFCheckBox, PDFDocument, PDFDropdown, PDFHexString, PDFName, PDFRawStream, PDFString, decodePDFRawStream, PDFOptionList, PDFRadioGroup, PDFSignature, PDFTextField,
@@ -231,6 +232,7 @@ function winAnsi(font: PDFFont, text: string): boolean {
  */
 export async function fillForm(bytes: Uint8Array, values: Record<string, FormValue>, opts: FillFormOptions = {}): Promise<{ bytes: Uint8Array; report: FillFormReport }> {
   const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  normalizeGenerations(doc);
   const xfa = hasXfa(doc);
   const info = describeForm(doc);
   if (!info) throw new HilvanaError('FORM_NO_FIELDS');
@@ -300,7 +302,10 @@ export async function fillForm(bytes: Uint8Array, values: Record<string, FormVal
     }
     filled.push(name);
   }
-  if (opts.flatten) form.flatten();
+  if (opts.flatten) {
+    form.flatten();
+    dropDanglingRefs(doc);
+  }
   // Appearances of text fields were drawn above with a font that has their characters; the rest
   // (check boxes, radio buttons) need no font.
   // A filled form is a changed document: signatures and Adobe usage rights (/Perms /UR3) no longer
