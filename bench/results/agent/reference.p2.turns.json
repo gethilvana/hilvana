@@ -1,0 +1,189 @@
+{
+ "model": {
+  "id": "reference",
+  "provider": "reference",
+  "scenario": "-",
+  "note": "The expected answers; must score 100 %."
+ },
+ "date": "2026-12-05",
+ "promptVersion": 2,
+ "set": "turns",
+ "cases": 14,
+ "repeat": 1,
+ "accuracy": 1,
+ "allRunsRight": 1,
+ "passesThreshold": true,
+ "byLang": {
+  "en": 1,
+  "es": 1
+ },
+ "byCategory": {
+  "reply": 1,
+  "retry": 1
+ },
+ "failures": {},
+ "latencyMs": {
+  "p50": 3,
+  "p95": 3
+ },
+ "tokens": {
+  "input": 0,
+  "output": 0
+ },
+ "rows": [
+  {
+   "id": "turn-01",
+   "lang": "es",
+   "category": "reply",
+   "run": 0,
+   "ms": 1,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "turn-02",
+   "lang": "en",
+   "category": "reply",
+   "run": 0,
+   "ms": 2,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "turn-03",
+   "lang": "es",
+   "category": "reply",
+   "run": 0,
+   "ms": 2,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "turn-04",
+   "lang": "es",
+   "category": "reply",
+   "run": 0,
+   "ms": 2,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "turn-05",
+   "lang": "en",
+   "category": "reply",
+   "run": 0,
+   "ms": 2,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "turn-06",
+   "lang": "es",
+   "category": "reply",
+   "run": 0,
+   "ms": 2,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "turn-07",
+   "lang": "en",
+   "category": "reply",
+   "run": 0,
+   "ms": 3,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "turn-08",
+   "lang": "es",
+   "category": "reply",
+   "run": 0,
+   "ms": 2,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "turn-09",
+   "lang": "en",
+   "category": "reply",
+   "run": 0,
+   "ms": 3,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "unsupported"
+  },
+  {
+   "id": "turn-10",
+   "lang": "es",
+   "category": "reply",
+   "run": 0,
+   "ms": 3,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "question"
+  },
+  {
+   "id": "turn-11",
+   "lang": "es",
+   "category": "retry",
+   "run": 0,
+   "ms": 3,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "question"
+  },
+  {
+   "id": "turn-12",
+   "lang": "en",
+   "category": "retry",
+   "run": 0,
+   "ms": 3,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "turn-13",
+   "lang": "es",
+   "category": "retry",
+   "run": 0,
+   "ms": 3,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "turn-14",
+   "lang": "en",
+   "category": "retry",
+   "run": 0,
+   "ms": 3,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "pass": true,
+   "outcome": "recipe"
+  }
+ ]
+}
