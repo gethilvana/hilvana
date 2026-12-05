@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.3 · 2026-12-04
+
+- **A direct link to a tool low in the list now shows it in the list.** Opening `#/compress` or `#/recipes` on a short window showed the tool, but the list stayed at its top, so the chosen tool was out of sight. The list now scrolls to the current tool whenever the tool changes: on a direct link, with the back button, or from the list. A direct link still leaves the focus at the start of the page. Found by the same AI agent after 0.29.2; a new test covers it.
+
 ## 0.29.2 · 2026-12-04
 
 Two findings from an AI agent that tested the app in production.
