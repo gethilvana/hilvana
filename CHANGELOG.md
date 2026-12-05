@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.9 · 2026-12-05
+
+- **PDF to Word keeps two columns of text as columns.** Lines of the left and right columns came out mixed, one after the other, in a single column. Now text set in two columns becomes a two-column section in Word: the left column reads first, then the right one, and Word reflows them as you edit. A title or a footnote that spans both columns stays outside. A list of labels and values in two columns is not mistaken for columns. Found by the AI agent's tests.
+
 ## 0.29.8 · 2026-12-05
 
 A broken-file bug found by the AI agent in Fill form, and a second one found while reproducing it.

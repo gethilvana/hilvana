@@ -38,6 +38,8 @@ export interface ToWordReport {
   listItems: number;
   tables: number;
   images: number;
+  /** Stretches of text set in two columns, kept as columns so they read in order. */
+  columns: number;
   /** Pages with no text layer: they come out as a picture. OCR first makes them editable. */
   scannedPages: number[];
   /** Pages pdf.js could not read (damaged content): they come out blank. */
@@ -624,6 +626,73 @@ function ruleless(lines: Line[], marginLeft: number): { table: DocxTable; top: n
   return out;
 }
 
+/**
+ * Two columns of text: a run of lines that a common vertical gap (the gutter) splits, with text
+ * filling both sides. Lines on one side only (a paragraph's short last line) belong to the run too;
+ * a line that crosses the gutter (a title over both columns) ends it. A two-column list of labels and
+ * values is not columns: there the left side is short, so each side must fill most of its width.
+ */
+function findColumns(lines: Line[], region: Region): { lines: Line[]; gutter: [number, number] }[] {
+  const width = region.right - region.left;
+  if (lines.length < 6) return [];
+  const cellsOf = new Map(lines.map((l) => [l, lineCells(l)]));
+  // The gutter: the x in the middle half of the page that the most lines leave empty between two cells.
+  let best = { x: 0, split: 0 };
+  for (let x = region.left + width * 0.3; x <= region.left + width * 0.7; x += 1) {
+    let split = 0;
+    for (const l of lines) {
+      const cs = cellsOf.get(l)!;
+      const gap = cs.findIndex((c, k) => k > 0 && cs[k - 1]!.x1 < x - 4 && c.x0 > x + 4);
+      if (gap > 0) split++;
+    }
+    if (split > best.split) best = { x, split };
+  }
+  if (best.split < 3) return [];
+  const x = best.x;
+  const crosses = (l: Line) => cellsOf.get(l)!.some((c) => c.x0 < x - 2 && c.x1 > x + 2);
+  const out: { lines: Line[]; gutter: [number, number] }[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    if (crosses(lines[i]!)) { i++; continue; }
+    let j = i;
+    while (j < lines.length && !crosses(lines[j]!)) j++;
+    const run = lines.slice(i, j);
+    i = j;
+    const left = run.flatMap((l) => l.items.filter((it) => !isSpace(it.text) && it.x + it.w / 2 < x));
+    const right = run.flatMap((l) => l.items.filter((it) => !isSpace(it.text) && it.x + it.w / 2 >= x));
+    const leftLines = run.filter((l) => l.items.some((it) => left.includes(it)));
+    const rightLines = run.filter((l) => l.items.some((it) => right.includes(it)));
+    if (leftLines.length < 4 || rightLines.length < 4) continue;
+    const gL = Math.max(...left.map((it) => it.x + it.w)), gR = Math.min(...right.map((it) => it.x));
+    if (gR - gL < 6) continue;
+    // Each side's lines reach most of the way across it (the median line, so short last lines don't count).
+    const median = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)]!;
+    const leftWidth = median(leftLines.map((l) => Math.max(...l.items.filter((it) => left.includes(it)).map((it) => it.x + it.w)) - region.left));
+    const rightWidth = median(rightLines.map((l) => Math.max(...l.items.filter((it) => right.includes(it)).map((it) => it.x + it.w)) - gR));
+    if (leftWidth < (gL - region.left) * 0.7 || rightWidth < (region.right - gR) * 0.6) continue;
+    out.push({ lines: run, gutter: [gL, gR] });
+  }
+  return out;
+}
+
+/** A line's items on one side of x, as a line of their own. */
+function side(l: Line, x: number, leftSide: boolean): Line | undefined {
+  const items = l.items.filter((it) => (it.x + it.w / 2 < x) === leftSide);
+  const solid = items.filter((it) => !isSpace(it.text));
+  if (!solid.length) return undefined;
+  return { ...l, items, left: solid[0]!.x, right: Math.max(...solid.map((it) => it.x + it.w)) };
+}
+
+/** Vertical space between blocks, measured on the page, as the page layout below does. */
+function spaceOut(blocks: Placed[], top: number, bodySize: number): DocxParagraph[] {
+  let prev = top;
+  return blocks.map(({ top: t, bottom, size, ...p }) => {
+    const out: DocxParagraph = { ...p, spaceBefore: Math.max(0, round1(t - prev - (size ?? bodySize) * 0.2)) };
+    prev = Math.max(prev, bottom);
+    return out;
+  });
+}
+
 export async function pdfToWord(bytes: Uint8Array, opts: ToWordOptions = {}): Promise<{ bytes: Uint8Array; report: ToWordReport }> {
   ensurePromiseWithResolvers();
   const pdfjs = await openPdfJs();
@@ -684,7 +753,7 @@ export async function pdfToWord(bytes: Uint8Array, opts: ToWordOptions = {}): Pr
       ? { left: clamp(Math.min(...edges.map((e) => e.l)) - 2), right: clamp(Math.min(...edges.map((e) => e.W - e.r)) - 2), top: clamp(Math.min(...edges.map((e) => e.t)) - 2), bottom: clamp(Math.min(...edges.map((e) => e.H - e.b)) - 2) }
       : { left: 72, right: 72, top: 72, bottom: 72 };
 
-    const report: ToWordReport = { pages: pages.length, paragraphs: 0, headings: 0, listItems: 0, tables: 0, images: 0, scannedPages: [], unreadablePages: unreadable };
+    const report: ToWordReport = { pages: pages.length, paragraphs: 0, headings: 0, listItems: 0, tables: 0, images: 0, columns: 0, scannedPages: [], unreadablePages: unreadable };
     const blocks: DocxBlock[] = [];
     pages.forEach((page, index) => {
       const region = { left: margins.left, right: page.width - margins.right };
@@ -708,6 +777,25 @@ export async function pdfToWord(bytes: Uint8Array, opts: ToWordOptions = {}): Pr
         report.tables++;
         report.paragraphs += t.lines.length;
         const gone = new Set(t.lines);
+        freeLines = freeLines.filter((l) => !gone.has(l));
+      }
+      for (const band of findColumns(freeLines, region)) {
+        const [gL, gR] = band.gutter;
+        const mid = (gL + gR) / 2;
+        const leftRegion = { left: region.left, right: gL };
+        const rightRegion = { left: gR, right: region.right };
+        const lefts = band.lines.map((l) => side(l, mid, true)).filter((l): l is Line => !!l);
+        const rights = band.lines.map((l) => side(l, mid, false)).filter((l): l is Line => !!l);
+        const a = paragraphs(lefts, leftRegion, bodySize), b = paragraphs(rights, rightRegion, bodySize);
+        const top = Math.min(...band.lines.map((l) => l.top)), bottom = Math.max(...band.lines.map((l) => l.bottom));
+        const total = region.right - region.left;
+        const w1 = round1(gL - region.left), gap = round1(gR - gL);
+        placed.push({ top, bottom, block: { type: 'columns', widths: [w1, round1(total - w1 - gap)], gaps: [gap], columns: [spaceOut(a.blocks, top, bodySize), spaceOut(b.blocks, top, bodySize)] } });
+        report.headings += a.headings + b.headings;
+        report.listItems += a.lists + b.lists;
+        report.paragraphs += a.blocks.length + b.blocks.length;
+        report.columns++;
+        const gone = new Set(band.lines);
         freeLines = freeLines.filter((l) => !gone.has(l));
       }
       const built = paragraphs(freeLines, region, bodySize);
@@ -739,6 +827,7 @@ export async function pdfToWord(bytes: Uint8Array, opts: ToWordOptions = {}): Pr
         const b = pl.block;
         if (b.type === 'paragraph') b.spaceBefore = Math.max(0, round1(gap - (pl.size ?? bodySize) * 0.2));
         else if (b.type === 'image') b.spaceBefore = Math.max(0, round1(gap));
+        else if (b.type === 'columns') { const f = b.columns[0]?.[0]; if (f) f.spaceBefore = Math.max(0, round1(gap)); }
         else if (gap > 3) spaced.push({ top: prevBottom, block: { type: 'paragraph', runs: [], exactLine: round1(gap) } });
         spaced.push(pl);
         prevBottom = Math.max(prevBottom, pl.bottom ?? pl.top);
