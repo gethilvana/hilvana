@@ -177,3 +177,23 @@ export function readAnswer(text: unknown): PlannerAnswer {
   if (outcome.kind === 'recipe') return { kind: 'recipe', recipe: answer.recipe, passwordOnDevice: answer.passwordOnDevice === true };
   return { kind: outcome.kind!, text: String(answer[outcome.kind!]).trim() };
 }
+
+/* ------------------------------------------------------------------ unasked steps */
+
+/** Words that ask for metadata removal, in Spanish and English. Anything else did not ask for it. */
+const ASKS_METADATA = /metad|propiedad|propert|autor|author|privacid|privacy|anonim|anonym|rastro|trace|oculto|oculta|hidden|personal/i;
+
+/**
+ * Removes steps the request never asked for, after the model answers and before the plan is shown.
+ * Measured models add "remove metadata" to "compress as much as possible" despite the prompt rule:
+ * it removes information the person did not ask to lose, so it is dropped unless the request mentions it.
+ * `request` is everything the person typed (request and replies). Steps dropped are returned by op.
+ */
+export function dropUnasked(recipe: unknown, request: string): { recipe: unknown; dropped: string[] } {
+  if (!recipe || typeof recipe !== 'object' || !Array.isArray((recipe as any).steps)) return { recipe, dropped: [] };
+  const steps = (recipe as { steps: unknown[] }).steps;
+  const unasked = (s: any) => s?.op === 'stripMetadata' && !ASKS_METADATA.test(request);
+  // A recipe that is only that step was asked for in some way the words above miss: keep it.
+  if (!steps.some(unasked) || steps.every(unasked)) return { recipe, dropped: [] };
+  return { recipe: { ...(recipe as object), steps: steps.filter((s) => !unasked(s)) }, dropped: ['stripMetadata'] };
+}

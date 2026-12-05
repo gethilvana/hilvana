@@ -24,6 +24,11 @@ export interface ToWordOptions {
   /** Folder (URL) with pdf.js's WebAssembly decoders, for JBIG2 and JPEG 2000 images in Node. */
   wasmUrl?: string;
   title?: string;
+  /**
+   * Pages whose text was just recognized (OCR) over a scan: the recognized text becomes paragraphs and
+   * the scan underneath is left out, so the text does not come twice (once editable, once as a picture).
+   */
+  recognizedPages?: number[];
 }
 
 export interface ToWordReport {
@@ -654,6 +659,15 @@ export async function pdfToWord(bytes: Uint8Array, opts: ToWordOptions = {}): Pr
     }
     if (numbers.length && unreadable.length === numbers.length) throw new HilvanaError('INVALID_PDF', { reason: 'no page could be read' });
 
+    // Recognized text measures each word on its own, a point or two apart: within 15% of the page's
+    // usual size it is the same size, so lines do not break into runs or turn into headings.
+    pages.forEach((p, index) => {
+      if (!opts.recognizedPages?.includes(numbers[index]!) || !p.items.length) return;
+      const sizes = p.items.map((i) => i.size).sort((a, b) => a - b);
+      const median = sizes[Math.floor(sizes.length / 2)]!;
+      for (const it of p.items) if (Math.abs(it.size - median) <= median * 0.15) it.size = median;
+    });
+
     // The body size: the size most characters use.
     const bySize = new Map<number, number>();
     for (const p of pages) for (const it of p.items) bySize.set(round1(it.size), (bySize.get(round1(it.size)) ?? 0) + it.text.length);
@@ -701,8 +715,10 @@ export async function pdfToWord(bytes: Uint8Array, opts: ToWordOptions = {}): Pr
       report.listItems += built.lists;
       report.paragraphs += built.blocks.length;
       for (const { top, bottom, size, ...p } of built.blocks) placed.push({ top, bottom, size, block: p });
+      const recognized = !!opts.recognizedPages?.includes(numbers[index]!) && page.items.some((i) => !isSpace(i.text));
       for (const pic of page.pics) {
         if (usedPics.has(pic)) continue;
+        if (recognized && pic.w * pic.h > page.width * page.height * 0.5) continue;
         const maxW = region.right - region.left;
         const w = Math.min(pic.w, maxW), hgt = pic.h * (w / pic.w);
         const mid = pic.x + pic.w / 2;

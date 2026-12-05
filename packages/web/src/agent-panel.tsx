@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Lang } from '@hilvana/recipes';
+import { dropUnasked } from '@hilvana/recipes/planner';
 import {
   AgentError, MONTHLY_PLANS, REQUEST_CHARS, askPlan, countPlan, plansUsed, startConversation, withIssues, withPassword, withReply,
   type AgentProblem, type Conversation, type FileFacts,
@@ -22,7 +23,7 @@ type Phase =
   | { kind: 'asking' }
   | { kind: 'question'; text: string; conversation: Conversation; raw: string }
   | { kind: 'unsupported'; text: string }
-  | { kind: 'plan'; plan: CheckedPlan; passwordOnDevice: boolean; model: string; filesKey: string; adjusted: string[] }
+  | { kind: 'plan'; plan: CheckedPlan; passwordOnDevice: boolean; model: string; filesKey: string; adjusted: string[]; dropped: string[] }
   | { kind: 'failed'; issues: string[] }
   | { kind: 'problem'; problem: AgentProblem };
 
@@ -124,12 +125,15 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
           issuesEn = [answer.error];
           issues = [a.problems.BAD_ANSWER];
         } else {
-          const recipe = current.restore(answer.recipe) as AgentReady['recipe'];
+          // Steps nobody asked for (metadata removal on "compress as much as possible") are taken out here.
+          const typed = [current.request, ...current.history.filter((t) => t.role === 'user').map((t) => t.content)].join('\n');
+          const trimmed = dropUnasked(current.restore(answer.recipe), typed);
+          const recipe = trimmed.recipe as AgentReady['recipe'];
           // A password asked for on the device is checked with a stand-in; the recipe kept has none.
           const probe = answer.passwordOnDevice && Array.isArray(recipe?.steps) ? withPassword(recipe!, 'stand-in password') : recipe;
           const checked = await engine.plan(probe, files, lang);
           if (mine !== asking.current) return;
-          if (checked.ok) return setPhase({ kind: 'plan', plan: { ...checked, recipe }, passwordOnDevice: answer.passwordOnDevice, model: res.model, filesKey, adjusted: rejected });
+          if (checked.ok) return setPhase({ kind: 'plan', plan: { ...checked, recipe }, passwordOnDevice: answer.passwordOnDevice, model: res.model, filesKey, adjusted: rejected, dropped: trimmed.dropped });
           issuesEn = checked.issuesEn;
           issues = checked.issues;
         }
@@ -222,6 +226,7 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
         {phase.kind === 'plan' && (
           <section class="agent-box agent-plan" aria-labelledby="agent-plan-title">
             <h2 id="agent-plan-title">{a.planTitle}</h2>
+            {phase.dropped.length > 0 && <p class="hint" role="note">{a.droppedMetadata}</p>}
             {phase.adjusted.length > 0 && (
               <div class="agent-adjusted" role="note">
                 <p>{a.adjusted}</p>

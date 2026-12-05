@@ -15,6 +15,11 @@ export interface Result {
   zipName?: string;
   /** Goals the result still misses: the title then says the file was made but fixes remain. */
   pending?: number;
+  /** Nothing to change: no file was made, and the title says so. */
+  unchanged?: boolean;
+  /** Annotations flatten left as they were: the title then says so instead of "Done". */
+  kept?: number;  /** PDF to Word: scanned pages that came out as pictures, which OCR can turn into text. */
+  ocrPages?: number[];
 }
 
 function useObjectUrl(bytes: Uint8Array, type: string) {
@@ -122,10 +127,12 @@ function SaveRecipe({ s, defaultName, onSave }: { s: Strings; defaultName: strin
   );
 }
 
-export function ResultPanel({ s, result, onReset, save }: {
+export function ResultPanel({ s, result, onReset, save, onOcr }: {
   s: Strings;
   result: Result;
   onReset: () => void;
+  /** Recognize the text of the scanned pages and convert again (PDF to Word). */
+  onOcr?: () => void;
   /** Offered when the recipe can be saved; `blocked` explains why it cannot. */
   save?: { defaultName: string; onSave: (name: string) => boolean } | { blocked: true };
 }) {
@@ -134,13 +141,14 @@ export function ResultPanel({ s, result, onReset, save }: {
   const json = result.recipe ? JSON.stringify(result.recipe, null, 2) : '';
   return (
     <section class="result" aria-labelledby="result-title" tabIndex={-1} id="result">
-      <h2 id="result-title">{result.pending ? s.result.titlePending : s.result.title}</h2>
+      <h2 id="result-title">{result.unchanged ? s.result.titleUnchanged : result.pending ? s.result.titlePending : result.kept ? s.result.titleKept : s.result.title}</h2>
       <ol class="files">{result.outputs.map((o) => <OutputRow key={o.name} s={s} out={o} share={share} only={result.outputs.length === 1} />)}</ol>
       {result.outputs.length > 1 && <ZipLink s={s} outputs={result.outputs} name={result.zipName ?? 'hilvana.zip'} share={share} />}
       {result.notes.length > 0 && <ul class="notes">{result.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       {result.warnings.length > 0 && (
         <ul class="notes notes-warn">{result.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
       )}
+      {onOcr && <p><button type="button" class="btn btn-thread" onClick={onOcr}>{s.result.ocrAgain}</button></p>}
       {json && (
         <details class="recipe">
           <summary>{s.result.recipe}</summary>

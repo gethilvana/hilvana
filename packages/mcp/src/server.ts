@@ -360,6 +360,8 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
           });
         }
         const res = await run(recipe, files, { lang: l, confirmed: true, word });
+        // Nothing to flatten or clean: no copy, since a copy would only lose a signature.
+        if (res.unchanged) return text({ ran: true, unchanged: true, output: null, steps: res.steps, warnings: res.warnings, notes: [...res.notes, t(l, 'note.unchanged')] });
         // Check every destination before writing any, so a refused name never leaves half the parts behind.
         const targets = folder
           ? await Promise.all(res.outputs.map((o) => guard.writable(path.join(folder, o.filename), { inputs: realPaths, overwrite })))
