@@ -1,4 +1,5 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFString, PDFHexString, degrees, rgb, type PDFObject, type PDFPage } from 'pdf-lib';
+import { normalizeGenerations } from './refs.js';
 import { drawVisualText, prepareText, textWidth, visualFrame, type FontSource, type VisualFrame } from './text.js';
 import { activeContent } from './cleanup.js';
 import { describeForm, type FormInfo } from './forms.js';
@@ -199,6 +200,7 @@ export async function load(bytes: PdfBytes): Promise<PDFDocument> {
     throw new HilvanaError('INVALID_PDF', { reason: message.slice(0, 200) });
   }
   assertStructure(doc);
+  normalizeGenerations(doc);
   return doc;
 }
 

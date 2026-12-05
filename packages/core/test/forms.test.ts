@@ -1,7 +1,7 @@
 /** PDF forms: describing fields without their values, and filling them safely. */
 import { describe, expect, it } from 'vitest';
-import { PDFDocument } from 'pdf-lib';
-import { HilvanaError, checkFormValue, fillForm, formFields, inspect } from '@hilvana/core';
+import { PDFDocument, PDFName, PDFRef } from 'pdf-lib';
+import { HilvanaError, checkFormValue, fillForm, formFields, inspect, rotate } from '@hilvana/core';
 import { sampleForm } from './helpers.js';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -87,5 +87,50 @@ describe('forms', () => {
     expect((await PDFDocument.load(bytes)).getForm().getTextField('nombre').getText()).toBe('Ελένη');
     // One font per field: Greek and Latin letters together have no single font among the bundled subsets.
     await expect(fillForm(await sampleForm(), { nombre: 'Peña Ελένη' }, { fonts: greekFonts() })).rejects.toMatchObject({ code: 'FORM_MIXED_SCRIPTS' });
+  });
+});
+
+describe('files from other tools', () => {
+  /** A form whose radio kids repeat /FT /Btn, as ReportLab writes them. */
+  async function reportlabRadios() {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([450, 650]);
+    const form = doc.getForm();
+    form.createTextField('nombre').addToPage(page, { x: 40, y: 560, width: 200, height: 20 });
+    const tipo = form.createRadioGroup('tipo');
+    tipo.addOptionToPage('A', page, { x: 40, y: 330, width: 20, height: 20 });
+    tipo.addOptionToPage('B', page, { x: 40, y: 300, width: 20, height: 20 });
+    for (const w of tipo.acroField.getWidgets()) w.dict.set(PDFName.of('FT'), PDFName.of('Btn'));
+    return doc.save();
+  }
+
+  /** Every reference on the page and in the form points at an object that exists. */
+  async function noDangling(bytes: Uint8Array) {
+    const doc = await PDFDocument.load(bytes);
+    const refs = [...(doc.getPage(0).node.Annots()?.asArray() ?? []), ...(doc.catalog.getAcroForm()?.Fields()?.asArray() ?? [])];
+    return refs.filter((r) => r instanceof PDFRef && !doc.context.lookup(r)).map(String);
+  }
+
+  it('flattening radio buttons leaves no references to deleted widgets', async () => {
+    const { bytes } = await fillForm(await reportlabRadios(), { nombre: 'Jorge', tipo: 'B' }, { flatten: true });
+    expect(await noDangling(bytes)).toEqual([]);
+  });
+
+  it('saves a file whose catalog has generation 1 (edited in place by another tool)', async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage([200, 200]);
+    const ctx = doc.context;
+    const root = ctx.trailerInfo.Root as PDFRef;
+    const moved = PDFRef.of(root.objectNumber + 100, 1);
+    ctx.assign(moved, ctx.lookup(root)!);
+    ctx.delete(root);
+    ctx.trailerInfo.Root = moved;
+    const before = await doc.save({ useObjectStreams: false });
+    expect(new TextDecoder('latin1').decode(before)).toContain(`/Root ${moved.objectNumber} 1 R`);
+
+    const rotated = await rotate(before, 90);
+    const reread = await PDFDocument.load(rotated);
+    expect(reread.getPageCount()).toBe(1);
+    expect(String(reread.context.trailerInfo.Root)).toMatch(/ 0 R$/);
   });
 });

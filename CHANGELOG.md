@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.8 · 2026-12-05
+
+A broken-file bug found by the AI agent in Fill form, and a second one found while reproducing it.
+
+- **Fill form → "Make it final" no longer leaves references to deleted objects.** With radio buttons whose options repeat the field type (as ReportLab writes them), flattening deleted the buttons but left them listed on the page. The PDF looked right, but Poppler and MuPDF reported two missing objects. The missing references are now removed from the page and the form.
+- **Files edited in place by another tool save correctly.** A PDF whose catalog or other objects had a generation number above 0 (left by an incremental save in another tool) came out of most tools unreadable: object streams only allow generation 0, so the references no longer found the catalog. Hilvana now renumbers those objects when it opens the file.
+
 ## 0.29.7 · 2026-12-05
 
 Findings from the AI agent's tests of watermarks, stamps and offline use.
