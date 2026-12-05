@@ -5,7 +5,7 @@ import { Step } from '@hilvana/recipes';
 // @ts-expect-error plain ESM script
 import { PLUGIN_FILES, stale, packageVersion } from '../../../scripts/plugin.mjs';
 
-const read = (rel: string) => readFileSync(new URL(`../../../${rel}`, import.meta.url), 'utf8');
+const read = (rel: string) => readFileSync(new URL(`../../../${rel}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 describe('Claude Code plugin', () => {
   it('is up to date with the package version and the recipe schema (node scripts/plugin.mjs)', () => {

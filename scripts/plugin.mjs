@@ -12,6 +12,8 @@ import { Step, DESTRUCTIVE_OPS, SECRET_OPS } from '@hilvana/recipes';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const at = (rel) => `${root}${rel}`;
+/** Line endings as committed: a Windows checkout may turn them into CRLF. */
+const load = (rel) => readFileSync(at(rel), 'utf8').replace(/\r\n/g, '\n');
 
 export const PLUGIN_FILES = {
   manifest: 'plugins/hilvana/.claude-plugin/plugin.json',
@@ -42,9 +44,9 @@ export function generatedBlock(version) {
 
 /** What each plugin file should contain for this version. */
 export function expected(version) {
-  const manifest = JSON.parse(readFileSync(at(PLUGIN_FILES.manifest), 'utf8'));
-  const mcp = JSON.parse(readFileSync(at(PLUGIN_FILES.mcp), 'utf8'));
-  const skill = readFileSync(at(PLUGIN_FILES.skill), 'utf8');
+  const manifest = JSON.parse(load(PLUGIN_FILES.manifest));
+  const mcp = JSON.parse(load(PLUGIN_FILES.mcp));
+  const skill = load(PLUGIN_FILES.skill);
   manifest.version = version;
   const server = mcp.mcpServers.hilvana;
   server.args = server.args.map((a) => (a.startsWith('hilvana-mcp@') ? `hilvana-mcp@${version}` : a));
@@ -64,7 +66,7 @@ export const packageVersion = () => JSON.parse(readFileSync(at('packages/mcp/pac
 
 /** Files whose content differs from what this version needs. */
 export function stale(version = packageVersion()) {
-  return Object.entries(expected(version)).filter(([file, text]) => readFileSync(at(file), 'utf8') !== text).map(([file]) => file);
+  return Object.entries(expected(version)).filter(([file, text]) => load(file) !== text).map(([file]) => file);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
