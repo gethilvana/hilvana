@@ -54,7 +54,7 @@ export interface CheckedPlan {
 
 export type FromWorker =
   | { type: 'added'; id: string; kind: Kind; info?: PdfInfo; preview?: Uint8Array; warnings?: string[]; error?: string; needsPassword?: boolean }
-  | { type: 'done'; job: number; outputs: Output[]; notes: string[]; warnings: string[] }
+  | { type: 'done'; job: number; outputs: Output[]; notes: string[]; warnings: string[]; pending?: number }
   | { type: 'certificate'; job: number; info: CertificateInfo }
   | { type: 'described'; job: number; steps: string[] }
   | { type: 'found'; job: number; matches: TextMatch[] }

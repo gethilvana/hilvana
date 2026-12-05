@@ -34,7 +34,7 @@ for (const p of PAGES) {
     for (let y = 0; y < 12; y++) { await page.mouse.wheel(0, 700); await page.waitForTimeout(100); }
     expect(problems).toEqual([]);
     // the main action opens the app; the other language is one click away
-    await expect(page.locator('main').getByRole('link', { name: p.open })).toHaveAttribute('href', '/#/merge');
+    await expect(page.locator('main').getByRole('link', { name: p.open })).toHaveAttribute('href', `/?lang=${p.lang}#/merge`);
     await expect(page.locator(`footer a[href="${p.other}"]`)).toHaveCount(1);
   });
 }
@@ -98,4 +98,29 @@ test('on a short laptop window nothing in the product page runs over the next se
     expect(r.legal, url).toBeLessThanOrEqual(r.footer);
     expect(r.faq, url).toBeLessThanOrEqual(r.privacy);
   }
+});
+
+test('the product page opens the app in its own language, whatever the browser says', async ({ browser }) => {
+  for (const [locale, url, open, title] of [
+    ['es-CO', '/en/about/', 'Open Hilvana', 'Merge PDF'],
+    ['en-US', '/acerca/', 'Abrir Hilvana', 'Unir PDF'],
+  ] as const) {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    await page.goto(url);
+    await page.locator('main').getByRole('link', { name: open }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page).toHaveURL(/\/#\/merge$/); // the parameter leaves the address once read
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title); // and stays the choice
+    await context.close();
+  }
+});
+
+test('each tool card on the product page opens its tool', async ({ page }) => {
+  await page.goto('/en/about/');
+  await page.locator('#herramientas').getByRole('link', { name: 'Redact a PDF for real' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Redact');
+  await page.goto('/acerca/');
+  await expect(page.getByRole('link', { name: 'Ver herramientas' })).toHaveAttribute('href', '#herramientas');
 });

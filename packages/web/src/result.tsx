@@ -13,6 +13,8 @@ export interface Result {
   /** The recipe ran once per input file (Word batch). */
   recipeEach?: boolean;
   zipName?: string;
+  /** Goals the result still misses: the title then says the file was made but fixes remain. */
+  pending?: number;
 }
 
 function useObjectUrl(bytes: Uint8Array, type: string) {
@@ -132,7 +134,7 @@ export function ResultPanel({ s, result, onReset, save }: {
   const json = result.recipe ? JSON.stringify(result.recipe, null, 2) : '';
   return (
     <section class="result" aria-labelledby="result-title" tabIndex={-1} id="result">
-      <h2 id="result-title">{s.result.title}</h2>
+      <h2 id="result-title">{result.pending ? s.result.titlePending : s.result.title}</h2>
       <ol class="files">{result.outputs.map((o) => <OutputRow key={o.name} s={s} out={o} share={share} only={result.outputs.length === 1} />)}</ol>
       {result.outputs.length > 1 && <ZipLink s={s} outputs={result.outputs} name={result.zipName ?? 'hilvana.zip'} share={share} />}
       {result.notes.length > 0 && <ul class="notes">{result.notes.map((n) => <li key={n}>{n}</li>)}</ul>}

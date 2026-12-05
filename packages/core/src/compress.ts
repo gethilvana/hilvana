@@ -132,28 +132,137 @@ function filters(dict: PDFDict): string[] {
   return [];
 }
 
-/** Decoded bytes of a stream, or undefined when its filter is not supported here. */
+/** Decoded bytes of a stream, or undefined when one of its filters is not supported here.
+ *  Handles chains (ReportLab writes page content as [/ASCII85Decode /FlateDecode]): Flate, LZW, ASCII85,
+ *  ASCIIHex and RunLength, with PNG predictors on Flate and LZW. Image codecs (DCT, JPX, JBIG2, CCITT) are not. */
 export function decodeStream(s: PDFRawStream): Uint8Array | undefined {
   const f = filters(s.dict);
   if (f.length === 0) return s.contents;
-  if (f.length === 1 && f[0] === '/FlateDecode') {
-    try {
-      const raw = unzlibSync(s.contents);
-      const parms = s.dict.lookupMaybe(PDFName.of('DecodeParms'), PDFDict);
-      const predictor = parms?.lookupMaybe(PDFName.of('Predictor'), PDFNumber)?.asNumber() ?? 1;
-      if (predictor >= 10) {
-        const colors = parms?.lookupMaybe(PDFName.of('Colors'), PDFNumber)?.asNumber() ?? 1;
-        const bpc = parms?.lookupMaybe(PDFName.of('BitsPerComponent'), PDFNumber)?.asNumber() ?? 8;
-        const columns = parms?.lookupMaybe(PDFName.of('Columns'), PDFNumber)?.asNumber() ?? 1;
-        return unpredictPng(raw, Math.ceil((colors * bpc * columns) / 8), Math.max(1, Math.ceil((colors * bpc) / 8)));
+  const p = s.dict.lookup(PDFName.of('DecodeParms'));
+  const parmsAt = (i: number): PDFDict | undefined => {
+    if (p instanceof PDFDict) return f.length === 1 ? p : i === 0 ? p : undefined;
+    if (p instanceof PDFArray) { const x = s.dict.context.lookup(p.get(i)); return x instanceof PDFDict ? x : undefined; }
+    return undefined;
+  };
+  let data = s.contents;
+  try {
+    for (let i = 0; i < f.length; i++) {
+      const name = f[i];
+      const parms = parmsAt(i);
+      if (name === '/FlateDecode' || name === '/Fl') data = unpredict(unzlibSync(data), parms) as Uint8Array;
+      else if (name === '/LZWDecode' || name === '/LZW') {
+        const early = parms?.lookupMaybe(PDFName.of('EarlyChange'), PDFNumber)?.asNumber() ?? 1;
+        data = unpredict(lzwDecode(data, early), parms) as Uint8Array;
       }
-      if (predictor !== 1) return undefined;
-      return raw;
-    } catch {
-      return undefined;
+      else if (name === '/ASCII85Decode' || name === '/A85') data = ascii85Decode(data);
+      else if (name === '/ASCIIHexDecode' || name === '/AHx') data = asciiHexDecode(data);
+      else if (name === '/RunLengthDecode' || name === '/RL') data = runLengthDecode(data);
+      else return undefined;
+      if (!data) return undefined;
+    }
+    return data;
+  } catch {
+    return undefined;
+  }
+}
+
+function unpredict(raw: Uint8Array, parms: PDFDict | undefined): Uint8Array | undefined {
+  const predictor = parms?.lookupMaybe(PDFName.of('Predictor'), PDFNumber)?.asNumber() ?? 1;
+  if (predictor === 1) return raw;
+  if (predictor < 10) return undefined; // TIFF predictor 2: not used by content streams
+  const colors = parms?.lookupMaybe(PDFName.of('Colors'), PDFNumber)?.asNumber() ?? 1;
+  const bpc = parms?.lookupMaybe(PDFName.of('BitsPerComponent'), PDFNumber)?.asNumber() ?? 8;
+  const columns = parms?.lookupMaybe(PDFName.of('Columns'), PDFNumber)?.asNumber() ?? 1;
+  return unpredictPng(raw, Math.ceil((colors * bpc * columns) / 8), Math.max(1, Math.ceil((colors * bpc) / 8)));
+}
+
+const isWhite = (c: number) => c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09 || c === 0x0c || c === 0x00;
+
+/** ASCII85 (PDF 32000-1, 7.4.3): groups of five characters from ! to u, z for four zeros, ending at ~>. */
+export function ascii85Decode(src: Uint8Array): Uint8Array {
+  const out: number[] = [];
+  let group: number[] = [];
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i]!;
+    if (isWhite(c)) continue;
+    if (c === 0x7e) break; // ~>
+    if (c === 0x7a && group.length === 0) { out.push(0, 0, 0, 0); continue; } // z
+    if (c < 0x21 || c > 0x75) throw new Error('bad ASCII85');
+    group.push(c - 33);
+    if (group.length === 5) {
+      let v = 0;
+      for (const d of group) v = v * 85 + d;
+      out.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255);
+      group = [];
     }
   }
-  return undefined;
+  if (group.length === 1) throw new Error('bad ASCII85');
+  if (group.length > 1) {
+    const n = group.length;
+    while (group.length < 5) group.push(84);
+    let v = 0;
+    for (const d of group) v = v * 85 + d;
+    const bytes = [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+    out.push(...bytes.slice(0, n - 1));
+  }
+  return Uint8Array.from(out);
+}
+
+/** ASCIIHex: pairs of hexadecimal digits, whitespace ignored, ending at >; an odd last digit is followed by 0. */
+export function asciiHexDecode(src: Uint8Array): Uint8Array {
+  const out: number[] = [];
+  let hi = -1;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i]!;
+    if (isWhite(c)) continue;
+    if (c === 0x3e) break;
+    const v = c >= 0x30 && c <= 0x39 ? c - 0x30 : c >= 0x41 && c <= 0x46 ? c - 55 : c >= 0x61 && c <= 0x66 ? c - 87 : -1;
+    if (v < 0) throw new Error('bad ASCIIHex');
+    if (hi < 0) hi = v; else { out.push(hi * 16 + v); hi = -1; }
+  }
+  if (hi >= 0) out.push(hi * 16);
+  return Uint8Array.from(out);
+}
+
+/** RunLength: a length byte n, then n+1 literal bytes (n < 128) or one byte repeated 257-n times (n > 128); 128 ends. */
+export function runLengthDecode(src: Uint8Array): Uint8Array {
+  const out: number[] = [];
+  let i = 0;
+  while (i < src.length) {
+    const n = src[i++]!;
+    if (n === 128) break;
+    if (n < 128) { for (let k = 0; k <= n && i < src.length; k++) out.push(src[i++]!); }
+    else { const b = src[i++]!; for (let k = 0; k < 257 - n; k++) out.push(b); }
+  }
+  return Uint8Array.from(out);
+}
+
+/** LZW as PDF uses it: 9 to 12-bit codes, 256 clears, 257 ends; EarlyChange 1 grows the code one entry early. */
+export function lzwDecode(src: Uint8Array, early = 1): Uint8Array {
+  const out: number[] = [];
+  let dict: number[][] = [];
+  const reset = () => { dict = []; for (let i = 0; i < 256; i++) dict.push([i]); dict.push([], []); };
+  reset();
+  let bits = 9, buf = 0, nbuf = 0, prev: number[] | null = null;
+  for (let i = 0; i < src.length; i++) {
+    buf = (buf << 8) | src[i]!; nbuf += 8;
+    while (nbuf >= bits) {
+      const code = (buf >>> (nbuf - bits)) & ((1 << bits) - 1);
+      nbuf -= bits; buf &= (1 << nbuf) - 1;
+      if (code === 256) { reset(); bits = 9; prev = null; continue; }
+      if (code === 257) return Uint8Array.from(out);
+      let entry: number[];
+      if (code < dict.length && (code < 256 || code > 257)) entry = dict[code]!;
+      else if (code === dict.length && prev) entry = [...prev, prev[0]!];
+      else throw new Error('bad LZW');
+      out.push(...entry);
+      if (prev) dict.push([...prev, entry[0]!]);
+      prev = entry;
+      const size = dict.length + early;
+      if (size >= 4096) bits = 12; else if (size >= 2048) bits = 12; else if (size >= 1024) bits = 11; else if (size >= 512) bits = 10;
+    }
+  }
+  return Uint8Array.from(out);
 }
 
 /** Reverses PNG row filters (PDF predictors 10–15). */
