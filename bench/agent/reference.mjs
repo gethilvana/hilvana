@@ -4,7 +4,7 @@
 
 function value(want, key) {
   if (want && typeof want === 'object' && !Array.isArray(want)) {
-    if ('$in' in want) return want.$in.find((v) => v !== undefined);
+    if ('$in' in want) return value(want.$in.find((v) => v !== undefined), key);
     if ('$between' in want) return Math.round(((want.$between[0] + want.$between[1]) / 2) * 100) / 100;
     if ('$has' in want) return want.$has.join(' ');
     if ('$present' in want) return key === 'color' ? '#1f7a3a' : 'x';

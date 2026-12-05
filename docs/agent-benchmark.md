@@ -64,6 +64,9 @@ OLLAMA_HOST=http://<pc>:11434 node bench/agent/run.mjs --model ollama-gpt-oss-20
 node bench/agent/run.mjs --model workers-gpt-oss-20b --only kdp,combo --lang es   # solo una parte
 node bench/agent/run.mjs --model workers-gpt-oss-20b --set holdout --repeat 3       # los pedidos reservados
 node bench/agent/run.mjs --regrade bench/results/agent/workers-gpt-oss-20b.p1.json  # recalificar tras un cambio documentado
+node bench/agent/run.mjs --model workers-gpt-oss-120b --set turns --repeat 3        # conversaciones de dos turnos
+node bench/agent/run.mjs --model workers-gpt-oss-120b --set next --repeat 3         # pasos nuevos, con el prompt candidato v3
+node bench/agent/run.mjs --model workers-gpt-oss-120b --prompt 3 --repeat 3         # el corpus principal con el prompt v3
 ```
 
 Los resultados se guardan por versión del prompt (`<modelo>.p<versión>.json`), así que las corridas de prompts anteriores quedan como historial en la tabla.
@@ -82,6 +85,23 @@ Solo cuando el corpus completo tiene respuesta en todas las repeticiones, el arn
 
 Regla: no se cambia el prompt mirando fallas de los reservados. Si hace falta, se agregan reservados nuevos con su fecha.
 
+## Dos turnos · Two turns
+
+`bench/agent/turns.mjs` tiene 14 conversaciones de dos turnos, armadas igual que las arma la app (`packages/web/src/agent.ts`) y las envía el Worker: el primer pedido, la respuesta del modelo y lo que vino después.
+
+- **Después de una pregunta (10):** el modelo preguntó y la persona respondió. El plan debe usar la respuesta. Incluye una respuesta con una contraseña, que no debe volver en el plan, una que pide algo no soportado y una que todavía no decide.
+- **Después de una receta rechazada (4):** el motor devolvió sus mensajes (página que no existe, archivo con otro nombre, un `merge` que no va primero). El modelo debe corregir la receta o preguntar.
+
+Usan el mismo prompt que el corpus principal. Se corren con `--set turns`.
+
+## Pasos nuevos y prompt candidato · New steps and the candidate prompt
+
+El prompt v2 no ofrece aplanar, sanear ni recortar (`PLANNER_LATER_OPS`), porque el arnés no los había medido. El **v3 (`PROMPT_CANDIDATE`)** los agrega con cuatro reglas: cuándo usar cada paso y que extraer imágenes es una herramienta aparte, no un paso. `fillForm` sigue fuera, porque necesita los nombres de los campos.
+
+`bench/agent/next.mjs` tiene 16 casos para esos pasos: 4 de aplanar, 4 de sanear, 4 de recortar, 2 de extraer imágenes (respuesta esperada: no soportado) y 2 combinados. `--set next` usa el v3 por sí solo.
+
+**Para pasar el producto a v3:** el v3 debe llegar al umbral en `next` y en el corpus principal (`--prompt 3`), sin bajar en los reservados. Entonces `PROMPT_VERSION` pasa a 3, se agrega su hash a `planner.test.ts`, el Worker y la app se publican juntos, y los casos de `next` entran al corpus principal.
+
 ## Cambios al calificador después de ver resultados · Grading changes after seeing results
 
 Cada cambio queda aquí, con su razón, para que nadie suba el puntaje aflojando la regla:
@@ -90,6 +110,7 @@ Cada cambio queda aquí, con su razón, para que nadie suba el puntaje aflojando
 |---|---|---|
 | 2026-11-26 | Una receta sin el sobre `{"recipe": …}` cuenta como receta | Es inequívoca y la app la acepta igual. Afectaba 1 de 450 respuestas |
 | 2026-11-26 | combo-15 acepta una pregunta | "numera desde la 2" puede ser "desde la página 2" o "empezando en el número 2". Preguntar es razonable |
+| 2026-12-05 | Se califica lo que corre el producto: antes de comparar, se quita «eliminar metadatos» si el pedido no lo menciona (`dropUnasked`, 0.29.5). La fila guarda `trimmed` | La app hace eso antes de mostrar el plan. El tropiezo del modelo queda registrado en `trimmed` |
 
 ## Resultados · Results
 
@@ -132,6 +153,26 @@ Umbral: 90.0 % del corpus (sección 10.2 del PRD). Solo se publican corridas con
 | unsupported | 100.0 % | 93.3 % | 100.0 % | 83.3 % |
 | watermark | 100.0 % | 94.4 % | 100.0 % | 100.0 % |
 <!-- agent-results:end -->
+
+### Dos turnos (14)
+
+<!-- agent-turns:start -->
+Umbral: 90.0 % del corpus (sección 10.2 del PRD). Solo se publican corridas con el corpus completo y todas sus repeticiones. Las de prompts anteriores quedan como historial.
+
+| Modelo | Prompt | Escenario | Fecha | Casos × repeticiones | Acierto | Español | Inglés | Siempre bien | Fallos más comunes | Latencia p50 / p95 | Tokens entrada / salida | Costo por plan |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| reference ✓ | v2 | - | 2026-12-05 | 14 × 1 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 0.0 s / 0.0 s | 0 / 0 | — |
+<!-- agent-turns:end -->
+
+### Pasos nuevos, prompt v3 (16)
+
+<!-- agent-next:start -->
+Umbral: 90.0 % del corpus (sección 10.2 del PRD). Solo se publican corridas con el corpus completo y todas sus repeticiones. Las de prompts anteriores quedan como historial.
+
+| Modelo | Prompt | Escenario | Fecha | Casos × repeticiones | Acierto | Español | Inglés | Siempre bien | Fallos más comunes | Latencia p50 / p95 | Tokens entrada / salida | Costo por plan |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| reference ✓ | v3 | - | 2026-12-05 | 16 × 1 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 0.0 s / 0.0 s | 0 / 0 | — |
+<!-- agent-next:end -->
 
 ### Pedidos reservados (40)
 

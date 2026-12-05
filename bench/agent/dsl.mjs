@@ -33,4 +33,17 @@ export const either = (...expectations) => ({ $either: expectations });
 /** A case. `expect` is one of: { steps, goals?, output?, size?, passwordOnDevice? }, an either(...), or { outcome: 'question' | 'unsupported' }. */
 export const c = (id, lang, category, instruction, inputs, expect, extra = {}) => ({ id, lang, category, instruction, inputs, expect, ...extra });
 export const ask = { outcome: 'question' };
+
+/**
+ * Second turns, as the app sends them (packages/web/src/agent.ts): the model's first answer, then
+ * what the person replied (after a question) or what the engine said (after a rejected recipe).
+ */
+export const replied = (question, reply) => [
+  { role: 'assistant', content: JSON.stringify({ question }) },
+  { role: 'user', content: reply },
+];
+export const rejected = (recipe, ...issues) => [
+  { role: 'assistant', content: JSON.stringify({ recipe }) },
+  { role: 'user', content: `The app checked that recipe against the real files and rejected it:\n${issues.map((i) => `- ${i}`).join('\n')}\nAnswer again with the same JSON format, fixing these problems.` },
+];
 export const unsupported = { outcome: 'unsupported' };

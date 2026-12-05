@@ -4,7 +4,7 @@
 // names, kinds and page counts) and means the same as the expected one. Equivalent forms count as
 // the same: "1-3" and "1,2,3", "last" and "12" on a 12-page file, an explicit merge of every input
 // in the given order and no merge at all, optimize and compress "lossless".
-import { plan, parseAnswer, unwrap, outcomeOf } from '@hilvana/recipes';
+import { dropUnasked, plan, parseAnswer, unwrap, outcomeOf } from '@hilvana/recipes';
 import { parsePageRange } from '@hilvana/core';
 import { fixtures } from './fixtures.mjs';
 
@@ -156,7 +156,12 @@ export async function grade(testCase, text) {
   if (outcome.kind !== 'recipe') return { pass: true, outcome: outcome.kind };
 
   const inputs = testCase.inputs;
-  const recipe = structuredClone(answer.recipe);
+  // What the product runs: the app takes out steps nobody asked for (metadata removal) before showing
+  // the plan, using everything the person typed. `trimmed` keeps the model's slip on record.
+  const typed = [testCase.instruction, ...(testCase.history ?? []).filter((t) => t.role === 'user').map((t) => t.content)].join('\n');
+  const kept = dropUnasked(answer.recipe, typed);
+  const trimmed = kept.dropped.length ? { trimmed: kept.dropped } : {};
+  const recipe = structuredClone(kept.recipe);
   const steps = Array.isArray(recipe.steps) ? recipe.steps : [];
   const onDevice = answer.passwordOnDevice === true;
 
@@ -197,7 +202,7 @@ export async function grade(testCase, text) {
     if (goals.pageCount !== undefined && finalPages !== undefined && goals.pageCount !== finalPages) { misses.push(fail('goals', `goals.pageCount ${goals.pageCount} but the result has ${finalPages} pages`)); continue; }
     if (goals.maxPages !== undefined && finalPages !== undefined && finalPages > goals.maxPages) { misses.push(fail('goals', `goals.maxPages ${goals.maxPages} but the result has ${finalPages} pages`)); continue; }
     if (want.output && !matchFields(want.output, recipe.output ?? {}, {})) { misses.push(fail('output', `output does not match: ${JSON.stringify(recipe.output ?? {})}`)); continue; }
-    return { pass: true, outcome: 'recipe' };
+    return { pass: true, outcome: 'recipe', ...trimmed };
   }
-  return { ...misses[0], outcome: 'recipe' };
+  return { ...misses[0], outcome: 'recipe', ...trimmed };
 }

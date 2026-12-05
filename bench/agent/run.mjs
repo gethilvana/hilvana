@@ -8,7 +8,9 @@
 //   node bench/agent/run.mjs --model ollama-gpt-oss-20b --only kdp,combo --lang es
 // Options: --model <id> (repeatable, or "all" for every model with its key set), --only <ids or
 // categories, comma-separated>, --lang es|en, --repeat <n>, --concurrency <n>, --fresh, --no-docs,
-// --set main|holdout (holdout: the requests that are never used to tune the prompt).
+// --set main|holdout|turns|next (holdout: the requests that are never used to tune the prompt;
+// turns: two-turn conversations, after a question or a rejected recipe; next: steps the candidate
+// prompt adds, which runs with --prompt 3), --prompt <version> (default: the one the product runs).
 //
 // Progress is saved after every answer in bench/results/agent/progress/<model>.json (not committed).
 // Running the same command again only asks what is missing, so a run cut short by a time limit or a
@@ -28,7 +30,9 @@ if ((process.env.HTTPS_PROXY || process.env.https_proxy) && process.env.NODE_USE
 import { corpus as main } from './corpus.mjs';
 import { holdout } from './holdout.mjs';
 import { grade } from './grade.mjs';
-import { systemPrompt, userMessage, PROMPT_VERSION } from './prompt.mjs';
+import { systemPrompt, userMessage, PROMPT_VERSION, PROMPT_CANDIDATE } from './prompt.mjs';
+import { turns } from './turns.mjs';
+import { next } from './next.mjs';
 import { ask } from './providers.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -36,7 +40,11 @@ const repo = path.resolve(here, '../..');
 const resultsDir = path.join(repo, 'bench/results/agent');
 const progressDir = path.join(resultsDir, 'progress');
 const docsFile = path.join(repo, 'docs/agent-benchmark.md');
-const SETS = { main, holdout };
+const SETS = { main, holdout, turns, next };
+/** Sets that need a newer prompt: their cases use steps the current one does not offer. */
+const SET_PROMPT = { next: PROMPT_CANDIDATE };
+/** The prompt version this run measures (--prompt), PROMPT_VERSION by default. */
+let promptVersion = PROMPT_VERSION;
 const THRESHOLD = 0.9; // PRD section 10.2: the planner must get at least 90 % of the corpus right
 
 function args(argv) {
@@ -52,6 +60,7 @@ function args(argv) {
     else if (a === '--fresh') out.fresh = true;
     else if (a === '--set') out.set = argv[++i];
     else if (a === '--regrade') out.regrade = argv[++i];
+    else if (a === '--prompt') out.prompt = Number(argv[++i]);
     else throw new Error(`Unknown option ${a}`);
   }
   return out;
@@ -74,7 +83,7 @@ async function pool(items, n, fn) {
 }
 
 /** Results and progress files: <model>.p<prompt version>[.holdout].json, so earlier prompts stay on record. */
-const fileFor = (model, set) => `${model.id}.p${PROMPT_VERSION}${set === 'main' ? '' : `.${set}`}.json`;
+const fileFor = (model, set) => `${model.id}.p${promptVersion}${set === 'main' ? '' : `.${set}`}.json`;
 const key = (r) => `${r.id}#${r.run}`;
 /** A provider saying the account is out of quota or credit: asking again today will not help. */
 const isQuota = (message = '') => /\b429\b|quota|daily free allocation|rate limit|insufficient|billing|credit/i.test(message);
@@ -84,19 +93,19 @@ function loadProgress(model, opts) {
   if (opts.fresh || !existsSync(file)) return new Map();
   const saved = JSON.parse(readFileSync(file, 'utf8'));
   // Answers to an older prompt or for repetitions beyond the current count no longer apply.
-  if (saved.promptVersion !== PROMPT_VERSION || saved.model !== model.model) return new Map();
+  if (saved.promptVersion !== promptVersion || saved.model !== model.model) return new Map();
   return new Map(saved.rows.filter((r) => r.run < opts.repeat && SETS[opts.set].some((c) => c.id === r.id)).map((r) => [key(r), r]));
 }
 
 function saveProgress(model, rows, opts) {
   mkdirSync(progressDir, { recursive: true });
-  writeFileSync(path.join(progressDir, fileFor(model, opts.set)), JSON.stringify({ model: model.model, promptVersion: PROMPT_VERSION, rows: [...rows.values()] }));
+  writeFileSync(path.join(progressDir, fileFor(model, opts.set)), JSON.stringify({ model: model.model, promptVersion, rows: [...rows.values()] }));
 }
 
 /** Asks for every selected answer that is still missing. Stops early when the provider is out of quota or keeps failing. */
 async function collect(model, cases, opts) {
   const rows = loadProgress(model, opts);
-  const system = systemPrompt();
+  const system = systemPrompt(promptVersion);
   const jobs = cases.flatMap((tc) => Array.from({ length: opts.repeat }, (_, run) => ({ tc, run }))).filter((j) => !rows.has(key({ id: j.tc.id, run: j.run })));
   const already = cases.length * opts.repeat - jobs.length;
   if (already) process.stderr.write(`  ${already} answers already saved; ${jobs.length} to go\n`);
@@ -108,7 +117,7 @@ async function collect(model, cases, opts) {
     const started = performance.now();
     let answer;
     try {
-      answer = await ask(model, { system, user: userMessage(tc), testCase: tc });
+      answer = await ask(model, { system, user: userMessage(tc), history: tc.history, testCase: tc });
     } catch (err) {
       failedInARow++;
       if (isQuota(err.message)) stop ??= `the provider is out of quota or credit: ${err.message.slice(0, 200)}`;
@@ -140,7 +149,7 @@ function summarize(model, rowsMap, opts) {
   return {
     model: { ...model },
     date: new Date().toISOString().slice(0, 10),
-    promptVersion: PROMPT_VERSION,
+    promptVersion,
     set: opts.set,
     cases: byCase.size,
     repeat: opts.repeat,
@@ -189,7 +198,7 @@ function updateDocs() {
     .filter((r) => r.cases === SETS[r.set ?? 'main'].length)
     .sort((a, b) => (a.model.id === 'reference') - (b.model.id === 'reference') || b.promptVersion - a.promptVersion || (b.accuracy ?? 0) - (a.accuracy ?? 0));
   let doc = readFileSync(docsFile, 'utf8');
-  for (const [set, marker] of [['main', 'agent-results'], ['holdout', 'agent-holdout']]) {
+  for (const [set, marker] of [['main', 'agent-results'], ['holdout', 'agent-holdout'], ['turns', 'agent-turns'], ['next', 'agent-next']]) {
     const start = `<!-- ${marker}:start -->`;
     const end = `<!-- ${marker}:end -->`;
     doc = doc.replace(new RegExp(`${start}[\\s\\S]*${end}`), `${start}\n${table(all.filter((r) => (r.set ?? 'main') === set))}\n${end}`);
@@ -227,7 +236,11 @@ if (opts.models.length === 0) models = catalog.filter((m) => m.id === 'reference
 const unknown = opts.models.filter((id) => id !== 'all' && !catalog.some((m) => m.id === id));
 if (unknown.length) throw new Error(`Unknown model(s): ${unknown.join(', ')}. See bench/agent/models.json.`);
 
-if (!SETS[opts.set]) throw new Error(`Unknown set ${opts.set}: use main or holdout.`);
+if (!SETS[opts.set]) throw new Error(`Unknown set ${opts.set}: use main, holdout, turns or next.`);
+promptVersion = opts.prompt ?? SET_PROMPT[opts.set] ?? PROMPT_VERSION;
+if (![PROMPT_VERSION, PROMPT_CANDIDATE].includes(promptVersion)) throw new Error(`Unknown prompt ${promptVersion}: use ${PROMPT_VERSION} or ${PROMPT_CANDIDATE}.`);
+if (promptVersion < (SET_PROMPT[opts.set] ?? 0)) throw new Error(`The ${opts.set} set needs --prompt ${SET_PROMPT[opts.set]}: its steps are not in prompt ${promptVersion}.`);
+if (promptVersion !== PROMPT_VERSION) process.stderr.write(`Measuring prompt v${promptVersion} (candidate); the product runs v${PROMPT_VERSION}.\n`);
 const corpus = SETS[opts.set];
 let cases = corpus;
 if (opts.only.length) cases = cases.filter((tc) => opts.only.includes(tc.id) || opts.only.includes(tc.category));

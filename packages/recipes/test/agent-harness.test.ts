@@ -9,6 +9,11 @@ import { holdout } from '../../../bench/agent/holdout.mjs';
 // @ts-expect-error untyped benchmark module
 import { referenceAnswer } from '../../../bench/agent/reference.mjs';
 // @ts-expect-error untyped benchmark module
+import { turns } from '../../../bench/agent/turns.mjs';
+// @ts-expect-error untyped benchmark module
+import { next } from '../../../bench/agent/next.mjs';
+import { PROMPT_CANDIDATE, systemPrompt as promptFor } from '@hilvana/recipes';
+// @ts-expect-error untyped benchmark module
 import { systemPrompt, userMessage } from '../../../bench/agent/prompt.mjs';
 
 type Case = { id: string; lang: string; category: string; inputs: { name: string }[] };
@@ -43,6 +48,36 @@ describe('agent corpus', () => {
       expect(r.pass, `${c.id}: ${r.message}`).toBe(true);
     }
   }, 60_000);
+
+  it('keeps the two-turn and next-step sets apart, valid and gradable', async () => {
+    const all = [...(corpus as Case[]), ...(holdout as Case[])];
+    for (const set of [turns, next] as (Case & { instruction: string; history?: { role: string; content: string }[] })[][]) {
+      for (const c of set) {
+        expect(all.some((x) => x.id === c.id)).toBe(false);
+        const r = await grade(c, referenceAnswer(c));
+        expect(r.pass, `${c.id}: ${r.message}`).toBe(true);
+      }
+    }
+    // Two turns end with the person's reply or the engine's messages, as the app sends them.
+    for (const c of turns as { history: { role: string; content: string }[] }[]) {
+      expect(c.history.map((t) => t.role)).toEqual(['assistant', 'user']);
+      expect(() => JSON.parse(c.history[0]!.content)).not.toThrow();
+    }
+  }, 60_000);
+
+  it('offers the next steps only in the candidate prompt', () => {
+    for (const op of ['"flatten"', '"sanitize"', '"crop"']) {
+      expect(promptFor(PROMPT_CANDIDATE)).toContain(op);
+      expect(systemPrompt()).not.toContain(op);
+    }
+    expect(promptFor(PROMPT_CANDIDATE)).not.toContain('"fillForm"');
+  });
+
+  it('grades what the product runs: an unrequested metadata step is taken out, and noted', async () => {
+    const c = { id: 'x', lang: 'es', category: 'compress', instruction: 'Comprime al máximo', inputs: [{ name: 'a.pdf', kind: 'pdf', pages: 3 }], expect: { steps: [{ op: 'compress', level: 'max' }] } };
+    const r = await grade(c, R([{ op: 'compress', level: 'max' }, { op: 'stripMetadata' }]));
+    expect(r).toMatchObject({ pass: true, trimmed: ['stripMetadata'] });
+  });
 
   it('never offers the model steps it may not use', () => {
     expect(systemPrompt()).not.toContain('signDigital');

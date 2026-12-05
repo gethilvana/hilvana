@@ -45,9 +45,11 @@ async function post(url, headers, body) {
 
 /**
  * Asks a model for a plan. Returns { text, inputTokens, outputTokens }.
- * `model` is an entry of models.json; `system` and `user` come from prompt.mjs.
+ * `model` is an entry of models.json; `system` and `user` come from prompt.mjs. `history` holds the
+ * turns after the first one (the model's question or rejected recipe, and the reply), sent after the
+ * user message exactly as the Worker sends them (packages/worker/src/plan.ts).
  */
-export async function ask(model, { system, user, testCase }) {
+export async function ask(model, { system, user, history = [], testCase }) {
   if (model.provider === 'reference') return { text: referenceAnswer(testCase), inputTokens: 0, outputTokens: 0 };
 
   if (model.provider === 'anthropic') {
@@ -56,7 +58,7 @@ export async function ask(model, { system, user, testCase }) {
       max_tokens: model.maxTokens ?? 2000,
       temperature: 0,
       system,
-      messages: [{ role: 'user', content: user }],
+      messages: [{ role: 'user', content: user }, ...history],
     });
     return {
       text: (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join(''),
@@ -70,7 +72,7 @@ export async function ask(model, { system, user, testCase }) {
   const { url, key } = endpoint();
   const body = {
     model: model.model,
-    messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    messages: [{ role: 'system', content: system }, { role: 'user', content: user }, ...history],
     max_tokens: model.maxTokens ?? 4000, // reasoning models spend part of it thinking
     ...(model.temperature === null ? {} : { temperature: model.temperature ?? 0 }),
     ...(model.jsonMode === false ? {} : { response_format: { type: 'json_object' } }),

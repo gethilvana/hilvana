@@ -16,6 +16,15 @@ import { MEASURED_FILENAME_DESCRIPTION, PLANNER_LATER_OPS, recipeJsonSchema, SEC
  */
 export const PROMPT_VERSION = 2;
 
+/**
+ * v3 (candidate, 2026-12-05, not measured yet): also offers flatten, sanitize and crop, and says that
+ * extracting images is a tool of its own. The product keeps PROMPT_VERSION until the harness measures
+ * this one (node bench/agent/run.mjs --prompt 3) at 90 % or more; then PROMPT_VERSION becomes 3.
+ */
+export const PROMPT_CANDIDATE = 3;
+/** Steps v3 offers that v2 leaves out. fillForm stays out: it needs the form's field names. */
+const OFFERED_IN_3 = new Set<string>(['flatten', 'sanitize', 'crop']);
+
 /** What the planner may know about one input. Anything else (bytes, text, passwords) never goes in. */
 export interface PlannerInput {
   name: string;
@@ -28,10 +37,11 @@ export interface PlannerInput {
 }
 
 /** The recipe schema without the steps an AI surface may not run (they need a secret). */
-export function plannerSchema(): Record<string, any> {
+export function plannerSchema(version: number = PROMPT_VERSION): Record<string, any> {
   const schema = recipeJsonSchema() as Record<string, any>;
   const items = schema.properties.steps.items;
-  items.oneOf = items.oneOf.filter((s: any) => !SECRET_OPS.has(s.properties?.op?.const) && !PLANNER_LATER_OPS.has(s.properties?.op?.const));
+  const later = (op: string) => PLANNER_LATER_OPS.has(op as never) && !(version >= 3 && OFFERED_IN_3.has(op));
+  items.oneOf = items.oneOf.filter((s: any) => !SECRET_OPS.has(s.properties?.op?.const) && !later(s.properties?.op?.const));
   // An exact signature position is chosen by looking at the page, which the model never sees.
   const sign = items.oneOf.find((s: any) => s.properties?.op?.const === 'sign');
   if (sign) { delete sign.properties.x; delete sign.properties.y; }
@@ -41,7 +51,7 @@ export function plannerSchema(): Record<string, any> {
   return schema;
 }
 
-export function systemPrompt(): string {
+export function systemPrompt(version: number = PROMPT_VERSION): string {
   return [
     'You plan PDF tasks for Hilvana, an app that runs every step on the person\'s own device. You never see the documents: only each input\'s name, kind, page count and size. The app shows your plan to the person before running it.',
     '',
@@ -64,9 +74,15 @@ export function systemPrompt(): string {
     '- protect must set a password (via passwordOnDevice) or at least one of allowPrint, allowCopy, allowModify to false. Restricting printing, copying or editing needs no password.',
     '- An input marked "protected" with usage restrictions is freed with {"op":"unlock"} as the first step, never with protect.',
     '- Amazon KDP print interiors: {"op":"kdpPrepare","binding":"paperback"|"hardcover","trim":"8.5x11"}; bleed true only when art reaches the page edge.',
+    ...(version >= 3 ? [
+      '- flatten makes filled forms and annotations part of the page, so they can no longer be edited ("make it final", "read-only"). Set forms or annotations to false to leave one of them editable.',
+      '- sanitize removes scripts, embedded files and links that leave the document ("safe to open"). When only some of them are asked for, set the others to false.',
+      '- crop cuts millimeters from the sides of the page (1 cm = 10, 1 inch = 25.4), or with "auto": true trims blank borders.',
+      '- Extracting the images of a PDF is a separate tool in the app, not a step: answer unsupported.',
+    ] : []),
     '',
     'Recipe JSON Schema:',
-    JSON.stringify(plannerSchema()),
+    JSON.stringify(plannerSchema(version)),
   ].join('\n');
 }
 
