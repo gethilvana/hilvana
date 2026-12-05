@@ -130,9 +130,13 @@ test('forgets the certificate when leaving the tool', async ({ page }) => {
   await addFiles(page, 'factura-octubre.pdf');
   await openCertificate(page, 'ana.p12', 'clave-ana');
   await expect(page.locator('.cert-card')).toBeVisible();
-  await page.goto('./?lang=es#/stamp');
-  await page.goto('./?lang=es#/certify');
-  await addFiles(page, 'factura-octubre.pdf');
+  // Leave through the menu and come back, as a person does. (Two page.goto calls each reload the
+  // page, since the app drops ?lang from the address, and raced each other in WebKit.)
+  const menu = page.getByRole('navigation');
+  await menu.getByRole('link', { name: 'Sello de texto' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sello de texto');
+  await menu.getByRole('link', { name: 'Firma digital' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Firma digital');
   await expect(page.locator('.cert-card')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Elegir certificado (.p12 o .pfx)' })).toBeVisible();
 });

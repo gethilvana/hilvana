@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.7 · 2026-12-05
+
+Findings from the AI agent's tests of watermarks, stamps and offline use.
+
+- **Text with characters no font has is refused, not changed.** In Watermark and Text stamp, `REVISIÓN 日本語` came out as `REVISIÓN ???` under "Done". Hilvana ships fonts for Latin, Greek, Cyrillic and symbols, not for Chinese, Japanese or Korean. Now no file is made, and the message names the characters: "No file was made: Hilvana has no font for these characters in the text: 日本語. Remove or replace them to continue." The same applies in the CLI, MCP and recipes. Form filling already refused them.
+- **OCR offline, before a language was ever used, asks to connect once.** It showed `OCR engine not available (503)`. It now says "Connect to the internet to download the chosen language. After that you can use it offline." (in Spanish or English, as the page is).
+- The certificate test now leaves and returns through the menu, as a person does. Two address changes in a row reloaded the page twice and raced each other in WebKit.
+
 ## 0.29.6 · 2026-12-04
 
 Edge cases found by the same AI agent.
