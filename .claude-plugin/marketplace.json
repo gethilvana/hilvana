@@ -1,0 +1,17 @@
+{
+  "name": "hilvana",
+  "owner": {
+    "name": "Jorge Grajales",
+    "url": "https://jorgegrajales.dev"
+  },
+  "description": "Hilvana: verifiable PDF recipes that run on your machine.",
+  "plugins": [
+    {
+      "name": "hilvana",
+      "source": "./plugins/hilvana",
+      "description": "PDF work on your own files, locally: the Hilvana MCP server plus a skill that teaches the agent to inspect, plan, confirm and report honestly.",
+      "category": "productivity",
+      "tags": ["pdf", "privacy", "local", "kdp"]
+    }
+  ]
+}

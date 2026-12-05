@@ -22,6 +22,7 @@
     "test": "vitest run",
     "typecheck": "tsc -b packages/core packages/office packages/recipes packages/cli packages/mcp packages/worker --pretty",
     "licenses": "node scripts/check-licenses.mjs",
+    "plugin": "node scripts/plugin.mjs",
     "build:web": "npm run build -w @hilvana/web",
     "bench": "node bench/corpus.mjs && node bench/scans.mjs && node bench/run.mjs"
   },

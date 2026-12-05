@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "hilvana": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "hilvana-mcp@0.29.9",
+        "--lang",
+        "${user_config.language}",
+        "${CLAUDE_PROJECT_DIR}"
+      ],
+      "env": {
+        "HILVANA_ROOTS": "${user_config.extra_folders}"
+      }
+    }
+  }
+}
