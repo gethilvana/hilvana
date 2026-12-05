@@ -72,7 +72,20 @@ export interface DocxTable {
   pageBreakBefore?: boolean;
 }
 
-export type DocxBlock = DocxParagraph | DocxImage | DocxTable;
+/**
+ * Text set in columns, as a continuous section of its own: the first column's blocks, a column
+ * break, then the next column's. Word balances and reflows them; the reading order is the page's.
+ */
+export interface DocxColumns {
+  type: 'columns';
+  /** Widths of the columns and of the gaps between them, in points; they add up to the text width. */
+  widths: number[];
+  gaps: number[];
+  columns: (DocxParagraph | DocxImage)[][];
+  pageBreakBefore?: boolean;
+}
+
+export type DocxBlock = DocxParagraph | DocxImage | DocxTable | DocxColumns;
 
 export interface DocxDocument {
   /** Page size and margins in points. */
@@ -128,9 +141,24 @@ export function buildDocx(doc: DocxDocument): Uint8Array {
 
   const paragraphXml = (p: DocxParagraph): string => `<w:p>${pPr({ ...p, keepNext: p.style?.startsWith('Heading') })}${p.runs.map(runXml).join('')}</w:p>`;
 
+  const { page } = doc;
+  const margins = `<w:pgSz w:w="${tw(page.width)}" w:h="${tw(page.height)}"${page.width > page.height ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${tw(page.margins.top)}" w:right="${tw(page.margins.right)}" w:bottom="${tw(page.margins.bottom)}" w:left="${tw(page.margins.left)}" w:header="${tw(Math.min(36, page.margins.top / 2))}" w:footer="${tw(Math.min(36, page.margins.bottom / 2))}" w:gutter="0"/>`;
+  const usesColumns = doc.blocks.some((b) => b.type === 'columns');
+  // Sections in a document with columns start where the last one ended, on the same page.
+  const sectPr = (cols = '') => `<w:sectPr>${usesColumns ? '<w:type w:val="continuous"/>' : ''}${margins}${cols}</w:sectPr>`;
+  // A paragraph with no height of its own: it carries a section end or a column break.
+  const hair = (inner: string, opts: { pageBreakBefore?: boolean } = {}) =>
+    `<w:p><w:pPr>${opts.pageBreakBefore ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>${inner.startsWith('<w:sectPr') ? inner : ''}</w:pPr>${inner.startsWith('<w:r>') ? inner : ''}</w:p>`;
+
   const blockXml = (b: DocxBlock): string => {
     if (b.type === 'paragraph') return paragraphXml(b);
     if (b.type === 'image') return imageXml(b);
+    if (b.type === 'columns') {
+      const cols = `<w:cols w:num="${b.widths.length}" w:equalWidth="0">${b.widths.map((w, i) => `<w:col w:w="${tw(w)}"${i < b.gaps.length ? ` w:space="${tw(b.gaps[i]!)}"` : ''}/>`).join('')}</w:cols>`;
+      const inside = b.columns.map((c) => c.map((x) => blockXml(x)).join('')).join(hair('<w:r><w:br w:type="column"/></w:r>'));
+      // What came before ends as a one-column section; the columns end as a section of their own.
+      return hair(sectPr(), { pageBreakBefore: b.pageBreakBefore }) + inside + hair(sectPr(cols));
+    }
     const total = b.columns.reduce((a, c) => a + c, 0);
     const border = b.borders === false ? 'nil' : 'single';
     const borders = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((s) => `<w:${s} w:val="${border}" w:sz="4" w:space="0" w:color="000000"/>`).join('');
@@ -153,9 +181,8 @@ export function buildDocx(doc: DocxDocument): Uint8Array {
     return (b.pageBreakBefore ? paragraphXml({ type: 'paragraph', runs: [], pageBreakBefore: true }) : '') + tbl;
   };
 
-  const { page } = doc;
   const body = doc.blocks.map(blockXml).join('');
-  const sect = `<w:sectPr><w:pgSz w:w="${tw(page.width)}" w:h="${tw(page.height)}"${page.width > page.height ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${tw(page.margins.top)}" w:right="${tw(page.margins.right)}" w:bottom="${tw(page.margins.bottom)}" w:left="${tw(page.margins.left)}" w:header="${tw(Math.min(36, page.margins.top / 2))}" w:footer="${tw(Math.min(36, page.margins.bottom / 2))}" w:gutter="0"/></w:sectPr>`;
+  const sect = sectPr();
   // A cell or the document must not end with a table: Word wants a paragraph after it.
   const endsWithTable = doc.blocks.length && doc.blocks[doc.blocks.length - 1]!.type === 'table';
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

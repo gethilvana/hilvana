@@ -102,3 +102,53 @@ describe('fontOf', () => {
     expect(fontOf('TimesNewRomanPSMT')).toMatchObject({ family: 'Times New Roman', bold: false });
   });
 });
+
+describe('pdfToWord, two columns', () => {
+  async function twoColumns() {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([612, 792]);
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    page.drawText('Informe trimestral', { x: 72, y: 720, size: 18, font: bold });
+    const wrap = (text: string, width: number) => {
+      const out: string[] = [];
+      let line = '';
+      for (const w of text.split(' ')) {
+        const next = line ? `${line} ${w}` : w;
+        if (font.widthOfTextAtSize(next, 10) > width) { out.push(line); line = w; } else line = next;
+      }
+      return line ? [...out, line] : out;
+    };
+    const words = (tag: string) => Array.from({ length: 60 }, (_, i) => `${tag}${i + 1}`).join(' ');
+    const colW = (612 - 144 - 24) / 2;
+    wrap(words('izq'), colW).forEach((t, i) => page.drawText(t, { x: 72, y: 680 - i * 13, size: 10, font }));
+    wrap(words('der'), colW).forEach((t, i) => page.drawText(t, { x: 72 + colW + 24, y: 680 - i * 13, size: 10, font }));
+    page.drawText('Una nota al pie que cruza las dos columnas de lado a lado', { x: 72, y: 100, size: 10, font });
+    return doc.save();
+  }
+
+  it('keeps two columns as columns, read one after the other', async () => {
+    const { bytes, report } = await pdfToWord(await twoColumns());
+    expect(report.columns).toBe(1);
+    const { xml } = documentXml(bytes);
+    const all = text(xml);
+    // Before: lines of both columns came out mixed, "izq1 … izq9 der1 … der9 izq10 …".
+    expect(all.indexOf('izq60')).toBeLessThan(all.indexOf('der1 '));
+    expect(all.indexOf('Informe trimestral')).toBeLessThan(all.indexOf('izq1 '));
+    expect(all.indexOf('der60')).toBeLessThan(all.indexOf('Una nota al pie'));
+    expect(xml).toMatch(/<w:cols w:num="2" w:equalWidth="0"><w:col w:w="\d+" w:space="\d+"\/><w:col w:w="\d+"\/><\/w:cols>/);
+    expect(xml).toContain('<w:br w:type="column"/>');
+  });
+
+  it('does not take a list of labels and values for columns', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([612, 792]);
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    ['Nombre', 'Documento', 'Ciudad', 'Teléfono', 'Correo', 'Fecha', 'Cargo'].forEach((label, i) => {
+      page.drawText(`${label}:`, { x: 72, y: 700 - i * 16, size: 10, font });
+      page.drawText(`Valor de ${label.toLowerCase()} para la prueba`, { x: 330, y: 700 - i * 16, size: 10, font });
+    });
+    const { report } = await pdfToWord(await doc.save());
+    expect(report.columns).toBe(0);
+  });
+});
