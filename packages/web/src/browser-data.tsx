@@ -33,8 +33,8 @@ export async function forgetLicenseRemotely(key: string, fetcher: typeof fetch =
   if (test) headers['x-hilvana-test-key'] = test;
   try {
     const res = await fetcher('./api/license', { method: 'DELETE', headers });
-    // 400: the key was never valid, so nothing about it is kept.
-    return res.status === 204 || res.status === 400;
+    // 204 from the Worker; 400: the key was never valid, so nothing about it is kept.
+    return res.ok || res.status === 400;
   } catch {
     return false;
   }

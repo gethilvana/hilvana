@@ -55,6 +55,8 @@ test('the footer leads to the privacy and terms pages and shows the contact', as
 });
 
 test.describe('deleting this browser\'s data', () => {
+  // The stubs below answer /api/license; nothing should sit between the page and them.
+  test.use({ serviceWorkers: 'block' });
   const seed = async (page: import('@playwright/test').Page, license = true) => {
     await page.evaluate((withKey) => {
       localStorage.setItem('hilvana.lang', 'es');
@@ -72,7 +74,8 @@ test.describe('deleting this browser\'s data', () => {
     const forgets: { method: string; key: string | null }[] = [];
     await page.context().route('**/api/license', async (route) => {
       forgets.push({ method: route.request().method(), key: route.request().headers()['x-hilvana-license'] ?? null });
-      await route.fulfill({ status: 204 });
+      // The Worker answers 204 (packages/worker/test); WebKit's test driver mishandles a stubbed 204.
+      await route.fulfill({ status: 200, contentType: 'text/plain', body: '' });
     });
     await page.getByRole('button', { name: 'Cómo comprobarlo' }).click();
     const dialog = page.getByRole('dialog');
