@@ -1,3 +1,4 @@
+import { emptyLinkReport, finishBookmarks, finishCopy, prepareCopy, pruneAfterRemoval, resolverFor, type LinkReport } from './links.js';
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFString, PDFHexString, degrees, rgb, type PDFObject, type PDFPage } from 'pdf-lib';
 import { normalizeGenerations } from './refs.js';
 import { drawVisualText, prepareText, textWidth, visualFrame, type FontSource, type VisualFrame } from './text.js';
@@ -337,17 +338,25 @@ function carryFormFields(src: PDFDocument, out: PDFDocument, pages: PDFPage[], u
   }
 }
 
-/** Concatenates documents in the given order. */
-export async function merge(inputs: PdfBytes[]): Promise<PdfBytes> {
+/**
+ * Concatenates documents in the given order. Internal links and bookmarks keep pointing at their pages
+ * (in their new positions); each document's bookmarks follow one another.
+ */
+export async function merge(inputs: PdfBytes[], report: LinkReport = emptyLinkReport()): Promise<PdfBytes> {
   if (inputs.length === 0) throw new HilvanaError('NO_INPUTS');
   const out = await PDFDocument.create({ updateMetadata: false });
   const names = new Set<string>();
+  const outlines: Parameters<typeof finishBookmarks>[1] = [];
   for (const bytes of inputs) {
     const src = await load(bytes);
-    const copied = await out.copyPages(src, src.getPageIndices());
+    const indices = src.getPageIndices();
+    const plan = prepareCopy(src, indices);
+    const copied = await out.copyPages(src, indices);
     copied.forEach((p) => out.addPage(p));
+    outlines.push({ plan, pageOf: finishCopy(src, out, plan, indices, copied, report) });
     carryFormFields(src, out, copied, names);
   }
+  finishBookmarks(out, outlines, report);
   return save(out);
 }
 
@@ -361,37 +370,56 @@ export async function removeProtection(bytes: PdfBytes, password = ''): Promise<
   return { bytes: await save(await load(open.bytes)), protection: open.protection };
 }
 
-/** Keeps only the selected pages, in the order given by the expression (e.g. "3,1-2"). */
-export async function selectPages(bytes: PdfBytes, range: string): Promise<PdfBytes> {
+/**
+ * Keeps only the selected pages, in the order given by the expression (e.g. "3,1-2"). Internal links and
+ * bookmarks go to their pages in the new order; those whose page was left out are removed and counted
+ * in `report`.
+ */
+export async function selectPages(bytes: PdfBytes, range: string, report: LinkReport = emptyLinkReport()): Promise<PdfBytes> {
   const src = await load(bytes);
   const indices = parsePageRange(range, src.getPageCount(), true);
   const out = await PDFDocument.create({ updateMetadata: false });
+  const plan = prepareCopy(src, indices);
   const copied = await out.copyPages(src, indices);
   copied.forEach((p) => out.addPage(p));
+  const pageOf = finishCopy(src, out, plan, indices, copied, report);
+  finishBookmarks(out, [{ plan, pageOf }], report);
   carryFormFields(src, out, copied, new Set<string>());
   copyMetadata(src, out);
   return save(out);
 }
 
-/** Removes the selected pages. Refuses to produce an empty document. */
-export async function removePages(bytes: PdfBytes, range: string): Promise<PdfBytes> {
+/**
+ * Removes the selected pages. Refuses to produce an empty document. Links and bookmarks that went to a
+ * removed page are removed too and counted in `report`.
+ */
+export async function removePages(bytes: PdfBytes, range: string, report: LinkReport = emptyLinkReport()): Promise<PdfBytes> {
   const doc = await load(bytes);
   const indices = parsePageRange(range, doc.getPageCount());
   if (indices.length >= doc.getPageCount()) throw new HilvanaError('WOULD_REMOVE_ALL_PAGES');
-  for (const i of [...indices].reverse()) doc.removePage(i);
+  const resolver = resolverFor(doc); // reads page numbers before any page goes
+  const removed = new Set(indices.map((i) => doc.getPage(i).ref.toString()));
+  for (const i of [...indices].sort((a, b) => b - a)) doc.removePage(i);
+  pruneAfterRemoval(doc, resolver, removed, report);
   return save(doc);
 }
 
-/** Splits into several documents, one per range expression. */
-export async function split(bytes: PdfBytes, ranges: string[]): Promise<PdfBytes[]> {
+/** Splits into several documents, one per range expression. `report` adds up what every part lost. */
+export async function split(bytes: PdfBytes, ranges: string[], report: LinkReport = emptyLinkReport()): Promise<PdfBytes[]> {
   if (ranges.length === 0) throw new HilvanaError('INVALID_ARGUMENT', { ranges });
-  return Promise.all(ranges.map((r) => selectPages(bytes, r)));
+  const reports = ranges.map(() => emptyLinkReport());
+  const parts = await Promise.all(ranges.map((r, i) => selectPages(bytes, r, reports[i])));
+  for (const r of reports) {
+    report.links += r.links;
+    report.bookmarks += r.bookmarks;
+  }
+  return parts;
 }
 
 /** Splits into one document per page. */
-export async function burst(bytes: PdfBytes): Promise<PdfBytes[]> {
+export async function burst(bytes: PdfBytes, report: LinkReport = emptyLinkReport()): Promise<PdfBytes[]> {
   const info = await inspect(bytes);
-  return split(bytes, Array.from({ length: info.pageCount }, (_, i) => String(i + 1)));
+  return split(bytes, Array.from({ length: info.pageCount }, (_, i) => String(i + 1)), report);
 }
 
 /** Rotates pages clockwise by a multiple of 90 degrees, relative to their current rotation. */

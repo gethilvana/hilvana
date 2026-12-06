@@ -6,7 +6,9 @@
  *
  * Geometry is read with pdf.js; nothing leaves the device and no page text is returned.
  */
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRef, PDFStream } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFObject, PDFRawStream, PDFRef, PDFStream } from 'pdf-lib';
+import { decodeStream } from './compress.js';
+import { parseContent, type Operand } from './content.js';
 import { HilvanaError } from './errors.js';
 import { inspect, load, stripMetadata } from './operations.js';
 import { openPdfJs } from './redact.js';
@@ -34,6 +36,7 @@ export type KdpCode =
   | 'KDP_PAGE_COUNT_ODD'
   | 'KDP_MARGINS'
   | 'KDP_FONTS_NOT_EMBEDDED'
+  | 'KDP_FONTS_DECLARED'
   | 'KDP_LOW_RESOLUTION'
   | 'KDP_TRANSPARENCY'
   | 'KDP_ENCRYPTED'
@@ -324,9 +327,16 @@ export async function contentBoxes(bytes: Uint8Array, pageCount?: number): Promi
 
 const outside = (b: Box, s: Box) => b[0] < s[0] - 0.5 || b[1] < s[1] - 0.5 || b[2] > s[2] + 0.5 || b[3] > s[3] + 0.5;
 
-/** Fonts used by pages that are not embedded (KDP needs every font embedded). Type 3 fonts are drawn by the file itself. */
-function unembeddedFonts(doc: PDFDocument): Map<string, number[]> {
-  const found = new Map<string, number[]>();
+/**
+ * Fonts that are not embedded (KDP needs every font embedded). Type 3 fonts are drawn by the file itself.
+ * `used`: fonts some text is drawn with, on the pages listed. `declared`: fonts a page lists in its
+ * resources but draws no text with (a font selected for an empty text block, say): nothing prints in them,
+ * so they are reported apart, as a warning. A page whose drawing instructions cannot be read counts every
+ * font it lists as used, as before.
+ */
+function unembeddedFonts(doc: PDFDocument): { used: Map<string, number[]>; declared: Map<string, number[]> } {
+  const used = new Map<string, number[]>();
+  const declared = new Map<string, number[]>();
   const lookup = <T>(o: unknown, type: { prototype: T }): T | undefined => {
     const v = o instanceof PDFRef ? doc.context.lookup(o) : o;
     return v instanceof (type as unknown as typeof Object) ? (v as T) : undefined;
@@ -342,27 +352,103 @@ function unembeddedFonts(doc: PDFDocument): Map<string, number[]> {
     const desc = lookup(font.get(PDFName.of('FontDescriptor')), PDFDict);
     return !!desc && ['FontFile', 'FontFile2', 'FontFile3'].some((k) => desc.has(PDFName.of(k)));
   };
-  const visit = (resources: PDFDict | undefined, page: number, seen: Set<PDFDict>) => {
+  const note = (map: Map<string, number[]>, font: PDFDict, page: number) => {
+    const name = String(font.get(PDFName.of('BaseFont')) ?? '(sin nombre)').replace(/^\//, '');
+    const pages = map.get(name) ?? [];
+    if (!pages.includes(page)) pages.push(page);
+    map.set(name, pages);
+  };
+  const visit = (resources: PDFDict | undefined, page: number, drawn: Set<PDFDict> | undefined, seen: Set<PDFDict>) => {
     if (!resources || seen.has(resources)) return;
     seen.add(resources);
     const fonts = lookup(resources.get(PDFName.of('Font')), PDFDict);
     for (const [, ref] of fonts?.entries() ?? []) {
       const font = lookup(ref, PDFDict);
       if (!font || embedded(font)) continue;
-      const name = String(font.get(PDFName.of('BaseFont')) ?? '(sin nombre)').replace(/^\//, '');
-      const pages = found.get(name) ?? [];
-      if (!pages.includes(page)) pages.push(page);
-      found.set(name, pages);
+      note(!drawn || drawn.has(font) ? used : declared, font, page);
     }
     // Forms (and the patterns and Type 3 glyphs they hold) carry resources of their own.
     const xobjects = lookup(resources.get(PDFName.of('XObject')), PDFDict);
     for (const [, ref] of xobjects?.entries() ?? []) {
       const x = lookup(ref, PDFStream);
-      if (x?.dict.get(PDFName.of('Subtype')) === PDFName.of('Form')) visit(lookup(x.dict.get(PDFName.of('Resources')), PDFDict), page, seen);
+      if (x?.dict.get(PDFName.of('Subtype')) === PDFName.of('Form')) visit(lookup(x.dict.get(PDFName.of('Resources')), PDFDict), page, drawn, seen);
     }
   };
-  doc.getPages().forEach((p, i) => visit(p.node.Resources(), i + 1, new Set()));
-  return found;
+  doc.getPages().forEach((p, i) => {
+    const resources = p.node.Resources();
+    // The annotations' appearances are drawn too; their fonts are not looked into here, so a page with any keeps the old, cautious count.
+    const drawn = p.node.Annots()?.size() ? undefined : fontsDrawnWith(doc, p.node.Contents(), resources);
+    visit(resources, i + 1, drawn, new Set());
+  });
+  return { used, declared };
+}
+
+/**
+ * The font dictionaries a page's content draws text with: those selected (Tf) when a text-showing
+ * operator (Tj, TJ, ' or ") shows at least one character, following forms (Do) and q/Q. Undefined
+ * when the content cannot be read.
+ */
+function fontsDrawnWith(doc: PDFDocument, contents: PDFObject | undefined, resources: PDFDict | undefined): Set<PDFDict> | undefined {
+  const ctx = doc.context;
+  const resolve = (o: unknown) => (o instanceof PDFRef ? ctx.lookup(o) : o);
+  const decode = (o: unknown): Uint8Array | undefined => {
+    const v = resolve(o);
+    return v instanceof PDFRawStream ? decodeStream(v) : undefined;
+  };
+  const drawn = new Set<PDFDict>();
+  const forms = new Set<PDFStream>();
+  const run = (bytes: Uint8Array, res: PDFDict | undefined, start: PDFDict | undefined, depth: number): boolean => {
+    let ops;
+    try {
+      ops = parseContent(bytes);
+    } catch {
+      return false;
+    }
+    const fontsOf = resolve(res?.get(PDFName.of('Font')));
+    const xobjects = resolve(res?.get(PDFName.of('XObject')));
+    let font = start;
+    const stack: (PDFDict | undefined)[] = [];
+    const shows = (a: Operand | undefined): boolean => !!a && ((a.type === 'string' && a.value.length > 0) || (a.type === 'array' && a.value.some(shows)));
+    for (const op of ops) {
+      switch (op.op) {
+        case 'q': stack.push(font); break;
+        case 'Q': font = stack.length ? stack.pop() : font; break;
+        case 'Tf': {
+          const name = op.args[0];
+          const f = name?.type === 'name' && fontsOf instanceof PDFDict ? resolve(fontsOf.get(PDFName.of(name.value))) : undefined;
+          font = f instanceof PDFDict ? f : undefined;
+          break;
+        }
+        case 'Tj': case "'": case '"': case 'TJ':
+          if (font && shows(op.args[op.args.length - 1])) drawn.add(font);
+          break;
+        case 'Do': {
+          const name = op.args[0];
+          const x = name?.type === 'name' && xobjects instanceof PDFDict ? resolve(xobjects.get(PDFName.of(name.value))) : undefined;
+          if (!(x instanceof PDFRawStream) || x.dict.get(PDFName.of('Subtype')) !== PDFName.of('Form') || forms.has(x) || depth > 16) break;
+          forms.add(x);
+          const body = decodeStream(x);
+          const own = resolve(x.dict.get(PDFName.of('Resources')));
+          if (!body || !run(body, own instanceof PDFDict ? own : res, font, depth + 1)) return false;
+          break;
+        }
+        default: break;
+      }
+    }
+    return true;
+  };
+  const list = resolve(contents);
+  const parts = list instanceof PDFArray ? list.asArray() : list ? [list] : [];
+  const chunks: Uint8Array[] = [];
+  for (const part of parts) {
+    const bytes = decode(part);
+    if (!bytes) return undefined;
+    chunks.push(bytes, new Uint8Array([0x0a])); // content streams of one page join with a separator
+  }
+  const all = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+  let at = 0;
+  for (const c of chunks) { all.set(c, at); at += c.length; }
+  return run(all, resources, undefined, 0) ? drawn : undefined;
 }
 
 /** Pages that use transparency (soft masks, or fill or stroke opacity below 1). KDP asks for it flattened. */
@@ -472,7 +558,9 @@ export async function kdpCheck(bytes: Uint8Array, spec: KdpSpec): Promise<KdpRep
   if (printed.length && printed.length * 2 >= withText) add('KDP_BROWSER_HEADERS', 'error', printed, { signs: [...kinds].sort().join(',') });
 
   const fonts = unembeddedFonts(doc);
-  if (fonts.size) add('KDP_FONTS_NOT_EMBEDDED', 'error', [...new Set([...fonts.values()].flat())].sort((a, b) => a - b), { fonts: [...fonts.keys()].join(', ') });
+  const pagesOf = (m: Map<string, number[]>) => [...new Set([...m.values()].flat())].sort((a, b) => a - b);
+  if (fonts.used.size) add('KDP_FONTS_NOT_EMBEDDED', 'error', pagesOf(fonts.used), { fonts: [...fonts.used.keys()].join(', ') });
+  if (fonts.declared.size) add('KDP_FONTS_DECLARED', 'warning', pagesOf(fonts.declared), { fonts: [...fonts.declared.keys()].join(', ') });
   const transparent = transparentPages(doc);
   if (transparent.length) add('KDP_TRANSPARENCY', 'warning', transparent);
 

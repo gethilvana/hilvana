@@ -57,7 +57,7 @@ El motor nativo **avisa** cuando simplifica algo; nunca lo omite en silencio. Av
 | `CONTENT_TALLER_THAN_PAGE` | Una fila de tabla más alta que la página no se parte: lo que no cabe se pierde. |
 | `PAGE_FIELD_IN_BODY` | Un número de página dentro del cuerpo (no en encabezado o pie) queda vacío. |
 
-Además: las palabras en hebreo se dibujan en su orden, pero no hay reordenamiento bidireccional completo (números o texto latino dentro de un párrafo en hebreo, párrafos de derecha a izquierda); árabe, chino, japonés, coreano e índicos salen como "?" (`MISSING_GLYPHS`); los hipervínculos no quedan como enlaces y los títulos no forman marcadores; los comentarios no se imprimen (como en Word por defecto), los saltos de línea pueden diferir en alguna palabra frente a Word, y el espacio entre un párrafo y el siguiente suma el "después" del primero y el "antes" del segundo, como Word (LibreOffice a veces los combina).
+Además: las palabras en hebreo se dibujan en su orden, pero no hay reordenamiento bidireccional completo (números o texto latino dentro de un párrafo en hebreo, párrafos de derecha a izquierda); árabe, chino, japonés, coreano e índicos salen como "?" (`MISSING_GLYPHS`); los enlaces web (`http`, `https`) y de correo (`mailto`) quedan como enlaces sobre su texto, pero los enlaces a otra parte del documento quedan como texto (`INTERNAL_LINKS_SKIPPED`) y los títulos no forman marcadores; los comentarios no se imprimen (como en Word por defecto), los saltos de línea pueden diferir en alguna palabra frente a Word, y el espacio entre un párrafo y el siguiente suma el "después" del primero y el "antes" del segundo, como Word (LibreOffice a veces los combina).
 
 ## Cómo se verificó · How it was verified
 

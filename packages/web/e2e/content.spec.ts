@@ -121,13 +121,16 @@ test('the signature is drawn in the chosen corner of the chosen page', async ({ 
   expect((await imagePlacements(bytes, 3)).images).toHaveLength(0);
 });
 
-test('compression never changes the text', async ({ page }) => {
+test('compression that cannot make a file smaller says so and makes no copy', async ({ page }) => {
+  // escaneo.pdf has text and no images: nothing to reduce. Text is never changed by compression
+  // (packages/core/test/compress.test.ts checks it on files with images).
   await open(page, 'compress');
   await addFiles(page, 'escaneo.pdf');
   await page.getByLabel('Nivel').selectOption('max');
   await runTool(page);
-  const after = await pageTexts((await download(page)).bytes);
-  expect(after).toEqual(await pageTexts(new Uint8Array(await readFile(fx('escaneo.pdf')))));
+  await expect(page.locator('#result-title')).toHaveText('Sin cambios');
+  await expect(page.locator('.result')).toContainText('La compresión no logró reducir el archivo');
+  await expect(page.locator('.result .btn-download')).toHaveCount(0);
 });
 
 test('compression to a target size reports whether it was met', async ({ page }) => {

@@ -213,4 +213,40 @@ describe('compress with MozJPEG', { timeout: 60_000 }, () => {
     const { report } = await compress(await doc.save(), { level: 'balanced' });
     expect(report.images.recompressed).toBe(1);
   });
+
+  it('recompresses JPEGs wrapped in ASCII85 or ASCIIHex text, like the direct one (QA 6 Dec, HIL-02)', async () => {
+    const photo = photoJpeg(2400, 1600);
+    const a85 = (b: Uint8Array) => {
+      let out = '';
+      for (let i = 0; i < b.length; i += 4) {
+        const chunk = [b[i]!, b[i + 1] ?? 0, b[i + 2] ?? 0, b[i + 3] ?? 0];
+        let n = ((chunk[0]! << 24) >>> 0) + (chunk[1]! << 16) + (chunk[2]! << 8) + chunk[3]!;
+        const take = Math.min(4, b.length - i) + 1;
+        if (n === 0 && take === 5) { out += 'z'; continue; }
+        const digits: string[] = [];
+        for (let k = 0; k < 5; k++) { digits.unshift(String.fromCharCode(33 + (n % 85))); n = Math.floor(n / 85); }
+        out += digits.slice(0, take).join('');
+      }
+      return new TextEncoder().encode(`${out}~>`);
+    };
+    const hex = (b: Uint8Array) => new TextEncoder().encode(`${Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')}>`);
+    const sizes: number[] = [];
+    for (const [data, filter] of [[photo, ['DCTDecode']], [a85(photo), ['ASCII85Decode', 'DCTDecode']], [hex(photo), ['ASCIIHexDecode', 'DCTDecode']]] as const) {
+      const doc = await PDFDocument.create();
+      const ref = doc.context.register(doc.context.stream(data, { Type: 'XObject', Subtype: 'Image', Width: 2400, Height: 1600, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: [...filter] }));
+      const page = doc.addPage([612, 792]);
+      page.node.setXObject(PDFName.of('Im1'), ref);
+      const ops = await import('pdf-lib');
+      page.pushOperators(ops.pushGraphicsState(), ops.concatTransformationMatrix(540, 0, 0, 360, 36, 300), ops.drawObject('Im1'), ops.popGraphicsState());
+      page.drawText('Texto que debe sobrevivir', { x: 36, y: 100, size: 12, font: await doc.embedFont(StandardFonts.Helvetica) });
+      const input = await doc.save();
+      const { bytes, report } = await compress(input, { level: 'max' });
+      expect(report.images).toMatchObject({ found: 1, recompressed: 1, downsampled: 1 });
+      expect((await imageSizes(bytes))[0]).toMatchObject({ w: 540, h: 360, filter: '/DCTDecode' });
+      expect((await inspect(bytes)).pageCount).toBe(1);
+      sizes.push(bytes.byteLength);
+    }
+    // The wrapping is undone: all three end up within a few bytes of each other.
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThan(1024);
+  });
 });

@@ -203,7 +203,9 @@ class Context {
   cellStyle: { ppr: ParaProps; rpr: RunProps } | null = null;
   warnings = new Set<string>();
   /** Complex field state across runs: inside the instruction part, or showing a PAGE/NUMPAGES result. */
-  field: { phase: 'instr' | 'result'; instr: string; dynamic?: 'PAGE' | 'NUMPAGES' } | null = null;
+  field: { phase: 'instr' | 'result'; instr: string; dynamic?: 'PAGE' | 'NUMPAGES'; link?: string } | null = null;
+  /** The address of the w:hyperlink being read, if any. */
+  link: string | undefined;
 
   constructor(readonly files: Record<string, Uint8Array>) {}
 
@@ -373,21 +375,41 @@ function listLabel(ctx: Context, numId: string, ilvl: number): { text: string; l
 interface Part {
   path: string;
   rels: Map<string, string>;
+  /** External hyperlink targets by relationship id. */
+  links: Map<string, string>;
 }
 
-function loadRels(ctx: Context, partPath: string): Map<string, string> {
+/** Links that become clickable in the PDF: the web and e-mail. Anything else (file:, javascript:) stays plain text. */
+const LINK_SCHEME = /^(https?:\/\/|mailto:)/i;
+
+function loadPart(ctx: Context, partPath: string): Part {
   const dir = partPath.slice(0, partPath.lastIndexOf('/'));
   const relsPath = `${dir}/_rels/${partPath.slice(dir.length + 1)}.rels`;
-  const map = new Map<string, string>();
+  const rels = new Map<string, string>();
+  const links = new Map<string, string>();
   const xml = ctx.text(relsPath);
-  if (!xml) return map;
-  for (const r of kids(parseXml(xml).documentElement as El, 'Relationship')) {
-    const id = r.getAttribute('Id');
-    const target = r.getAttribute('Target');
-    if (!id || !target || r.getAttribute('TargetMode') === 'External') continue;
-    map.set(id, target.startsWith('/') ? target.slice(1) : normalize(`${dir}/${target}`));
+  if (xml) {
+    for (const r of kids(parseXml(xml).documentElement as El, 'Relationship')) {
+      const id = r.getAttribute('Id');
+      const target = r.getAttribute('Target');
+      if (!id || !target) continue;
+      if (r.getAttribute('TargetMode') === 'External') {
+        // Only recorded: an address in the PDF, never fetched.
+        if (/\/hyperlink$/.test(r.getAttribute('Type') ?? '')) links.set(id, target);
+        continue;
+      }
+      rels.set(id, target.startsWith('/') ? target.slice(1) : normalize(`${dir}/${target}`));
+    }
   }
-  return map;
+  return { path: partPath, rels, links };
+}
+
+/** The address a hyperlink keeps in the PDF, or undefined (with a warning) when it cannot be one. */
+function linkTarget(ctx: Context, url: string | undefined, anchor: string | undefined): string | undefined {
+  if (url && LINK_SCHEME.test(url.trim())) return url.trim();
+  if (url) ctx.warnings.add('LINK_SCHEME_SKIPPED');
+  else if (anchor) ctx.warnings.add('INTERNAL_LINKS_SKIPPED');
+  return undefined;
 }
 
 function normalize(p: string): string {
@@ -494,6 +516,8 @@ function readImage(ctx: Context, part: Part, drawing: El): Inline | undefined {
 
 function readRunContent(ctx: Context, part: Part, r: El, base: RunProps, out: Inline[]) {
   const style = finalizeRun(ctx, base, readRPr(kid(r, 'rPr')));
+  const link = ctx.field?.phase === 'result' ? ctx.field.link ?? ctx.link : ctx.link;
+  if (link) style.link = link;
   if (style.size === 0) return; // hidden text
   const push = (text: string) => {
     if (ctx.field?.phase === 'instr') return;
@@ -527,6 +551,12 @@ function readRunContent(ctx: Context, part: Part, r: El, base: RunProps, out: In
           if (instr === 'PAGE' || instr === 'NUMPAGES') {
             ctx.field.dynamic = instr;
             out.push({ kind: 'text', text: `\u0001${instr}\u0001`, style });
+          } else if (instr === 'HYPERLINK') {
+            // HYPERLINK "https://…" or HYPERLINK \l "bookmark" (a place in the document).
+            const args = ctx.field.instr.trim().slice('HYPERLINK'.length);
+            const anchor = /\\l\s+"([^"]*)"/i.exec(args)?.[1];
+            const url = /^\s*"([^"]+)"/.exec(args.replace(/\\l\s+"[^"]*"/i, ''))?.[1];
+            ctx.field.link = linkTarget(ctx, url, anchor);
           }
         } else if (t === 'end') ctx.field = null;
         break;
@@ -554,7 +584,15 @@ function readInlines(ctx: Context, part: Part, container: El, base: RunProps, ou
   for (const c of kids(container)) {
     switch (c.localName) {
       case 'r': readRunContent(ctx, part, c, base, out); break;
-      case 'hyperlink': case 'ins': case 'smartTag': case 'customXml': case 'dir': case 'bdo':
+      case 'hyperlink': {
+        const outer = ctx.link;
+        const id = rAttr(c, 'id');
+        ctx.link = linkTarget(ctx, id ? part.links.get(id) : undefined, attr(c, 'anchor')) ?? outer;
+        readInlines(ctx, part, c, base, out);
+        ctx.link = outer;
+        break;
+      }
+      case 'ins': case 'smartTag': case 'customXml': case 'dir': case 'bdo':
         readInlines(ctx, part, c, base, out); break;
       case 'sdt': readInlines(ctx, part, kid(c, 'sdtContent') ?? c, base, out); break;
       case 'fldSimple': {
@@ -839,7 +877,7 @@ export function parseDocx(bytes: Uint8Array): ParsedDocx {
 function readDocx(files: Record<string, Uint8Array>): ParsedDocx {
   const ctx = new Context(files);
   loadStyles(ctx);
-  const docPart: Part = { path: 'word/document.xml', rels: loadRels(ctx, 'word/document.xml') };
+  const docPart: Part = loadPart(ctx, 'word/document.xml');
   const body = kid(parseXml(ctx.text(docPart.path)!).documentElement as El, 'body');
   if (!body) throw new DocxError('CORRUPT_DOCX', 'missing body');
   const blocks = readBlocks(ctx, docPart, body);
@@ -871,7 +909,8 @@ function readDocx(files: Record<string, Uint8Array>): ParsedDocx {
     const xml = target ? ctx.text(target) : undefined;
     if (!target || !xml) return undefined;
     ctx.field = null;
-    const part: Part = { path: target, rels: loadRels(ctx, target) };
+    ctx.link = undefined;
+    const part: Part = loadPart(ctx, target);
     const content = readBlocks(ctx, part, parseXml(xml).documentElement as El);
     const hasText = content.some((b) => b.type !== 'paragraph' || b.inlines.some((i) => i.kind !== 'text' || i.text.trim()));
     return hasText ? content : undefined;

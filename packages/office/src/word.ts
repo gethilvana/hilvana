@@ -13,7 +13,9 @@ export type WordWarning =
   | 'PAGE_FIELD_IN_BODY'
   | 'CONTENT_TALLER_THAN_PAGE'
   | 'MISSING_GLYPHS'
-  | 'COLUMNS_IGNORED';
+  | 'COLUMNS_IGNORED'
+  | 'INTERNAL_LINKS_SKIPPED'
+  | 'LINK_SCHEME_SKIPPED';
 
 export interface WordToPdfResult {
   pdf: Uint8Array;

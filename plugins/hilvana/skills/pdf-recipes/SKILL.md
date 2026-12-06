@@ -10,7 +10,7 @@ Hilvana runs PDF work as **recipes**: a JSON list of steps, checked against the 
 ## Two ways to run it
 
 - **The `hilvana` MCP server** (installed with this plugin): `pdf_list`, `pdf_inspect`, `kdp_check`, `recipe_plan`, `recipe_run`, `word_to_pdf`, `pdf_to_word`, `recipe_list`. It can only touch the project folder and the folders the person added in the plugin settings. Prefer it.
-- **The CLI**, when the server is not available (another agent, a sandbox): `npx -y hilvana@0.29.10 <command>`. `npx -y hilvana@0.29.10 --help` lists the commands; `run <recipe.json> <files…> --dry-run` plans without writing. The first run downloads the package from npm; after that, nothing leaves the machine.
+- **The CLI**, when the server is not available (another agent, a sandbox): `npx -y hilvana@0.29.11 <command>`. `npx -y hilvana@0.29.11 --help` lists the commands; `run <recipe.json> <files…> --dry-run` plans without writing. The first run downloads the package from npm; after that, nothing leaves the machine.
 
 ## The workflow
 
@@ -60,7 +60,8 @@ Say what the result says, including what did not work:
 
 - `allGoalsMet: false` or messages in `goals`: the file was made, but it misses a goal. Say which one.
 - `targetMissed: true`: compression did not reach the size asked for. Give the size it reached; do not call it done.
-- `unchanged: true`: there was nothing to flatten or clean, so no copy was made (a signed PDF keeps its signature). That is the right outcome; say so.
+- `barelyReduced: true`: compression made the file less than 5 % smaller. It had nothing that could be reduced (the notes say which images stayed as they were). Say so; do not call it a compression success.
+- `unchanged: true`: there was nothing to flatten, clean or compress, so no copy was made (a signed PDF keeps its signature). That is the right outcome; say so.
 - `notes` about annotations "left as they were": sticky notes and annotations without an appearance stay editable on purpose. Pass that on.
 - `warnings`: always relay them.
 
@@ -69,7 +70,7 @@ Answer in the person's language.
 ## Reference
 
 <!-- generated:start (node scripts/plugin.mjs) -->
-Hilvana 0.29.10. Recipe steps (the full schema is the `hilvana://recipe-schema` resource, or `npx -y hilvana@0.29.10 schema`):
+Hilvana 0.29.11. Recipe steps (the full schema is the `hilvana://recipe-schema` resource, or `npx -y hilvana@0.29.11 schema`):
 
 `merge`, `unlock`, `fromImages`, `select`, `remove`, `rotate`, `stampText`, `sign`, `watermark`, `numberPages`, `stripMetadata`, `setMetadata`, `optimize`, `compress`, `split`, `ocr`, `redact`, `protect`, `signDigital`, `kdpPrepare`, `fillForm`, `crop`, `flatten`, `sanitize`
 
