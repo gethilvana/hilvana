@@ -54,6 +54,25 @@ describe('compress step', { timeout: 60_000 }, () => {
     expect(met.targetMissed).toBe(false);
   });
 
+  it('does not call a compression that barely changed the file a success (QA 6 Dec, HIL-02)', async () => {
+    // Text only, saved compact: the clean-up saves a few bytes at most.
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < 3; i++) doc.addPage([612, 792]).drawText(`Página ${i + 1} con algo de texto`, { x: 50, y: 700 });
+    const text = await doc.save();
+    const res = await run({ version: 1, steps: [{ op: 'compress', level: 'max' }] }, [{ name: 't.pdf', bytes: text }], { lang: 'es' });
+    if (res.unchanged) {
+      // Nothing smaller at all: no copy, as with flatten or sanitize with nothing to do.
+      expect(res.notes).toContain('La compresión no logró reducir el archivo; se dejó igual.');
+    } else {
+      expect(res.barelyReduced).toBe(true);
+      expect(res.notes.join(' ')).toMatch(/casi no se redujo/);
+    }
+    // A real photo: a success, not flagged.
+    const photoRes = await run({ version: 1, steps: [{ op: 'compress', level: 'max' }] }, [{ name: 'f.pdf', bytes: await photo() }], { lang: 'es' });
+    expect(photoRes.barelyReduced).toBe(false);
+    expect(photoRes.unchanged).toBe(false);
+  });
+
   it('respects an explicit level and is not a destructive step', async () => {
     const p = await plan({ version: 1, steps: [{ op: 'compress', level: 'lossless' }] }, [{ name: 'e.pdf', bytes: await photo() }], 'en');
     expect(p.steps[0]).toBe('1. Compress (lossless level)');

@@ -79,7 +79,8 @@ Detalle y verificación en [`docs/qa/auditoria-2026-11-24.md`](qa/auditoria-2026
 - [ ] P1 · Partir filas de tabla entre páginas (respetando `cantSplit`)
 - [ ] P1 · Fuentes CJK y árabes cargadas bajo demanda desde el propio sitio
 - [ ] P2 · Reordenamiento bidireccional completo y párrafos `w:bidi`
-- [ ] P2 · Hipervínculos como enlaces y títulos como marcadores
+- [x] P2 · Hipervínculos web y de correo como enlaces (0.29.11)
+- [ ] P2 · Enlaces internos y títulos como marcadores
 - [ ] P2 · Altura y sombreado de celdas combinadas verticalmente
 - [x] P1 · Compresión de escaneos: MozJPEG en el equipo; en escaneos Hilvana queda por debajo de Ghostscript sin perder OCR (`docs/compression.md`, 0.14.0)
 - [ ] Compresión, lo que falta frente a Ghostscript en el corpus de pdf.js (mediana 83,0 % contra 52,4 %): CCITT/JBIG2 en blanco y negro, JPEG 2000, imágenes pequeñas, recorte de fuentes incrustadas

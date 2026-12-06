@@ -85,3 +85,25 @@ describe('split parts always get distinct names', () => {
   });
 });
 
+
+describe('links and bookmarks in page steps (QA 6 Dec, HIL-01)', () => {
+  it('says how many links and bookmarks were removed because their page is not in the result', async () => {
+    const { PDFDocument, PDFName, PDFString } = await import('pdf-lib');
+    const doc = await PDFDocument.create();
+    const [a, b] = [doc.addPage([300, 400]), doc.addPage([300, 400])];
+    const link = doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [10, 10, 100, 30], Dest: [b.ref, 'Fit'] }));
+    a.node.set(PDFName.of('Annots'), doc.context.obj([link]));
+    const item = doc.context.nextRef();
+    const root = doc.context.register(doc.context.obj({ Type: 'Outlines', First: item, Last: item, Count: 1 }));
+    doc.context.assign(item, doc.context.obj({ Title: PDFString.of('Dos'), Parent: root, Dest: [b.ref, 'Fit'] }));
+    doc.catalog.set(PDFName.of('Outlines'), root);
+    const bytes = await doc.save();
+    const kept = await run({ version: 1, steps: [{ op: 'select', pages: '2,1' }] }, [{ name: 'l.pdf', bytes }], { lang: 'es', confirmed: true });
+    expect(kept.notes.join(' ')).not.toMatch(/quitados/);
+    const removed = await run({ version: 1, steps: [{ op: 'remove', pages: '2' }] }, [{ name: 'l.pdf', bytes }], { lang: 'es', confirmed: true });
+    expect(removed.notes).toEqual([
+      'Enlaces internos quitados porque su página no está en el resultado: 1. Los demás van a su página en la nueva posición.',
+      'Marcadores quitados porque su página no está en el resultado: 1.',
+    ]);
+  });
+});

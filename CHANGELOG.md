@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29.11 · 2026-12-06
+
+Four findings from the AI agent's QA report of 6 December.
+
+- **Internal links and bookmarks survive Organize, Merge, Split and Remove pages.** Copying a page copied the page a link pointed to as a loose object outside the document, so "go to page 2" went nowhere, and bookmarks were dropped. Now every link and bookmark goes to its page in its new position, explicit, named and GoTo destinations alike. A link or bookmark whose page is not in the result is removed, never left broken, and the result says how many ("Internal links removed because their page is not in the result: 1."). A bookmark whose page is gone stays as a heading while its sub-bookmarks stay. Merged files keep each document's bookmarks, one after the other.
+- **Compress recompresses JPEGs wrapped in text filters.** A JPEG stored as `[/ASCII85Decode /DCTDecode]` (as ReportLab writes it) or ASCIIHex was skipped: 467.7 → 467.4 KB under "Done", against 374 → 5 KB for the same image stored plainly. The wrapping is now undone first, and both come out the same.
+- **Compress says when it barely helped.** Under 5 % smaller, the title is "PDF made · barely smaller" with a note on why, and images left as they were are counted. When nothing gets smaller, the result is "No changes" with no copy, as in Flatten and Sanitize (with a size target, it still says the target was missed). `RunResult.barelyReduced` and the MCP's `barelyReduced` carry it.
+- **Word to PDF keeps hyperlinks.** The text came out, the link did not, and nothing said so. Web (`http`, `https`) and e-mail (`mailto`) links, from `w:hyperlink` or a `HYPERLINK` field, are now clickable over exactly their text, one area per line when they wrap. Links to places inside the document and links of other kinds (to files) stay as text, with a warning that says so; addresses are never opened.
+- **Prepare for KDP tells a declared font from a used one.** A page that selects a font without embedding it but draws no text with it (an empty text block, as ReportLab writes at the top of every page) was reported as "fonts not embedded, export again", on a file whose visible text was all embedded. It is now a warning that says exactly that. A font that does draw text, directly, in a form or through `TJ` and `'`, is still an error, and content that cannot be read is still counted the cautious way.
+
 ## 0.29.10 · 2026-12-05
 
 - **Claude Code plugin** (since #78): install with `/plugin marketplace add gethilvana/hilvana` and `/plugin install hilvana@hilvana`. It bundles the MCP server and the `pdf-recipes` skill, which teaches the agent to inspect, plan, confirm and report what actually happened. This release gets it ready for Anthropic's plugin directory:

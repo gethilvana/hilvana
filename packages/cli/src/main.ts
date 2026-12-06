@@ -324,8 +324,13 @@ async function single(cmd: string, positionals: string[], v: Values, lang: Lang)
   switch (cmd) {
     case 'pages':
       if (!!v.keep === !!v.remove) throw new UsageError(lang === 'es' ? 'Usa --keep o --remove (uno de los dos).' : 'Use either --keep or --remove.');
-      out = v.keep ? await core.selectPages(src, v.keep) : await core.removePages(src, v.remove!);
+    {
+      const lost = core.emptyLinkReport();
+      out = v.keep ? await core.selectPages(src, v.keep, lost) : await core.removePages(src, v.remove!, lost);
+      if (lost.links) process.stdout.write(`  ${t(lang, 'note.linksRemoved', { count: lost.links })}\n`);
+      if (lost.bookmarks) process.stdout.write(`  ${t(lang, 'note.bookmarksRemoved', { count: lost.bookmarks })}\n`);
       break;
+    }
     case 'rotate': {
       const angle = Number(v.angle ?? 90);
       if (![90, 180, 270, -90].includes(angle)) throw new UsageError(lang === 'es' ? '--angle debe ser 90, 180 o 270.' : '--angle must be 90, 180 or 270.');

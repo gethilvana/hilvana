@@ -87,6 +87,25 @@ export async function makePdf(pages: number, title = 'Documento'): Promise<Buffe
   return Buffer.from(await d.save());
 }
 
+/** A one-page PDF with a large photo-like JPEG drawn small, and a line of text: compression shrinks it a lot. */
+export async function makePhotoPdf(): Promise<Buffer> {
+  const { PDFDocument, StandardFonts } = await import('pdf-lib');
+  const jpeg = (await import('jpeg-js')).default;
+  const w = 1600, h = 1000;
+  const data = new Uint8Array(w * h * 4);
+  let seed = 7;
+  const noise = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) % 40) - 20;
+  for (let i = 0; i < w * h; i++) {
+    data[i * 4] = 120 + noise(); data[i * 4 + 1] = ((i % w) / 7 + noise()) & 255; data[i * 4 + 2] = 90 + noise(); data[i * 4 + 3] = 255;
+  }
+  const d = await PDFDocument.create();
+  const img = await d.embedJpg(new Uint8Array(jpeg.encode({ data, width: w, height: h }, 92).data));
+  const p = d.addPage([595, 842]);
+  p.drawImage(img, { x: 50, y: 400, width: 320, height: 200 });
+  p.drawText('Foto del recibo', { x: 50, y: 760, size: 20, font: await d.embedFont(StandardFonts.Helvetica) });
+  return Buffer.from(await d.save());
+}
+
 export async function addBuffers(page: Page, files: { name: string; buffer: Buffer; mimeType?: string }[]) {
   await page.locator('.drop input[type=file]').setInputFiles(files.map((f) => ({ mimeType: 'application/pdf', ...f })));
   await expect(page.locator('.file-meta', { hasText: /Leyendo|Reading/ })).toHaveCount(0, { timeout: 60_000 });

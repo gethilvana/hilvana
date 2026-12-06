@@ -1,7 +1,7 @@
 // R3 · Unusual and hostile inputs: the app must explain, never crash, hang or run injected code.
 import { test, expect } from './test';
 import { strToU8, zipSync } from 'fflate';
-import { addBuffers, addFiles, download, fx, makePdf, open, pageTexts, runTool } from './helpers';
+import { addBuffers, addFiles, download, fx, makePdf, makePhotoPdf, open, pageTexts, runTool } from './helpers';
 
 test('a password-protected PDF asks for its password in the file row, and then works', async ({ page }) => {
   await open(page, 'merge');
@@ -90,7 +90,7 @@ test('file names and metadata are shown as text, never run as code', async ({ pa
 // under the bare "C" locale Chrome falls back to a file called "download".
 test('odd file names produce safe download names', async ({ page }) => {
   await open(page, 'compress');
-  await addBuffers(page, [{ name: '../../etc/Información: "final" v2?.pdf', buffer: await makePdf(1) }]);
+  await addBuffers(page, [{ name: '../../etc/Información: "final" v2?.pdf', buffer: await makePhotoPdf() }]);
   await runTool(page);
   const { name } = await download(page);
   expect(name).not.toMatch(/[\\/:"?*<>|]/);

@@ -13,6 +13,8 @@ export interface RunStyle {
   highlight?: string; // hex
   vertAlign?: 'superscript' | 'subscript';
   caps: boolean;
+  /** A web or mail address the run links to (http, https or mailto only). */
+  link?: string;
 }
 
 export type Inline =

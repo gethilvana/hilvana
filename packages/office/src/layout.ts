@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, type PDFImage, type PDFPage } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFName, PDFString, rgb, type PDFImage, type PDFPage } from 'pdf-lib';
 import { FontManager, type Segment } from './fonts.js';
 import type { Block, Inline, Paragraph, RunStyle, Table } from './model.js';
 import type { ParsedDocx } from './parse.js';
@@ -305,8 +305,22 @@ export class LayoutEngine {
       }
     }
     let shift = 0;
+    // Hyperlinks: one clickable area per run of words with the same address on this line.
+    const links: { url: string; x1: number; x2: number; top: number; bottom: number }[] = [];
     for (const it of line.items) {
       const x = x0 + line.start + offset + it.x + shift;
+      if (it.kind !== 'image' && it.style.link && it.width > 0) {
+        const m = this.fonts.metrics(it.style);
+        const w = it.width + (it.space ? extraPerSpace : 0);
+        const last = links[links.length - 1];
+        const top = baseY + m.ascent * it.style.size;
+        const bottom = baseY - m.descent * it.style.size;
+        if (last && last.url === it.style.link && x - last.x2 < it.style.size) {
+          last.x2 = x + w;
+          last.top = Math.max(last.top, top);
+          last.bottom = Math.min(last.bottom, bottom);
+        } else links.push({ url: it.style.link, x1: x, x2: x + w, top, bottom });
+      }
       if (it.kind === 'image') {
         const img = this.images.get(it.image.bytes);
         if (img) page.drawImage(img, { x, y: baseY, width: it.width, height: it.height });
@@ -330,6 +344,7 @@ export class LayoutEngine {
       if (st.underline && it.width > 0) page.drawLine({ start: { x, y: baseY - st.size * 0.12 }, end: { x: x + w, y: baseY - st.size * 0.12 }, thickness: Math.max(0.5, st.size * 0.05), color: color(st.color) });
       if (st.strike && it.width > 0) page.drawLine({ start: { x, y: baseY + st.size * 0.28 }, end: { x: x + w, y: baseY + st.size * 0.28 }, thickness: Math.max(0.5, st.size * 0.05), color: color(st.color) });
     }
+    for (const l of links) addLink(page, l.url, [l.x1, l.bottom, l.x2, l.top]);
   }
 
   private paragraphSlices(p: Paragraph, width: number, fields: FieldValues, prev?: Block, next?: Block): Slice[] {
@@ -525,4 +540,16 @@ export class LayoutEngine {
     });
     return total;
   }
+}
+
+/** A link annotation that opens `url`, over `rect` (x1, y1, x2, y2), with no visible border. */
+function addLink(page: PDFPage, url: string, rect: number[]) {
+  const ctx = page.doc.context;
+  const annot = ctx.register(ctx.obj({
+    Type: 'Annot', Subtype: 'Link', Rect: rect, Border: [0, 0, 0], P: page.ref,
+    A: { Type: 'Action', S: 'URI', URI: PDFString.of(url) },
+  }));
+  const annots = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+  if (annots) annots.push(annot);
+  else page.node.set(PDFName.of('Annots'), ctx.obj([annot]));
 }

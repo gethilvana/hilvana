@@ -125,6 +125,9 @@ async function compressAt(input: PdfBytes, settings: { dpi: number; quality: num
 
 /* ------------------------------------------------------------------ stream helpers */
 
+/** Filters decodeStream undoes: the ones a recompressed image can lose without losing anything. */
+const TEXT_AND_LOSSLESS = new Set(['/FlateDecode', '/Fl', '/LZWDecode', '/LZW', '/ASCII85Decode', '/A85', '/ASCIIHexDecode', '/AHx', '/RunLengthDecode', '/RL']);
+
 function filters(dict: PDFDict): string[] {
   const f = dict.get(PDFName.of('Filter'));
   if (f instanceof PDFName) return [f.asString()];
@@ -136,8 +139,16 @@ function filters(dict: PDFDict): string[] {
  *  Handles chains (ReportLab writes page content as [/ASCII85Decode /FlateDecode]): Flate, LZW, ASCII85,
  *  ASCIIHex and RunLength, with PNG predictors on Flate and LZW. Image codecs (DCT, JPX, JBIG2, CCITT) are not. */
 export function decodeStream(s: PDFRawStream): Uint8Array | undefined {
+  return decodeFilters(s, filters(s.dict).length);
+}
+
+/**
+ * Applies the first `count` filters of a stream's chain. With `count` one less than the chain's length,
+ * this unwraps what sits around an image codec: [/ASCII85Decode /DCTDecode] gives the JPEG bytes.
+ */
+function decodeFilters(s: PDFRawStream, count: number): Uint8Array | undefined {
   const f = filters(s.dict);
-  if (f.length === 0) return s.contents;
+  if (f.length === 0 || count === 0) return s.contents;
   const p = s.dict.lookup(PDFName.of('DecodeParms'));
   const parmsAt = (i: number): PDFDict | undefined => {
     if (p instanceof PDFDict) return f.length === 1 ? p : i === 0 ? p : undefined;
@@ -146,7 +157,7 @@ export function decodeStream(s: PDFRawStream): Uint8Array | undefined {
   };
   let data = s.contents;
   try {
-    for (let i = 0; i < f.length; i++) {
+    for (let i = 0; i < count; i++) {
       const name = f[i];
       const parms = parmsAt(i);
       if (name === '/FlateDecode' || name === '/Fl') data = unpredict(unzlibSync(data), parms) as Uint8Array;
@@ -486,15 +497,17 @@ async function recompressImage(
   if (d.get(PDFName.of('ImageMask')) || d.get(PDFName.of('Decode')) || d.get(PDFName.of('Mask'))) return 'skipped';
   const ch = components(doc, d.get(PDFName.of('ColorSpace')));
   if (!ch || bpc !== 8) return 'skipped';
-  // A JPEG, possibly wrapped in Flate (some producers deflate JPEG data once more).
-  const isJpeg = f[f.length - 1] === '/DCTDecode' && (f.length === 1 || (f.length === 2 && f[0] === '/FlateDecode'));
-  if (!isJpeg && !(f.length === 0 || (f.length === 1 && f[0] === '/FlateDecode'))) return 'skipped';
+  // A JPEG, possibly wrapped in other filters: some producers deflate it once more, others (ReportLab)
+  // wrap it in ASCII85 or ASCIIHex text. The wrapping is undone and the JPEG recompressed like any other.
+  const isJpeg = f[f.length - 1] === '/DCTDecode';
+  if (!isJpeg && f.some((x) => !TEXT_AND_LOSSLESS.has(x))) return 'skipped';
 
   // Decode to raw samples.
   let px: Uint8Array | undefined;
   if (isJpeg) {
     try {
-      const jpegBytes = f.length === 2 ? unzlibSync(img.contents) : img.contents;
+      const jpegBytes = decodeFilters(img, f.length - 1);
+      if (!jpegBytes) return 'skipped';
       const decoded = jpeg.decode(jpegBytes, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 1024, maxResolutionInMP: 200 });
       if (decoded.width !== W || decoded.height !== H) return 'skipped';
       px = fromRgba(decoded.data, ch);

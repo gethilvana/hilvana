@@ -142,12 +142,14 @@ export interface RunResult {
   notes: string[];
   /** The KDP check of the (first) result, when the recipe has goals.kdp or a kdpPrepare step. */
   kdp?: core.KdpReport;
-  /** Nothing to change: every step was flatten or sanitize with nothing to do. The web, CLI and MCP make no copy. */
+  /** Nothing to change: every step was flatten, sanitize or compress with nothing to do. The web, CLI and MCP make no copy. */
   unchanged: boolean;
   /** Annotations flatten left as they were (they only show when opened, or carry no appearance). */
   keptAnnotations: number;
   /** A compress step had a size target and the file stayed above it. */
   targetMissed: boolean;
+  /** A compress step made the file less than 5 % smaller: it had little that could be reduced. */
+  barelyReduced: boolean;
 }
 
 /** What kind of file an input is. Certificates have no magic number, so they are told by their name. */
@@ -541,12 +543,13 @@ export async function run(
 
   let doc: Uint8Array | undefined;
   const notes: string[] = [];
-  const noop = { count: 0, kept: 0, missed: 0 };
+  const noop = { count: 0, kept: 0, missed: 0, barely: 0 };
+  const lost = core.emptyLinkReport();
   const steps = withSource(recipe.steps);
   for (const [i, step] of steps.entries()) {
     if (inPlace && step.op === 'merge') { doc = originals.find((f) => f.name === docs[0]!.name)!.bytes; continue; }
     try {
-      doc = await apply(step, doc, { byName, pdfs, images, notes, noop, lang, goals: recipe.goals, fonts: opts.textFonts ?? (() => fallbackTextFonts()), passwords, ocr: opts.ocr });
+      doc = await apply(step, doc, { byName, pdfs, images, notes, noop, lost, lang, goals: recipe.goals, fonts: opts.textFonts ?? (() => fallbackTextFonts()), passwords, ocr: opts.ocr });
     } catch (err) {
       throw new RecipeError([issueFromError(err, lang, i + 1)]);
     }
@@ -569,7 +572,7 @@ export async function run(
   const parts: { bytes: Uint8Array; label?: string }[] = [];
   if (last.op === 'split') {
     try {
-      const pieces = last.ranges ? await core.split(doc!, last.ranges) : await core.burst(doc!);
+      const pieces = last.ranges ? await core.split(doc!, last.ranges, lost) : await core.burst(doc!, lost);
       pieces.forEach((bytes, i) => parts.push({ bytes, label: last.ranges ? last.ranges[i]! : String(i + 1) }));
     } catch (err) {
       throw new RecipeError([issueFromError(err, lang, steps.length - (steps.length - recipe.steps.length))]);
@@ -577,6 +580,8 @@ export async function run(
   } else {
     parts.push({ bytes: doc! });
   }
+  if (lost.links) notes.push(t(lang, 'note.linksRemoved', { count: lost.links }));
+  if (lost.bookmarks) notes.push(t(lang, 'note.bookmarksRemoved', { count: lost.bookmarks }));
 
   const outputs: RunOutput[] = [];
   const goals: GoalResult[] = [];
@@ -624,6 +629,7 @@ export async function run(
     unchanged: docs.length === 1 && recipe.steps.length > 0 && noop.count === recipe.steps.length,
     keptAnnotations: noop.kept,
     targetMissed: noop.missed > 0,
+    barelyReduced: noop.barely > 0,
     ...(kdp ? { kdp } : {}),
   };
 }
@@ -651,7 +657,7 @@ export function formatPages(pages: number[]): string {
 async function apply(
   step: Step,
   doc: Uint8Array | undefined,
-  ctx: { byName: Map<string, Uint8Array>; pdfs: InputFile[]; images: InputFile[]; notes: string[]; noop?: { count: number; kept: number; missed: number }; lang: Lang; goals?: Goals; fonts: core.FontSource; passwords: Map<string, string | undefined>; ocr?: EngineOptions['ocr'] },
+  ctx: { byName: Map<string, Uint8Array>; pdfs: InputFile[]; images: InputFile[]; notes: string[]; noop?: { count: number; kept: number; missed: number; barely: number }; lost?: core.LinkReport; lang: Lang; goals?: Goals; fonts: core.FontSource; passwords: Map<string, string | undefined>; ocr?: EngineOptions['ocr'] },
 ): Promise<Uint8Array> {
   const need = () => doc as Uint8Array;
   switch (step.op) {
@@ -660,12 +666,12 @@ async function apply(
       // One PDF has nothing to join: keep it as it is, so later steps see (and report on) the file given,
       // its bookmarks, metadata and structure included, instead of a silently rewritten copy.
       if (parts.length === 1 && isPdf(parts[0]!)) return parts[0]!;
-      return core.merge(parts);
+      return core.merge(parts, ctx.lost);
     }
     case 'unlock': return (await core.removeProtection(ctx.pdfs[0]!.bytes)).bytes; // inputs arrive unlocked
     case 'fromImages': return core.imagesToPdf(step.files ? step.files.map((n) => ctx.byName.get(n)!) : ctx.images.map((f) => f.bytes), { pageSize: step.pageSize });
-    case 'select': return core.selectPages(need(), step.pages);
-    case 'remove': return core.removePages(need(), step.pages);
+    case 'select': return core.selectPages(need(), step.pages, ctx.lost);
+    case 'remove': return core.removePages(need(), step.pages, ctx.lost);
     case 'rotate': return core.rotate(need(), step.angle, step.pages);
     case 'stampText': return core.stampText(need(), { ...step, text: step.text.replace('{date}', today()), fonts: ctx.fonts });
     case 'sign': return core.stampImage(need(), { image: ctx.byName.get(step.image)!, pages: step.pages, anchor: step.anchor, width: step.width, x: step.x, y: step.y });
@@ -788,8 +794,19 @@ async function apply(
       const target = step.targetBytes ?? (step.level ? undefined : ctx.goals?.maxBytes);
       const { bytes, report } = await core.compress(need(), { level: step.level, targetBytes: target });
       const { lang } = ctx;
-      if (report.level === 'none') ctx.notes.push(t(lang, 'note.compressNone'));
-      else ctx.notes.push(t(lang, 'note.compress', { before: formatBytes(report.before), after: formatBytes(report.after), level: t(lang, `level.${report.level}`), images: report.images.recompressed }));
+      if (report.level === 'none') {
+        ctx.notes.push(t(lang, 'note.compressNone'));
+        // The result is the input as it was. A missed size target still says so, with the file offered.
+        if (ctx.noop && report.targetMet !== false) ctx.noop.count++;
+      } else {
+        ctx.notes.push(t(lang, 'note.compress', { before: formatBytes(report.before), after: formatBytes(report.after), level: t(lang, `level.${report.level}`), images: report.images.recompressed }));
+        // Under 5 %: not a compression success, and the result says so instead of "Done".
+        if (report.after > report.before * 0.95) {
+          ctx.notes.push(t(lang, 'note.compressBarely'));
+          if (ctx.noop) ctx.noop.barely++;
+        }
+      }
+      if (report.images.skipped) ctx.notes.push(t(lang, 'note.compressImagesKept', { count: report.images.skipped }));
       if (report.targetMet === false) {
         ctx.notes.push(t(lang, 'note.targetMissed', { target: formatBytes(target!), after: formatBytes(bytes.byteLength) }));
         if (ctx.noop) ctx.noop.missed++;

@@ -1,6 +1,6 @@
 // R9 · Language: everything the person reads follows the chosen language, engine messages included.
 import { test, expect } from './test';
-import { addBuffers, addFiles, download, open, recipe, runTool } from './helpers';
+import { addBuffers, addFiles, download, makePhotoPdf, open, recipe, runTool } from './helpers';
 
 test('engine errors are in English when the page is in English', async ({ page }) => {
   await open(page, 'compress', 'en');
@@ -18,8 +18,9 @@ test('Word errors are in English too (D16)', async ({ page }) => {
 
 test('compression notes and output names follow the language', async ({ page }) => {
   await open(page, 'compress', 'en');
-  await addFiles(page, 'escaneo.pdf');
+  await addBuffers(page, [{ name: 'escaneo.pdf', buffer: await makePhotoPdf() }]);
   await runTool(page);
+  await expect(page.locator('.notes')).toContainText('images optimized');
   await expect(page.locator('.notes')).not.toContainText(/imágenes|nivel/);
   expect((await download(page)).name).toBe('escaneo-compressed.pdf');
   expect((await recipe(page)).output.filename).toBe('{name}-compressed');

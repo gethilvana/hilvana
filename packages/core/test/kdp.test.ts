@@ -1,6 +1,6 @@
 /** Amazon KDP print interiors: the checks KDP runs, and the corrections Hilvana can make. */
 import { describe, expect, it } from 'vitest';
-import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
 import { kdpCheck, kdpMargins, kdpPageRange, kdpPrepare, type KdpSpec } from '@hilvana/core';
 import { TINY_PNG } from './helpers.js';
 
@@ -76,6 +76,42 @@ describe('kdpCheck', () => {
       KDP_METADATA: 'warning',
     });
     expect(r.issues.find((i) => i.code === 'KDP_FONTS_NOT_EMBEDDED')!.details).toEqual({ fonts: 'Helvetica' });
+  });
+
+  it('tells a font that is only declared from one that draws text (QA 6 Dec, HIL-04)', async () => {
+    /** A book whose first page lists Helvetica (not embedded) and runs `content`; `form` is drawn as /Fm. */
+    const withFont = (content: string, form?: string) => book(24, 612, 792, (p, i, doc) => {
+      if (i !== 0) return;
+      const ctx = doc.context;
+      const font = ctx.register(ctx.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica', Encoding: 'WinAnsiEncoding' }));
+      const fonts = ctx.obj({ F9: font });
+      const xobjects = form ? ctx.obj({ Fm: ctx.register(ctx.flateStream(form, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 612, 792], Resources: { Font: fonts } })) }) : undefined;
+      // The form's own resources hold the font; the page lists it as well, as most producers do.
+      const resources = p.node.Resources()!;
+      resources.set(PDFName.of('Font'), fonts);
+      if (xobjects) resources.set(PDFName.of('XObject'), xobjects);
+      const contents = p.node.Contents()!;
+      p.node.set(PDFName.of('Contents'), ctx.obj([...(contents instanceof PDFArray ? contents.asArray() : [p.node.get(PDFName.of('Contents'))!]), ctx.register(ctx.flateStream(content))]));
+    });
+    const issues = async (bytes: Uint8Array) => Object.fromEntries((await kdpCheck(bytes, LETTER)).issues.map((i) => [i.code, i.severity]));
+
+    // Selected for an empty text block (ReportLab writes one at the top of every page): only declared.
+    const declared = await kdpCheck(await withFont('BT /F9 12 Tf 14.4 TL ET'), LETTER);
+    expect(declared.ok).toBe(true);
+    expect(declared.issues.find((i) => i.code === 'KDP_FONTS_DECLARED')).toMatchObject({ severity: 'warning', pages: [1], details: { fonts: 'Helvetica' } });
+    expect(codes(declared)).not.toContain('KDP_FONTS_NOT_EMBEDDED');
+    // An empty string draws nothing either.
+    expect(await issues(await withFont('BT /F9 12 Tf 72 400 Td () Tj [()] TJ ET'))).toMatchObject({ KDP_FONTS_DECLARED: 'warning' });
+
+    // Text drawn with it, directly, after q/Q, through ' and TJ, or inside a form: still an error.
+    for (const content of ['BT /F9 12 Tf 72 400 Td (Hola) Tj ET', 'q BT /F9 12 Tf ET Q BT /F9 9 Tf 72 400 Td [(H) -20 (ola)] TJ ET', "BT /F9 12 Tf 14 TL 72 400 Td (Hola) ' ET"]) {
+      const r = await issues(await withFont(content));
+      expect(r).toMatchObject({ KDP_FONTS_NOT_EMBEDDED: 'error' });
+      expect(r).not.toHaveProperty('KDP_FONTS_DECLARED');
+    }
+    expect(await issues(await withFont('q /Fm Do Q', 'BT /F9 12 Tf 72 400 Td (Hola) Tj ET'))).toMatchObject({ KDP_FONTS_NOT_EMBEDDED: 'error' });
+    // Content that cannot be read is treated as before: every listed font counts as used.
+    expect(await issues(await withFont('BT /F9 12 Tf (sin cerrar Tj ET'))).toMatchObject({ KDP_FONTS_NOT_EMBEDDED: 'error' });
   });
 
   it('checks the gutter on the inside of each page: left on right-hand pages, right on left-hand ones', async () => {
