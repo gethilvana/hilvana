@@ -87,6 +87,15 @@ test('pages can be removed and moved with the keyboard', async ({ page }) => {
   await page.getByRole('button', { name: 'Mover la página 3 antes' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.page-num')).toHaveText(['1', '3', '2']);
+  // The focus stays on the page just moved, so it can keep moving (QA 6 Dec, second pass).
+  await expect(page.getByRole('button', { name: 'Mover la página 3 antes' })).toBeFocused();
+  await expect(page.getByText('Página 3 en la posición 2 de 3')).toBeAttached();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.page-num')).toHaveText(['3', '1', '2']);
+  // At the start its "earlier" button is disabled: the focus moves to its "later" one, not out of the grid.
+  await expect(page.getByRole('button', { name: 'Mover la página 3 después' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Página 1, Se quita' })).toBeFocused();
 });
 
 test('visible focus on every interactive element', async ({ page }) => {

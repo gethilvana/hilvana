@@ -80,6 +80,18 @@ export function PageGrid({ s, preview, mode, o, set }: { s: Strings; preview: Pr
   const kept = o.pagesOrder ?? all;
   const removed = new globalThis.Set(order.filter((p) => !kept.includes(p)));
   const [dragging, setDragging] = useState<number | null>(null);
+  // After a move with a button, the focus stays on the page just moved: on the same button, or on the
+  // other one when it reached the end (a disabled button would drop the focus to the page body).
+  const [refocus, setRefocus] = useState<{ page: number; dir: 'left' | 'right' } | null>(null);
+  const [moved, setMoved] = useState('');
+  const gridRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (!refocus) return;
+    const at = (dir: string) => gridRef.current?.querySelector<HTMLButtonElement>(`[data-page="${refocus.page}"][data-move="${dir}"]`);
+    const same = at(refocus.dir);
+    (same && !same.disabled ? same : at(refocus.dir === 'left' ? 'right' : 'left') ?? same)?.focus();
+    setRefocus(null);
+  }, [refocus]);
 
   const commit = (nextOrder: number[], nextRemoved: globalThis.Set<number>) => {
     setOrder(nextOrder);
@@ -90,6 +102,11 @@ export function PageGrid({ s, preview, mode, o, set }: { s: Strings; preview: Pr
     const next = order.filter((p) => p !== page);
     next.splice(Math.max(0, Math.min(to, next.length)), 0, page);
     commit(next, removed);
+    setMoved(s.grid.moved(page, next.indexOf(page) + 1, next.length));
+  };
+  const moveWithButton = (page: number, to: number, dir: 'left' | 'right') => {
+    move(page, to);
+    setRefocus({ page, dir });
   };
 
   return (
@@ -97,13 +114,14 @@ export function PageGrid({ s, preview, mode, o, set }: { s: Strings; preview: Pr
       <div class="grid-head">
         <p class="hint">{mode === 'arrange' ? s.grid.help : s.grid.rotateHelp}</p>
         {mode === 'arrange' && <p class="grid-summary" aria-live="polite">{s.grid.summary(total - removed.size, total)}</p>}
+        {mode === 'arrange' && <p class="visually-hidden" aria-live="polite">{moved}</p>}
         {((mode === 'arrange' && o.pagesOrder) || (mode === 'rotate' && o.rotatePages.length > 0)) && (
           <button type="button" class="btn btn-quiet btn-small" onClick={() => {
             if (mode === 'arrange') { setOrder(all); set('pagesOrder', null); } else set('rotatePages', []);
           }}>{s.grid.restore}</button>
         )}
       </div>
-      <ol class="grid">
+      <ol class="grid" ref={gridRef}>
         {order.map((page, i) => {
           const isRemoved = mode === 'arrange' && removed.has(page);
           const isChosen = mode === 'rotate' && o.rotatePages.includes(page);
@@ -138,11 +156,11 @@ export function PageGrid({ s, preview, mode, o, set }: { s: Strings; preview: Pr
                 {isRemoved && <span class="page-flag">{s.grid.removed}</span>}
               </button>
               <span class="page-foot">
-                {mode === 'arrange' && <button type="button" class="icon-btn icon-btn-small" disabled={i === 0} aria-label={s.grid.moveLeft(page)} onClick={() => move(page, i - 1)}>
+                {mode === 'arrange' && <button type="button" class="icon-btn icon-btn-small" disabled={i === 0} aria-label={s.grid.moveLeft(page)} data-page={page} data-move="left" onClick={() => moveWithButton(page, i - 1, 'left')}>
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 3 5.5 8l5 5z" /></svg>
                 </button>}
                 <span class="page-num">{page}</span>
-                {mode === 'arrange' && <button type="button" class="icon-btn icon-btn-small" disabled={i === order.length - 1} aria-label={s.grid.moveRight(page)} onClick={() => move(page, i + 1)}>
+                {mode === 'arrange' && <button type="button" class="icon-btn icon-btn-small" disabled={i === order.length - 1} aria-label={s.grid.moveRight(page)} data-page={page} data-move="right" onClick={() => moveWithButton(page, i + 1, 'right')}>
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3 10.5 8l-5 5z" /></svg>
                 </button>}
               </span>

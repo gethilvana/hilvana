@@ -64,3 +64,20 @@ describe('KDP in recipes', () => {
     ]);
   });
 });
+
+describe('KDP font messages (QA 6 Dec, second pass)', () => {
+  it('does not say all visible text is embedded when another font is used without being embedded', async () => {
+    const { kdpGoals } = await import('@hilvana/recipes');
+    const spec = { binding: 'paperback' as const, trim: '6x9' };
+    const declared = { code: 'KDP_FONTS_DECLARED' as const, severity: 'warning' as const, pages: [1], details: { fonts: 'Helvetica' } };
+    const used = { code: 'KDP_FONTS_NOT_EMBEDDED' as const, severity: 'error' as const, pages: [1], details: { fonts: 'Helvetica-Bold' } };
+    const alone = kdpGoals({ ok: true, issues: [declared] } as never, spec, 'es').map((g) => g.message);
+    expect(alone[0]).toMatch(/todo el texto visible usa fuentes incrustadas/);
+    const both = kdpGoals({ ok: false, issues: [used, declared] } as never, spec, 'es').map((g) => g.message);
+    expect(both[0]).toMatch(/^✗ .*Helvetica-Bold/);
+    expect(both[1]).toMatch(/^⚠ .*además declaran .*Helvetica/);
+    expect(both.join(' ')).not.toMatch(/todo el texto visible/);
+    const en = kdpGoals({ ok: false, issues: [used, declared] } as never, spec, 'en').map((g) => g.message);
+    expect(en.join(' ')).not.toMatch(/all visible text/);
+  });
+});
