@@ -34,6 +34,9 @@ jobs:
       - name: License policy (no AGPL/GPL in production dependencies)
         if: matrix.os == 'ubuntu-latest' && matrix.node == 22
         run: npm run licenses
+      - name: Known vulnerabilities in production dependencies (high or critical)
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: npm audit --omit=dev --audit-level=high
 
   web:
     # The web app, tested in a real browser against the production build

@@ -35,7 +35,7 @@ interface DurableState {
   storage: {
     get<T>(key: string): Promise<T | undefined>;
     put(key: string, value: unknown): Promise<void>;
-    delete?(key: string): Promise<boolean>;
+    delete(key: string): Promise<boolean>;
     list?<T>(opts: { prefix: string }): Promise<Map<string, T>>;
   };
 }
@@ -51,7 +51,9 @@ export interface LicenseRecord { kind: 'pro' | 'pack'; checkedAt: number; month?
  *   GET  /license/<hash>                  → LicenseRecord | 404
  *   PUT  /license/<hash> { kind }         → records a successful check
  *   POST /use/<hash> { limit }            → { used } after counting one plan this month, 429 at the limit
- *   GET  /stats                           → plans per day and pool, last 31 days
+ *   DELETE /license/<hash>                → forgets a license (the person asked, from the web)
+ *   POST /error { code }                  → counts one error of that kind today (no request, no person)
+ *   GET  /stats                           → plans per day and pool, and errors per day and kind, last 31 days
  */
 export class Budget {
   constructor(private readonly state: DurableState, _env?: unknown, private readonly now: () => Date = () => new Date()) {}
@@ -81,6 +83,10 @@ export class Budget {
       const key = `license:${lic[2]}`;
       const rec = await store.get<LicenseRecord>(key);
       if (lic[1] === 'license' && request.method === 'GET') return rec ? Response.json(rec) : new Response('unknown', { status: 404 });
+      if (lic[1] === 'license' && request.method === 'DELETE') {
+        await store.delete(key);
+        return new Response(null, { status: 204 });
+      }
       if (lic[1] === 'license' && request.method === 'PUT') {
         const { kind } = (await request.json()) as { kind?: unknown };
         if (kind !== 'pro' && kind !== 'pack') return new Response('bad kind', { status: 400 });
@@ -96,11 +102,22 @@ export class Budget {
         return Response.json({ used: used + 1 });
       }
     }
+    if (request.method === 'POST' && url.pathname === '/error') {
+      const { code } = (await request.json()) as { code?: unknown };
+      // Only a short stable code: never a message, which could carry part of a request.
+      if (typeof code !== 'string' || !/^[A-Z][A-Z0-9_]{1,39}$/.test(code)) return new Response('bad code', { status: 400 });
+      const key = `errors:${dayOf(now)}`;
+      const today = (await store.get<Record<string, number>>(key)) ?? {};
+      today[code] = (today[code] ?? 0) + 1;
+      await store.put(key, today);
+      return new Response(null, { status: 204 });
+    }
     if (request.method === 'GET' && url.pathname === '/stats') {
-      const days: Record<string, { free: number; paid: number }> = {};
+      const days: Record<string, { free: number; paid: number; errors?: Record<string, number> }> = {};
       for (let i = 30; i >= 0; i--) {
         const d = dayOf(new Date(now.getTime() - i * 86_400_000));
-        days[d] = { free: (await store.get<number>(`plans:${d}:free`)) ?? 0, paid: (await store.get<number>(`plans:${d}:paid`)) ?? 0 };
+        const errors = await store.get<Record<string, number>>(`errors:${d}`);
+        days[d] = { free: (await store.get<number>(`plans:${d}:free`)) ?? 0, paid: (await store.get<number>(`plans:${d}:paid`)) ?? 0, ...(errors ? { errors } : {}) };
       }
       return Response.json({ month, days });
     }

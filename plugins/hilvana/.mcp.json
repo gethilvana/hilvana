@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "hilvana-mcp@0.29.12"
+        "hilvana-mcp@0.29.13"
       ],
       "env": {
         "HILVANA_ROOT": "${CLAUDE_PROJECT_DIR}",

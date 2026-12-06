@@ -1,0 +1,18 @@
+# Weekly dependency updates. Grouped so a week's minor and patch updates come as one pull request;
+# CI (including the browser tests) must pass before anything is merged.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
