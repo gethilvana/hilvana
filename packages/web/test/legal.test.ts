@@ -1,0 +1,48 @@
+// The policy pages built from PRIVACY.md, TERMS.md and SECURITY.md (legal.ts).
+import { describe, expect, it } from 'vitest';
+import { inline, legalPages, markdown, section } from '../legal';
+
+describe('legal pages', () => {
+  it('escapes everything, keeps only safe links and points the Markdown files to their pages', () => {
+    expect(inline('<script>alert(1)</script> & "x"')).toBe('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;');
+    expect(inline('[mal](javascript:alert(1))')).toBe('<a href="#">mal</a>)');
+    expect(inline('[web](https://polar.sh) y [correo](mailto:a@b.c)')).toBe('<a href="https://polar.sh" rel="noopener">web</a> y <a href="mailto:a@b.c">correo</a>');
+    expect(inline('Ver [PRIVACY.md](PRIVACY.md)', 'en', 2)).toBe('Ver <a href="../../en/privacy/">PRIVACY.md</a>');
+    expect(inline('**negrita**, *cursiva* y `código <b>`')).toBe('<strong>negrita</strong>, <em>cursiva</em> y <code>código &lt;b&gt;</code>');
+  });
+
+  it('turns lists, nested lists, tables and title paragraphs into HTML', () => {
+    const html = markdown('**Sección**\n\n- uno\n  - uno.a\n- dos\n\n| A | B |\n|---|---|\n| x | y |\n\nFin.');
+    expect(html).toBe([
+      '<h2>Sección</h2>',
+      '<ul><li>uno<ul><li>uno.a</li></ul></li><li>dos</li></ul>',
+      '<div class="table"><table><thead><tr><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody><tr><th scope="row">x</th><td>y</td></tr></tbody></table></div>',
+      '<p>Fin.</p>',
+    ].join('\n'));
+  });
+
+  it('takes one language of a bilingual file, with a shared preface', () => {
+    const md = '# Título · Title\n\n*Fecha · Date*\n\n## Español\n\nHola.\n\n## English\n\nHello.\n';
+    expect(section(md, 'es')).toBe('*Fecha · Date*\n\nHola.');
+    expect(section(md, 'en')).toBe('*Fecha · Date*\n\nHello.');
+  });
+
+  it('builds six pages from the repository files, each with the contact and the policy', () => {
+    const pages = legalPages(new URL('../../../', import.meta.url).href, "default-src 'self'");
+    expect(pages.map((p) => p.path)).toEqual([
+      'privacidad/index.html', 'en/privacy/index.html', 'terminos/index.html', 'en/terms/index.html', 'seguridad/index.html', 'en/security/index.html',
+    ]);
+    for (const p of pages) {
+      expect(p.html, p.path).toContain('mailto:jorge@jorgegrajales.dev');
+      expect(p.html, p.path).toContain(`content="default-src 'self'"`);
+      expect(p.html, p.path).not.toMatch(/<script|\sstyle=/);
+    }
+    const es = pages[0]!.html;
+    expect(es).toContain('<html lang="es">');
+    expect(es).toContain('<h2>Tus datos y cómo borrarlos</h2>');
+    expect(es).toContain('Ley 1581 de 2012');
+    expect(es).not.toContain('Who it is shared with');
+    expect(pages[1]!.html).toContain('<html lang="en">');
+    expect(pages[1]!.html).not.toContain('Con quién se comparte');
+  });
+});

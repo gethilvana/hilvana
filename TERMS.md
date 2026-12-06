@@ -1,8 +1,8 @@
 # Términos de uso · Terms of use
 
-*Versión 1 · diciembre de 2026. Hilvana es un proyecto personal de Jorge Grajales. Este texto no es asesoría legal y se revisará con un abogado antes de crecer el servicio alojado.*
-
 ## Español
+
+*Versión 1 · diciembre de 2026. Hilvana es un proyecto personal de Jorge Grajales. Este texto no es asesoría legal y se revisará con un abogado antes de crecer el servicio alojado.*
 
 **1. Qué es gratis.** Todo lo que corre en tu equipo es gratis, sin límite y sin cuenta: la web (salvo el asistente «Pídelo en palabras» por encima de su cupo), la CLI, el servidor MCP local y el código, que es MIT.
 
@@ -27,9 +27,11 @@ Los precios vigentes se muestran en la web y en el pago. Un «plan» es cada con
 
 **9. Cambios.** Si estos términos cambian, la nueva versión se publica aquí con su fecha. Los cambios de precio no afectan lo que ya pagaste.
 
-**Contacto:** issues en github.com/gethilvana/hilvana o el correo de soporte de tu recibo de Polar.
+**Contacto:** [jorge@jorgegrajales.dev](mailto:jorge@jorgegrajales.dev), o issues en github.com/gethilvana/hilvana.
 
 ## English
+
+*Version 1 · December 2026. Hilvana is a personal project of Jorge Grajales. This text is not legal advice and will be reviewed with a lawyer before the hosted service grows.*
 
 **1. What is free.** Everything that runs on your device is free, unlimited and needs no account: the web (except the "Ask in words" assistant beyond its quota), the CLI, the local MCP server, and the MIT-licensed code.
 
@@ -54,4 +56,4 @@ Current prices are shown on the site and at checkout. A "plan" is each call to t
 
 **9. Changes.** Updated terms are published here with their date. Price changes never affect what you already paid for.
 
-**Contact:** issues at github.com/gethilvana/hilvana, or the support e-mail on your Polar receipt.
+**Contact:** [jorge@jorgegrajales.dev](mailto:jorge@jorgegrajales.dev), or issues at github.com/gethilvana/hilvana.

@@ -1,8 +1,9 @@
 import { defineConfig, type Plugin } from 'vite';
-import { readdirSync, statSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, statSync, writeFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { legalPages } from './legal';
 
 /**
  * The privacy promise, enforced by the browser: the page may only talk to its own origin.
@@ -49,6 +50,24 @@ function csp(): Plugin {
  * Writes dist/sw.js: the app shell is cached on install so the site works offline;
  * fonts, pdf.js assets and the OCR engine are cached the first time they are used.
  */
+/** dist/privacidad/, terminos/, seguridad/ and their English pages, from the repository's Markdown (legal.ts). */
+function legal(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'hilvana-legal',
+    apply: 'build',
+    configResolved: (c) => { outDir = c.build.outDir; },
+    // Before the service worker plugin lists the files (its closeBundle runs after this one).
+    writeBundle() {
+      for (const page of legalPages(new URL('../../', import.meta.url).href, CSP)) {
+        const file = path.join(outDir, page.path);
+        mkdirSync(path.dirname(file), { recursive: true });
+        writeFileSync(file, page.html);
+      }
+    },
+  };
+}
+
 function serviceWorker(): Plugin {
   let outDir = 'dist';
   return {
@@ -65,7 +84,7 @@ function serviceWorker(): Plugin {
         }
       };
       walk(outDir);
-      const shell = ['./', ...files.filter((f) => !/^(fonts|pdfjs|ocr|kit|acerca|en)\//.test(f) && !/^(sw\.js|_headers|_redirects|robots\.txt|sitemap\.xml)$/.test(f)).map((f) => `./${f}`)];
+      const shell = ['./', ...files.filter((f) => !/^(fonts|pdfjs|ocr|kit|acerca|en|legal|privacidad|terminos|seguridad)\//.test(f) && !/^(sw\.js|_headers|_redirects|robots\.txt|sitemap\.xml)$/.test(f)).map((f) => `./${f}`)];
       const version = createHash('sha256').update(shell.join('\n')).update(files.map((f) => statSync(path.join(outDir, f)).size).join(',')).digest('hex').slice(0, 12);
       const template = readFileSync(new URL('./src/sw-template.js', import.meta.url), 'utf8');
       writeFileSync(path.join(outDir, 'sw.js'), template.replace('__VERSION__', version).replace('__BUILT__', new Date().toISOString().replace(/\D/g, '').slice(0, 14)).replace('__SHELL__', JSON.stringify(shell)));
@@ -102,5 +121,5 @@ export default defineConfig({
     sourcemap: process.env.COVERAGE === '1',
     chunkSizeWarningLimit: 2000,
   },
-  plugins: [csp(), serviceWorker()],
+  plugins: [csp(), legal(), serviceWorker()],
 });

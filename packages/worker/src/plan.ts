@@ -215,6 +215,23 @@ export async function handleLicense(request: Request, env: Env, fetcher: typeof 
   }
 }
 
+/**
+ * DELETE /api/license: forgets the license whose key comes in the header (its fingerprint, kind and
+ * this month's count), when the person deletes this browser's data. Works whether or not the
+ * assistant is open, since it only removes. Holding the key is the proof it is theirs.
+ */
+export async function handleForget(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'DELETE') return fail(405, 'METHOD');
+  const origin = request.headers.get('origin');
+  if (!origin || origin !== new URL(request.url).origin) return fail(403, 'ORIGIN');
+  const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  if (env.PLAN_LIMIT && !(await env.PLAN_LIMIT.limit({ key: ip })).success) return fail(429, 'RATE_LIMITED');
+  const key = request.headers.get('x-hilvana-license') ?? '';
+  if (!KEY_PATTERN.test(key)) return fail(400, 'LICENSE_INVALID');
+  const res = await env.BUDGET.get(env.BUDGET.idFromName('global')).fetch(`https://budget/license/${await hashKey(key)}`, { method: 'DELETE' });
+  return res.ok ? new Response(null, { status: 204, headers: SECURITY_HEADERS }) : fail(503, 'FORGET');
+}
+
 /** GET /api/stats: plans per day (counts only), for the owner, with the test key. */
 export async function handleStats(request: Request, env: Env): Promise<Response> {
   if (!env.AGENT_TEST_KEY || request.headers.get('x-hilvana-test-key') !== env.AGENT_TEST_KEY) return fail(404, 'NOT_FOUND');

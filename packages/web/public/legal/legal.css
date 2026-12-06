@@ -1,0 +1,75 @@
+/* The privacy, terms and security pages (built from the Markdown files by legal.ts). Same palette and
+   type as the app, a reading measure, and nothing loaded from anywhere but this site. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next Variable';
+  src: url('../fonts/landing/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800; font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next Variable';
+  src: url('../fonts/landing/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2') format('woff2');
+  font-weight: 200 800; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque Variable';
+  src: url('../fonts/landing/bricolage-grotesque-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800; font-display: swap;
+}
+
+:root {
+  --linen: #edf0f2; --paper: #ffffff; --ink: #13233a; --ink-2: #47566b; --ink-3: #56657a;
+  --thread: #0f8577; --thread-strong: #0a6b60; --rule: #c5cdd6; --rule-soft: #dde2e8;
+  --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --body: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --linen: #0f1621; --paper: #172130; --ink: #e7edf3; --ink-2: #b9c4d0; --ink-3: #98a6b6;
+    --thread: #3cbfa9; --thread-strong: #7fdccb; --rule: #3b4859; --rule-soft: #2a3646;
+  }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--linen); }
+body {
+  margin: 0; color: var(--ink); background: var(--linen);
+  font-family: var(--body); font-size: 1.0625rem; line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+a { color: var(--thread-strong); text-underline-offset: 0.15em; }
+a:hover { color: var(--ink); }
+:focus-visible { outline: 3px solid var(--thread); outline-offset: 2px; border-radius: 3px; }
+
+.top, .foot, main { max-width: 46rem; margin: 0 auto; padding-inline: 1.25rem; }
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem;
+  padding-block: 1.25rem; border-bottom: 1px solid var(--rule-soft);
+}
+.brand { font-family: var(--display); font-weight: 800; font-size: 1.4rem; color: var(--ink); text-decoration: none; margin-right: auto; }
+.top nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.9375rem; }
+.top nav a, .lang { display: inline-block; padding-block: 0.6rem; min-height: 44px; }
+.top nav a[aria-current='page'] { color: var(--ink); font-weight: 700; text-decoration: none; }
+.lang { font-size: 0.9375rem; }
+
+main { padding-block: 2rem 3rem; }
+h1, h2, h3, h4 { font-family: var(--display); line-height: 1.2; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 6vw, 2.6rem); margin: 0 0 1.25rem; }
+h2 { font-size: 1.66rem; margin: 2.25rem 0 0.75rem; }
+h3 { font-size: 1.33rem; margin: 2rem 0 0.5rem; }
+p, ul { margin: 0 0 1rem; }
+ul { padding-left: 1.4rem; }
+li { margin-bottom: 0.4rem; }
+li > ul { margin: 0.4rem 0 0; }
+em { color: var(--ink-2); }
+code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.88em; background: var(--paper); border: 1px solid var(--rule-soft); padding: 0.05em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+
+.table { overflow-x: auto; margin: 0 0 1.25rem; border: 1px solid var(--rule-soft); border-radius: 10px; background: var(--paper); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.65rem 0.8rem; border-bottom: 1px solid var(--rule-soft); }
+tbody tr:last-child > * { border-bottom: 0; }
+thead th { font-size: 0.8125rem; color: var(--ink-3); font-weight: 700; }
+
+.foot { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid var(--rule-soft); font-size: 0.9375rem; }
+.foot a { display: inline-block; padding-block: 0.6rem; }

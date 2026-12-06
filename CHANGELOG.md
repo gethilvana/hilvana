@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.29.13 · 2026-12-06
+
+A pre-launch checklist for apps (privacy, licenses, testing, data, terms, security, consent, monitoring), checked against Hilvana. What it lacked:
+
+- **Privacy, terms and security as pages of the site**: `/privacidad/`, `/terminos/`, `/seguridad/` and their English pages (`/en/privacy/`…), built from `PRIVACY.md`, `TERMS.md` and `SECURITY.md` so there is one text to keep, under the same Content-Security-Policy as the app. The app's footer, the product page, the Claude Code plugin and the Claude Desktop extension link to them instead of GitHub.
+- **A visible contact**: jorge@jorgegrajales.dev in the footer, the policy pages and the privacy dialog, for questions, support and data requests.
+- **The privacy policy now says** who is responsible (Jorge Grajales, Bogotá), who data is shared with (Cloudflare, Polar, GitHub, in a table), that there are no cookies and what the browser keeps, how errors are counted, and how to delete your data, with the rights under Colombia's Law 1581 of 2012.
+- **"Delete this browser's data"**, in "How to check": deletes the language, saved recipes, plan count and license key after a confirmation and, when a key was saved, asks the Worker to forget its fingerprint and count (`DELETE /api/license`). If the Worker cannot be reached, the key stays so it can be tried again.
+- **Monitoring without watching anyone**: `GET /api/health` for an outside uptime monitor, and the Worker counts server errors by stable code and day (no request, no address), shown in `/api/stats`. Setup in `docs/monitoreo.md`.
+- **Security upkeep**: `SECURITY.md` (how to report a vulnerability), Dependabot for npm and GitHub Actions, and `npm audit` for production dependencies in CI. The audit found `cross-spawn` 7.0.6 (critical, command injection on Windows) under the MCP SDK; updated to 7.1.2. Only the repository's lockfile had it: `npx hilvana-mcp` and the Claude Desktop extension install without it and already got a fixed version, and the server never uses that code.
+
 ## 0.29.12 · 2026-12-06
 
 Two details from the AI agent's check of 0.29.11 in production.

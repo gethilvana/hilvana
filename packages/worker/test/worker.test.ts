@@ -10,7 +10,7 @@ const RECIPE = '{"recipe":{"version":1,"steps":[{"op":"numberPages"}]}}';
 /** A Durable Object storage in memory. */
 function memoryStorage() {
   const data = new Map<string, unknown>();
-  return { data, get: async <T>(k: string) => data.get(k) as T | undefined, put: async (k: string, v: unknown) => { data.set(k, v); } };
+  return { data, get: async <T>(k: string) => data.get(k) as T | undefined, put: async (k: string, v: unknown) => { data.set(k, v); }, delete: async (k: string) => data.delete(k) };
 }
 
 function makeEnv(opts: { spent?: number; ai?: Env['AI']['run']; limited?: boolean; budgetDown?: boolean; vars?: Partial<Env>; clock?: () => Date } = {}) {
@@ -331,5 +331,64 @@ describe('licenses', () => {
     const stats = await (await worker.fetch(new Request(`${ORIGIN}/api/stats`, { headers: { 'x-hilvana-test-key': 'k3y' } }), env)).json() as { days: Record<string, { free: number; paid: number }> };
     expect(stats.days['2026-11-28']).toEqual({ free: 1, paid: 0 });
     expect(Object.keys(stats.days)).toHaveLength(31);
+  });
+
+  it('DELETE /api/license forgets a license the person holds, from this site only (privacy checklist)', async () => {
+    const polar = fakePolar();
+    vi.stubGlobal('fetch', polar.fetcher);
+    const { env, storage } = licensed();
+    await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env);
+    expect([...storage.data.keys()].some((k) => k.startsWith('license:'))).toBe(true);
+    const del = (key: string, headers: Record<string, string> = {}) => new Request(`${ORIGIN}/api/license`, { method: 'DELETE', headers: { origin: ORIGIN, 'x-hilvana-license': key, ...headers } });
+    expect((await worker.fetch(del(PRO, { origin: 'https://evil.example' }), env)).status).toBe(403);
+    expect((await worker.fetch(del('no'), env)).status).toBe(400);
+    expect([...storage.data.keys()].some((k) => k.startsWith('license:'))).toBe(true);
+    const res = await worker.fetch(del(PRO), env);
+    expect(res.status).toBe(204);
+    expect([...storage.data.keys()].some((k) => k.startsWith('license:'))).toBe(false);
+    // It works with the assistant closed too: deleting never needs it open.
+    const closed = licensed({ AGENT_ENABLED: 'false' });
+    expect((await worker.fetch(del(PRO), closed.env)).status).toBe(204);
+  });
+});
+
+describe('monitoring (privacy checklist)', () => {
+  it('/api/health answers 200 while storage answers, 503 when it does not, and is not counted', async () => {
+    const ok = makeEnv();
+    const res = await worker.fetch(new Request(`${ORIGIN}/api/health`), ok.env);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    const down = makeEnv({ budgetDown: true });
+    expect((await worker.fetch(new Request(`${ORIGIN}/api/health`), down.env)).status).toBe(503);
+  });
+
+  it('counts server errors by code and day, with nothing about the request', async () => {
+    const { env, storage } = makeEnv({ spent: 10, vars: { AGENT_TEST_KEY: 'k3y' } });
+    await worker.fetch(post(body({ request: 'Une los contratos de Juan Pérez' })), env);
+    await worker.fetch(post(body()), env);
+    expect(storage.data.get('errors:2026-11-28')).toEqual({ BUDGET: 2 });
+    expect(JSON.stringify([...storage.data.entries()])).not.toContain('Juan');
+    const stats = await (await worker.fetch(new Request(`${ORIGIN}/api/stats`, { headers: { 'x-hilvana-test-key': 'k3y' } }), env)).json() as { days: Record<string, { errors?: Record<string, number> }> };
+    expect(stats.days['2026-11-28']!.errors).toEqual({ BUDGET: 2 });
+    // A thrown exception is counted and answered without detail.
+    const broken = makeEnv({ ai: async () => { throw new Error('boom with secrets'); } });
+    const res = await worker.fetch(post(body()), broken.env);
+    expect(res.status).toBeGreaterThanOrEqual(500);
+    expect(JSON.stringify(await res.json())).not.toContain('secrets');
+    expect(Object.keys(broken.storage.data.get('errors:2026-11-28') as object)).toHaveLength(1);
+    // Client errors (4xx) are not failures of the service and are not counted.
+    const client = makeEnv();
+    await worker.fetch(post('{not json'), client.env);
+    expect(client.storage.data.has('errors:2026-11-28')).toBe(false);
+  });
+
+  it('accepts only short stable codes in the error counter', async () => {
+    const storage = memoryStorage();
+    const b = new Budget({ storage }, undefined, () => new Date('2026-11-28T12:00:00Z'));
+    const post = (code: unknown) => b.fetch(new Request('https://budget/error', { method: 'POST', body: JSON.stringify({ code }) }));
+    expect((await post('MODEL_TIMEOUT')).status).toBe(204);
+    expect((await post('Une los contratos de Juan')).status).toBe(400);
+    expect((await post('X'.repeat(60))).status).toBe(400);
+    expect(storage.data.get('errors:2026-11-28')).toEqual({ MODEL_TIMEOUT: 1 });
   });
 });

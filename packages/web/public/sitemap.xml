@@ -13,4 +13,24 @@
   <url>
     <loc>https://pdf.jorgegrajales.dev/</loc>
   </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/privacidad/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/privacidad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/privacy/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/privacidad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/privacy/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/terminos/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/terminos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/terms/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/terms/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/terminos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/terms/"/>
+  </url>
 </urlset>

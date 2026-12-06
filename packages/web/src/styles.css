@@ -378,6 +378,13 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .dialog h2 { font-size: var(--t-xl); }
 .dialog p { max-width: 60ch; }
 .dialog form { margin-top: 0.4rem; }
+.browser-data { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--rule-soft); }
+.browser-data h3 { font-family: var(--body); font-size: var(--t-m); font-weight: 700; margin-bottom: 0.4rem; }
+.browser-data p { margin: 0 0 0.75rem; }
+.browser-data .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.browser-data-status:empty { display: none; }
+.btn-danger { background: var(--alert); color: var(--paper); border-color: var(--alert); }
+.btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
 
 /* ---------- Small screens ---------- */
 
