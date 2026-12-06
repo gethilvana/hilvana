@@ -70,7 +70,7 @@ test.describe('deleting this browser\'s data', () => {
     await open(page, 'merge');
     await seed(page);
     const forgets: { method: string; key: string | null }[] = [];
-    await page.route('**/api/license', async (route) => {
+    await page.context().route('**/api/license', async (route) => {
       forgets.push({ method: route.request().method(), key: route.request().headers()['x-hilvana-license'] ?? null });
       await route.fulfill({ status: 204 });
     });
@@ -90,7 +90,7 @@ test.describe('deleting this browser\'s data', () => {
   test('keeps the license key to try again when the site cannot be reached, and deletes the rest', async ({ page }) => {
     await open(page, 'merge');
     await seed(page);
-    await page.route('**/api/license', (route) => route.abort('internetdisconnected'));
+    await page.context().route('**/api/license', (route) => route.abort('internetdisconnected'));
     await page.getByRole('button', { name: 'Cómo comprobarlo' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Borrar los datos de este navegador' }).click();
