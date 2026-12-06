@@ -15,9 +15,9 @@
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
-    "@hilvana/core": "0.29.11",
-    "@hilvana/office": "0.29.11",
-    "@hilvana/recipes": "0.29.11",
+    "@hilvana/core": "0.29.12",
+    "@hilvana/office": "0.29.12",
+    "@hilvana/recipes": "0.29.12",
     "fflate": "^0.8.3",
     "pdfjs-dist": "^6.5.438",
     "preact": "^11.2.0"

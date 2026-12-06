@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.12 · 2026-12-06
+
+Two details from the AI agent's check of 0.29.11 in production.
+
+- **Prepare for KDP no longer contradicts itself.** When one font only declared and another one used were both missing, the warning said "all visible text uses embedded fonts" next to the error naming the used one. With a used font missing, the warning now only says the page also declares a font it writes nothing with.
+- **Organize pages keeps the focus on the page you move.** Moving a page with its arrow buttons and Enter lost the focus when the page reached the start or the end (its button turned disabled), and the next Tab jumped to "Save pages". The focus now stays on the moved page: on the same button, or on the other one at either end. Screen readers hear its new position ("Page 3 is now 1 of 3").
+
 ## 0.29.11 · 2026-12-06
 
 Four findings from the AI agent's QA report of 6 December.

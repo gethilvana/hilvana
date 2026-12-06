@@ -640,10 +640,14 @@ export function kdpGoals(report: core.KdpReport, spec: core.KdpSpec, lang: Lang,
   const pad = hints.pad ?? t(lang, 'kdp.hint.pad');
   const book = kdpBook(spec as { binding: string; trim: string; bleed?: boolean }, lang);
   if (!report.issues.length) return [{ goal: 'kdp', expected: spec, actual: true, met: true, message: `✓ ${t(lang, 'goal.kdpOk', { book })}` }];
+  // A declared-only font says the visible text is all embedded; when another font is used without
+  // being embedded, that would contradict the error next to it, so a shorter message is used.
+  const usedMissing = report.issues.some((i) => i.code === 'KDP_FONTS_NOT_EMBEDDED');
   return report.issues.map((issue) => {
     const met = issue.severity === 'warning';
     const pages = issue.pages ? formatPages(issue.pages) : '';
-    const message = t(lang, `kdp.${issue.code}`, { ...issue.details, list: pages, book, binding: t(lang, `kdp.binding.${spec.binding}`), ink: t(lang, `kdp.ink.${spec.ink ?? 'black-white'}`), fix, pad });
+    const key = issue.code === 'KDP_FONTS_DECLARED' && usedMissing ? 'kdp.KDP_FONTS_DECLARED_ONLY' : `kdp.${issue.code}`;
+    const message = t(lang, key, { ...issue.details, list: pages, book, binding: t(lang, `kdp.binding.${spec.binding}`), ink: t(lang, `kdp.ink.${spec.ink ?? 'black-white'}`), fix, pad });
     return { goal: 'kdp', expected: spec, actual: issue, met, message: `${met ? '⚠' : '✗'} ${message}` };
   });
 }
