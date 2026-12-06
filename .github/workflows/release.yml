@@ -36,7 +36,7 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # No registry-url: with it, setup-node writes an .npmrc that points to a placeholder
       # NODE_AUTH_TOKEN, and npm tries that token instead of trusted publishing (OIDC) → E404.
       - uses: actions/setup-node@v4
@@ -93,7 +93,7 @@ jobs:
     env:
       MCP_PUBLISHER_VERSION: v1.8.21
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
