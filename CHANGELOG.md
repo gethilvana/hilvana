@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.29.15 · 2026-12-07
+
+Word to PDF closes the gaps the native engine used to warn about. Each was checked page by page against LibreOffice.
+
+- **Footnotes and endnotes.** Footnotes print at the bottom of the page (or column) that cites them, numbered in order, under a short rule; a note too long for the space left continues at the bottom of the next page, as in Word and LibreOffice. Endnotes follow the last paragraph (i, ii, iii by default). `NOTES_SKIPPED` is no longer emitted.
+- **A different first page, and odd and even pages.** A section with "different first page" gets its first page's header and footer (blank when it sets none); with "different odd and even pages", even pages get theirs. `FIRST_PAGE_HEADER_IGNORED` is no longer emitted.
+- **Columns.** Newspaper columns (two or more, with their spacing) and column breaks: text fills a column, then the next, then the next page. Only columns that change within one page, at a continuous section break, still go in one column with `COLUMNS_IGNORED`.
+- **Continuous sections stay on the same page.** A section that starts "continuous" was read from the wrong side of the break, so a document could get a page break where it had none (or none where it had one).
+- **Text boxes keep their text.** Modern and VML text boxes, also inside groups of shapes, are laid out after the paragraph that anchors them, with the new warning `TEXTBOX_INLINED` (their frame and position are not kept, so `auto` still uses LibreOffice when it is installed).
+- **Links to bookmarks, and headings as bookmarks.** A link to a place in the document (a table of contents, "see section 3") now jumps to its page. Headings (Heading 1 to 9, or any outline level) become the PDF's bookmarks panel, nested by level. `INTERNAL_LINKS_SKIPPED` now only means the bookmark does not exist.
+- **Positional tabs** (`w:ptab`), common in headers and footers ("Left · Center · Right"), go to the center and the right edge.
+- **Fix: a link whose address had parentheses or non-Latin characters broke the PDF.** Addresses are now percent-encoded and written so that no character can end them early. Found by the benchmark (an Arabic Wikipedia link).
+- Benchmark (130 Word files from Apache POI): words of the document present in the PDF went from 91.9 % to 95.4 %, the same as LibreOffice on the same files; one more file converts.
+
 ## 0.29.14 · 2026-12-06
 
 - **Node.js 22 or later.** Node 20 reached end of life in April 2026; the packages, the Claude Desktop extension and CI now start at Node 22 (CI runs 22 and 24). `npx` on Node 20 shows npm's engine warning.

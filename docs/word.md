@@ -23,8 +23,8 @@ Con el MCP: herramienta `word_to_pdf`, o archivos `.docx` dentro de `recipe_run`
 | Motor | Cómo funciona | Cuándo usarlo |
 |---|---|---|
 | `native` | Motor propio en TypeScript: lee el `.docx`, compone las páginas e incrusta fuentes abiertas compatibles en métricas con las de Office. Sin dependencias externas; también podrá correr en el navegador. | Documentos de texto: contratos, cartas, propuestas, informes con tablas e imágenes. |
-| `libreoffice` | Usa una instalación local de LibreOffice. | Documentos con cuadros de texto, formas, notas al pie o diseños complejos. |
-| `auto` (por defecto) | Usa `native`; si tuvo que omitir o cambiar contenido (avisos `TEXTBOX_SKIPPED`, `LEGACY_SHAPE_SKIPPED`, `NOTES_SKIPPED`, `UNSUPPORTED_IMAGE_FORMAT`, `FLOATING_IMAGE_INLINED`, `MISSING_GLYPHS`, `COLUMNS_IGNORED` o `CONTENT_TALLER_THAN_PAGE`) y LibreOffice está instalado, repite con LibreOffice. En el navegador no hay LibreOffice: se muestran los avisos. | Siempre, salvo que quieras forzar uno. |
+| `libreoffice` | Usa una instalación local de LibreOffice. | Documentos con cuadros de texto y formas en posiciones exactas, o diseños complejos. |
+| `auto` (por defecto) | Usa `native`; si tuvo que omitir o cambiar contenido (avisos `TEXTBOX_INLINED`, `LEGACY_SHAPE_SKIPPED`, `UNSUPPORTED_IMAGE_FORMAT`, `FLOATING_IMAGE_INLINED`, `MISSING_GLYPHS`, `COLUMNS_IGNORED`, `CONTENT_TALLER_THAN_PAGE`, `INTERNAL_LINKS_SKIPPED` o `LINK_SCHEME_SKIPPED`) y LibreOffice está instalado, repite con LibreOffice. En el navegador no hay LibreOffice: se muestran los avisos. | Siempre, salvo que quieras forzar uno. |
 
 ## Qué cubre el motor nativo · Native engine coverage
 
@@ -34,10 +34,14 @@ Con el MCP: herramienta `word_to_pdf`, o archivos `.docx` dentro de `recipe_run`
 - Listas con viñetas y numeradas, multinivel (decimal, letras, romanos).
 - Tablas: anchos de columna (de la cuadrícula o, si falta, de los anchos de cada celda), celdas combinadas (horizontal y vertical), sombreado, bordes de tabla y de celda, alineación vertical, márgenes de celda, tablas anidadas, y filas de encabezado que se repiten en cada página.
 - Imágenes PNG y JPEG en línea.
-- Saltos de página y de sección; cada sección conserva su tamaño, orientación (vertical u horizontal) y márgenes.
+- Saltos de página y de sección; cada sección conserva su tamaño, orientación (vertical u horizontal) y márgenes. Una sección «continua» sigue en la misma página.
+- Columnas de periódico (dos, tres o más, con su separación) y saltos de columna: el texto llena una columna, luego la siguiente y luego la página siguiente (0.29.15).
+- Notas al pie al final de la página o columna que las cita, numeradas en orden y con su línea separadora; una nota larga que no cabe sigue al pie de la página siguiente, como en Word. Notas al final después del último párrafo (i, ii, iii…) (0.29.15).
+- Cuadros de texto (modernos y VML): su texto se conserva y va después del párrafo que los ancla, con el aviso `TEXTBOX_INLINED` (0.29.15).
 - Control de cambios: se muestran las inserciones y se ocultan las eliminaciones, como en la vista "Final".
-- Encabezado y pie de página predeterminados de cada sección (una sección sin los suyos hereda los de la anterior), con campos `PAGE` y `NUMPAGES` ("Página 1 de 3"). Si son más altos que su margen, empujan el cuerpo como en Word.
-- Tabulaciones personalizadas: izquierda, centrada y derecha (las decimales se alinean a la derecha), heredadas por estilo y con borrado (`clear`).
+- Encabezado y pie de página de cada sección (una sección sin los suyos hereda los de la anterior), también **distintos en la primera página** y **en páginas pares e impares** (0.29.15), con campos `PAGE` y `NUMPAGES` ("Página 1 de 3"). Si son más altos que su margen, empujan el cuerpo como en Word.
+- Enlaces: web y correo (0.29.11) y, desde 0.29.15, enlaces a marcadores del documento (por ejemplo, un índice) que llevan a su página. Los títulos (Título 1 a 9 o un nivel de esquema) forman los **marcadores del PDF**, anidados por nivel.
+- Tabulaciones personalizadas: izquierda, centrada y derecha (las decimales se alinean a la derecha), heredadas por estilo y con borrado (`clear`). Tabulaciones de posición (`w:ptab`) al centro y al borde derecho, comunes en encabezados (0.29.15).
 - Fuentes: Calibri/Aptos → Carlito, Cambria → Caladea, Arial → Arimo, Times New Roman → Tinos, Courier New → Cousine (todas SIL OFL, compatibles en métricas). Alfabetos latino, griego, cirílico, vietnamita y hebreo; símbolos como ✓ ✗ ☐ ☑ ★ con Noto Sans Symbols 2 (OFL).
 
 ## Limitaciones conocidas · Known limitations
@@ -46,18 +50,17 @@ El motor nativo **avisa** cuando simplifica algo; nunca lo omite en silencio. Av
 
 | Código | Qué pasa |
 |---|---|
-| `TEXTBOX_SKIPPED` | Los cuadros de texto no se dibujan. |
+| `TEXTBOX_INLINED` | El texto de los cuadros de texto se pone después del párrafo que los ancla, sin su marco ni su posición. |
 | `FLOATING_IMAGE_INLINED` | Las imágenes flotantes se ubican en línea con el texto. |
 | `UNSUPPORTED_IMAGE_FORMAT` | Imágenes EMF, WMF o SVG no se dibujan. |
 | `LEGACY_SHAPE_SKIPPED` | Formas VML antiguas no se dibujan. |
-| `NOTES_SKIPPED` | Notas al pie y al final no se incluyen. |
-| `FIRST_PAGE_HEADER_IGNORED` | Un encabezado distinto para la primera página usa el general. |
 | `MISSING_GLYPHS` | Caracteres sin fuente disponible (emojis, árabe, flechas) se reemplazan por "?". |
-| `COLUMNS_IGNORED` | El texto en varias columnas se pone en una sola. |
+| `COLUMNS_IGNORED` | Columnas que cambian dentro de una misma página (con un salto de sección continuo) se ponen en una sola. |
+| `INTERNAL_LINKS_SKIPPED` | Un enlace a un marcador que el documento no tiene queda como texto. |
 | `CONTENT_TALLER_THAN_PAGE` | Una fila de tabla más alta que la página no se parte: lo que no cabe se pierde. |
 | `PAGE_FIELD_IN_BODY` | Un número de página dentro del cuerpo (no en encabezado o pie) queda vacío. |
 
-Además: las palabras en hebreo se dibujan en su orden, pero no hay reordenamiento bidireccional completo (números o texto latino dentro de un párrafo en hebreo, párrafos de derecha a izquierda); árabe, chino, japonés, coreano e índicos salen como "?" (`MISSING_GLYPHS`); los enlaces web (`http`, `https`) y de correo (`mailto`) quedan como enlaces sobre su texto, pero los enlaces a otra parte del documento quedan como texto (`INTERNAL_LINKS_SKIPPED`) y los títulos no forman marcadores; los comentarios no se imprimen (como en Word por defecto), los saltos de línea pueden diferir en alguna palabra frente a Word, y el espacio entre un párrafo y el siguiente suma el "después" del primero y el "antes" del segundo, como Word (LibreOffice a veces los combina).
+Además: las palabras en hebreo se dibujan en su orden, pero no hay reordenamiento bidireccional completo (números o texto latino dentro de un párrafo en hebreo, párrafos de derecha a izquierda); árabe, chino, japonés, coreano e índicos salen como "?" (`MISSING_GLYPHS`); los enlaces a archivos u otros esquemas quedan como texto (`LINK_SCHEME_SKIPPED`); las columnas no se equilibran al final de una sección continua; las notas al pie no enlazan con su marca; los comentarios no se imprimen (como en Word por defecto), los saltos de línea pueden diferir en alguna palabra frente a Word, y el espacio entre un párrafo y el siguiente suma el "después" del primero y el "antes" del segundo, como Word (LibreOffice a veces los combina).
 
 ## Cómo se verificó · How it was verified
 

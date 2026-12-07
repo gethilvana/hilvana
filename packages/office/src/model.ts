@@ -13,15 +13,20 @@ export interface RunStyle {
   highlight?: string; // hex
   vertAlign?: 'superscript' | 'subscript';
   caps: boolean;
-  /** A web or mail address the run links to (http, https or mailto only). */
+  /** A web or mail address the run links to (http, https or mailto), or `#name` for a bookmark in the document. */
   link?: string;
 }
 
 export type Inline =
   | { kind: 'text'; text: string; style: RunStyle }
-  | { kind: 'tab'; style: RunStyle }
+  /** `align` marks a positional tab (w:ptab): it jumps to the center or right edge of the text area. */
+  | { kind: 'tab'; style: RunStyle; align?: 'left' | 'center' | 'right' }
   | { kind: 'break'; style: RunStyle }
-  | { kind: 'image'; bytes: Uint8Array; format: 'png' | 'jpg'; width: number; height: number };
+  | { kind: 'image'; bytes: Uint8Array; format: 'png' | 'jpg'; width: number; height: number }
+  /** A footnote referenced at this point (its mark is the text just before): drawn at the bottom of the page or column. */
+  | { kind: 'note'; blocks: Block[] }
+  /** A bookmark: internal links and the PDF outline point here. */
+  | { kind: 'anchor'; name: string };
 
 export interface ParagraphStyle {
   align: 'left' | 'center' | 'right' | 'justify';
@@ -39,6 +44,8 @@ export interface ParagraphStyle {
   styleId?: string;
   shading?: string;
   borderBottom?: { width: number; color: string };
+  /** Outline level (0 = Heading 1): the paragraph becomes an entry in the PDF's bookmarks panel. */
+  outline?: number;
   /** Custom tab stops, in points from the left margin, sorted. Past the last one, default tabs apply. */
   tabs?: TabStop[];
 }
@@ -84,17 +91,31 @@ export interface Table {
   cellPadding: { top: number; right: number; bottom: number; left: number };
 }
 
-/** A page break; `section` is set when it ends a section, with that section's page setup. */
-export type Block = Paragraph | Table | { type: 'pageBreak'; section?: PageSetup; hfRefs?: HeaderFooterRefs };
+/**
+ * A page break; `section` is set when it ends a section, with that section's page setup.
+ * `startsContinuous` says the section it ends began without a page break (w:type="continuous").
+ */
+export type Block = Paragraph | Table | { type: 'pageBreak'; section?: PageSetup; hfRefs?: HeaderFooterRefs; startsContinuous?: boolean };
 
-/** Relationship ids of a section's default header and footer; an absent one is inherited from the section before. */
-export interface HeaderFooterRefs { header?: string; footer?: string }
+/** Relationship ids of a section's headers and footers; an absent one is inherited from the section before. */
+export interface HeaderFooterRefs {
+  header?: string; footer?: string;
+  firstHeader?: string; firstFooter?: string;
+  evenHeader?: string; evenFooter?: string;
+  /** The section uses a different header and footer on its first page. */
+  titlePg?: boolean;
+}
 
 export interface PageSetup {
   width: number;
   height: number;
   margin: { top: number; right: number; bottom: number; left: number };
+  /** Newspaper columns: text fills one column, then the next, then the next page. */
+  columns?: { count: number; space: number };
 }
+
+/** A header and footer pair; either may be absent (nothing is drawn). */
+export interface HeaderFooter { header?: Block[]; footer?: Block[] }
 
 export interface Section {
   page: PageSetup;
@@ -102,6 +123,10 @@ export interface Section {
   /** This section's header and footer (inherited from the section before when it sets none). */
   header?: Block[];
   footer?: Block[];
+  /** With "different first page": the first page's header and footer (empty when the document sets none). */
+  first?: HeaderFooter;
+  /** With "different odd and even pages": the header and footer of even pages. */
+  even?: HeaderFooter;
 }
 
 export interface DocModel {
@@ -112,4 +137,6 @@ export interface DocModel {
   sections: Section[];
   defaultTab: number;
   warnings: string[];
+  /** Endnotes in reference order, printed after the last section. */
+  endnotes?: Block[][];
 }

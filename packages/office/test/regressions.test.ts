@@ -1,6 +1,6 @@
 /** Regression tests for Word defects found in the phase-0 QA pass (docs/qa/fase-0.md). */
 import { describe, expect, it } from 'vitest';
-import { Document, Packer, PageOrientation, Paragraph, Table, TableCell, TableRow, TextRun, InsertedTextRun, DeletedTextRun, WidthType } from 'docx';
+import { Document, Packer, PageOrientation, Paragraph, SectionType, Table, TableCell, TableRow, TextRun, InsertedTextRun, DeletedTextRun, WidthType } from 'docx';
 import { PDFDocument } from 'pdf-lib';
 import { DOCX_LIMITS, wordToPdf } from '@hilvana/office';
 import { strToU8, zipSync } from 'fflate';
@@ -40,8 +40,11 @@ describe('Word regressions', { timeout: 60_000 }, () => {
     for (let i = 1; i < 150; i++) expect(all).toMatch(new RegExp(`Fila ${i}\\b`));
   });
 
-  it('D13 · multi-column sections warn instead of failing silently', async () => {
-    const res = await wordToPdf(await build(new Document({ sections: [{ properties: { column: { space: 708, count: 2 } }, children: [p('Columnas')] }] })));
+  it('D13 · columns that change inside a page section still warn (continuous breaks are not laid out)', async () => {
+    const res = await wordToPdf(await build(new Document({ sections: [
+      { children: [p('Título')] },
+      { properties: { type: SectionType.CONTINUOUS, column: { space: 708, count: 2 } }, children: [p('Columnas')] },
+    ] })));
     expect(res.warnings).toContain('COLUMNS_IGNORED');
   });
 

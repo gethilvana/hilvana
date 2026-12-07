@@ -134,7 +134,7 @@ describe.skipIf(!hasLibreOffice)('convertWord with LibreOffice', () => {
   // Audit 2026-11-24, finding 1: these losses used to stay on the native engine.
   it.each([
     ['characters with no font (Arabic)', '<w:p><w:r><w:t>مرحبا بك</w:t></w:r></w:p>'],
-    ['text in two columns', '<w:p><w:r><w:t>uno</w:t></w:r></w:p><w:sectPr><w:cols w:num="2"/></w:sectPr>'],
+    ['columns that change at a continuous break', '<w:p><w:pPr><w:sectPr/></w:pPr><w:r><w:t>uno</w:t></w:r></w:p><w:p><w:r><w:t>dos</w:t></w:r></w:p><w:sectPr><w:type w:val="continuous"/><w:cols w:num="2"/></w:sectPr>'],
     ['a table row taller than a page', `<w:tbl><w:tblGrid><w:gridCol w:w="9000"/></w:tblGrid><w:tr><w:tc>${Array.from({ length: 70 }, (_, i) => `<w:p><w:r><w:t>Linea ${i + 1}</w:t></w:r></w:p>`).join('')}</w:tc></w:tr></w:tbl>`],
   ])('auto switches to LibreOffice for %s', async (_label, body) => {
     const res = await convertWord(minimalDocx(body), { engine: 'auto' });

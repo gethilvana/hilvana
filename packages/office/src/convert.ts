@@ -8,7 +8,7 @@ export type WordEngine = 'auto' | 'native' | 'libreoffice';
  * its look): characters drawn as "?", columns run together, or a table row cut at the page bottom.
  */
 export const CONTENT_LOSS: readonly WordWarning[] = [
-  'TEXTBOX_SKIPPED', 'LEGACY_SHAPE_SKIPPED', 'NOTES_SKIPPED', 'UNSUPPORTED_IMAGE_FORMAT', 'FLOATING_IMAGE_INLINED',
+  'TEXTBOX_SKIPPED', 'TEXTBOX_INLINED', 'LEGACY_SHAPE_SKIPPED', 'NOTES_SKIPPED', 'UNSUPPORTED_IMAGE_FORMAT', 'FLOATING_IMAGE_INLINED',
   'MISSING_GLYPHS', 'COLUMNS_IGNORED', 'CONTENT_TALLER_THAN_PAGE', 'INTERNAL_LINKS_SKIPPED', 'LINK_SCHEME_SKIPPED',
 ];
 

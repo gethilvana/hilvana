@@ -5,6 +5,8 @@ import { parseDocx } from './parse.js';
 
 export type WordWarning =
   | 'TEXTBOX_SKIPPED'
+  /** Text boxes kept their text, but it was placed after the paragraph that anchors them. */
+  | 'TEXTBOX_INLINED'
   | 'FLOATING_IMAGE_INLINED'
   | 'UNSUPPORTED_IMAGE_FORMAT'
   | 'LEGACY_SHAPE_SKIPPED'
@@ -35,7 +37,9 @@ export interface WordToPdfOptions {
 /**
  * Converts a .docx to PDF entirely in-process (no network, no external programs).
  * Text is real and selectable; fonts are embedded and subset.
- * Covers paragraphs, styles, lists, tables, inline images, page/section breaks, headers and footers with page numbers.
+ * Covers paragraphs, styles, lists, tables, inline images, page/section breaks, columns, headers and footers with page
+ * numbers (also on the first page and on even pages), footnotes and endnotes, links and bookmarks (headings become
+ * the PDF's outline).
  */
 export async function wordToPdf(docx: Uint8Array, opts: WordToPdfOptions = {}): Promise<WordToPdfResult> {
   const model = parseDocx(docx);
