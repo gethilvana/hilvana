@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.29.16 · 2026-12-07
+
+**Redacting a scan now erases it from the file.** QA report of 7 December 2026 (EX-10, P0): after OCR and redacting a word on a scan, or drawing an area on a scan without OCR, the result said "Checked" and looked right, but the file still held the full original scan. The page stopped drawing it, yet it stayed in the page's resources, readable by anyone who opened the file.
+
+- **Scans stored behind text filters are painted, not dropped.** A scan stored as `[/ASCII85Decode /FlateDecode]` (as ReportLab writes it), or a JPEG inside such filters, could not be edited and was "removed whole": the page went blank except for what was redacted. Now the pixels under each area are erased and the rest of the scan is kept, as with plain JPEG and Flate images.
+- **An image removed whole leaves the file**, not only the drawing: its entry in the page's resources goes too, so nothing reaches it any more.
+- **The check reads the structure too.** Besides reading the text back, the result is rejected (`REDACTION_INCOMPLETE`, no file) if the redacted page can still reach, drawn or not, any original image an area touched, in its resources, its forms or its annotations.
+- **Found text gets a little margin above and below.** On a scan, the OCR layer's box can stop short of the letters in the picture, and their tops showed above the bar.
+- The result now says how many images were painted ("the original image is no longer in the file").
+
+Checked with the QA's four synthetic files: both outputs keep the rest of the page, the original image's bytes are not in either file, and the text and pixels under the bar are gone.
+
 ## 0.29.15 · 2026-12-07
 
 Word to PDF closes the gaps the native engine used to warn about. Each was checked page by page against LibreOffice.

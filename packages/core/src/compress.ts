@@ -143,6 +143,22 @@ export function decodeStream(s: PDFRawStream): Uint8Array | undefined {
 }
 
 /**
+ * The JPEG bytes of an image whose last filter is DCTDecode, with any text or lossless filters around
+ * them undone ([/ASCII85Decode /DCTDecode] as ReportLab writes it). Undefined for any other image.
+ */
+export function jpegBytes(s: PDFRawStream): Uint8Array | undefined {
+  const f = filters(s.dict);
+  if (!f.length || (f[f.length - 1] !== '/DCTDecode' && f[f.length - 1] !== '/DCT')) return undefined;
+  if (!f.slice(0, -1).every((x) => TEXT_AND_LOSSLESS.has(x))) return undefined;
+  return decodeFilters(s, f.length - 1);
+}
+
+/** True when decodeStream can undo every filter of the stream (raw pixels for an image). */
+export function decodable(s: PDFRawStream): boolean {
+  return filters(s.dict).every((x) => TEXT_AND_LOSSLESS.has(x));
+}
+
+/**
  * Applies the first `count` filters of a stream's chain. With `count` one less than the chain's length,
  * this unwraps what sits around an image codec: [/ASCII85Decode /DCTDecode] gives the JPEG bytes.
  */
