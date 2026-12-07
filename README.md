@@ -100,7 +100,7 @@ Todo lo que corre en tu equipo es gratis, sin límite y sin cuenta: la web, la C
 
 ### Instalación
 
-Requiere Node.js 20 o superior. No hace falta instalar nada más:
+Requiere Node.js 22 o superior. No hace falta instalar nada más:
 
 ```bash
 npx hilvana --help
@@ -153,7 +153,7 @@ What makes it different is **recipes**: you describe the result, Hilvana chains 
 
 ### Quick start
 
-Requires Node.js 20 or later:
+Requires Node.js 22 or later:
 
 ```bash
 npx hilvana --help --lang en

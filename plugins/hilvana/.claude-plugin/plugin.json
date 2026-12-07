@@ -1,7 +1,7 @@
 {
   "name": "hilvana",
   "displayName": "Hilvana",
-  "version": "0.29.13",
+  "version": "0.29.14",
   "description": "Verifiable PDF recipes, on your machine: merge, split, compress to a size, sign, number, redact, OCR, flatten, sanitize, fill forms, Word to PDF and back, Amazon KDP interiors. Files never leave your computer, and the agent sees structure, never content.",
   "author": {
     "name": "Jorge Grajales",

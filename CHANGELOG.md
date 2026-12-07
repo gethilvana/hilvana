@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.14 · 2026-12-06
+
+- **Node.js 22 or later.** Node 20 reached end of life in April 2026; the packages, the Claude Desktop extension and CI now start at Node 22 (CI runs 22 and 24). `npx` on Node 20 shows npm's engine warning.
+- Tests run on Vitest 5.
+- Dependabot no longer proposes major versions of `@types/node`: the types follow the oldest Node supported.
+
 ## 0.29.13 · 2026-12-06
 
 A pre-launch checklist for apps (privacy, licenses, testing, data, terms, security, consent, monitoring), checked against Hilvana. What it lacked:

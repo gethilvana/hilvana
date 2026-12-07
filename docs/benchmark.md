@@ -32,7 +32,7 @@ El acierto del agente (de pedido a receta) se mide aparte, en [agent-benchmark.m
 
 ## Cómo repetirlo · How to run it
 
-Necesita Node.js 20 o superior, Poppler (`pdftoppm`, `pdfimages`) e ImageMagick (`convert`). Para las referencias: Tesseract 5 con el idioma `spa`, LibreOffice, qpdf y Ghostscript (opcionales: sin ellos esas columnas quedan vacías).
+Necesita Node.js 22 o superior, Poppler (`pdftoppm`, `pdfimages`) e ImageMagick (`convert`). Para las referencias: Tesseract 5 con el idioma `spa`, LibreOffice, qpdf y Ghostscript (opcionales: sin ellos esas columnas quedan vacías).
 
 ```bash
 npm ci && npm run build
