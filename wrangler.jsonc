@@ -2,7 +2,7 @@
 // integrated agent's /api/plan (packages/worker, docs/agente-integrado.md).
 // Build: npm run build && npm run build:web · Deploy: npx wrangler deploy
 // Cloudflare serves the files in packages/web/dist directly, with dist/_headers (security policy).
-// Only /api/* runs Worker code (run_worker_first). The agent stays off until AGENT_ENABLED is "true".
+// Only /api/* runs Worker code (run_worker_first). The agent is open: AGENT_ENABLED is "true" (7 Dec 2026).
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "hilvana",
@@ -27,7 +27,7 @@
   // Licenses: POLAR_ORG_ID is the public id of the Polar organization (empty: licenses are refused).
   // While testing, POLAR_API can point to https://sandbox-api.polar.sh.
   "vars": {
-    "AGENT_ENABLED": "test",
+    "AGENT_ENABLED": "true",
     "BUDGET_USD": "10",
     "PAID_BUDGET_USD": "10",
     "SWITCH_AT": "0.8",

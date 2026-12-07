@@ -61,7 +61,7 @@ curl -H "x-hilvana-test-key: $AGENT_TEST_KEY" https://pdf.jorgegrajales.dev/api/
    - `VITE_AGENT=true` el día que el asistente se abra para todos.
 4. **Prueba de punta a punta en el sandbox:** comprar con la tarjeta de prueba `4242 4242 4242 4242` (en el sandbox, los correos solo llegan a miembros de la organización: compra con tu propio correo), pegar la clave, pedir un plan y revisar `/api/stats`.
 5. **Producción (hecho el 7 de diciembre de 2026):** organización `f6a50d7c-0458-4f31-b803-dcfc4fdf2c0f`, `POLAR_API` = `https://api.polar.sh` y los enlaces reales en `.env.production`. `PAID_BUDGET_USD` = 10 el primer mes.
-6. **Abrir:** `AGENT_ENABLED = "true"` en `wrangler.jsonc` y `VITE_AGENT=true` en el build.
-7. Antes de abrir: consultar con un contador (persona natural con RUT, ingresos del exterior vía Polar) y revisar la política del empleador sobre proyectos personales con ingresos (monetización, sección 7.1).
+6. **Abrir (hecho el 7 de diciembre de 2026):** `AGENT_ENABLED = "true"` en `wrangler.jsonc` y `VITE_AGENT=true` en `packages/web/.env.production`. Para cerrarlo otra vez, volver a `"test"` y quitar `VITE_AGENT` (el modo de prueba sigue funcionando con la clave).
+7. Antes de abrir (hecho el 7 de diciembre de 2026: el contador indicó abrir y revisar según los montos; el empleador quedó informado según el código de conducta): consultar con un contador (persona natural con RUT, ingresos del exterior vía Polar) y revisar la política del empleador sobre proyectos personales con ingresos (monetización, sección 7.1).
 
 Los precios del texto de la web están en `packages/web/src/i18n.ts` (`license.buyPro`, `buyPack`…). Si cambian en Polar, cambian ahí también.
