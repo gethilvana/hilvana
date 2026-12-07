@@ -127,6 +127,22 @@ export class FontManager {
         covers.forEach((c) => pending.delete(c));
       }
       if (faces.length === 0) throw new Error(`No font files found for ${family}. Is @fontsource/${family} installed?`);
+      // A family without a script (Caladea has no Greek or Cyrillic) borrows it from a metric-similar
+      // family that has it, rather than printing "?" (QA, 7 December 2026, EX-07). Only left-to-right
+      // scripts: Hebrew would be drawn in the wrong order.
+      const borrow = family === 'caladea' || family === 'tinos' ? 'tinos' : 'arimo';
+      if (pending.size && borrow !== family) {
+        for (const subset of ['greek', 'greek-ext', 'cyrillic', 'cyrillic-ext', 'vietnamese', 'latin-ext']) {
+          if (pending.size === 0) break;
+          const bytes = await this.loader(borrow, `${borrow}-${subset}-${weight}-${italic}.woff`);
+          if (!bytes) continue;
+          const kit = fontkit.create(bytes as never) as unknown as Face['kit'];
+          const covers = [...pending].filter((c) => kit.hasGlyphForCodePoint(c));
+          if (covers.length === 0) continue;
+          faces.push({ pdf: await this.doc.embedFont(bytes, { subset: true }), kit });
+          covers.forEach((c) => pending.delete(c));
+        }
+      }
       for (const [symbolFamily, file] of SYMBOL_FILES) {
         if (pending.size === 0) break;
         const bytes = await this.loader(symbolFamily, file);

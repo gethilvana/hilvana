@@ -257,3 +257,15 @@ test('on a computer, results are a plain download, with no share button', async 
   await expect(page.locator('.btn-share')).toHaveCount(0);
   await expect(page.locator('.result .btn-download')).toHaveText('Descargar');
 });
+
+// QA, 7 December 2026 (EX-07): Japanese and Arabic became "?" under a title that said "Done".
+test('a Word file whose characters became "?" says so in the result title', async ({ page }) => {
+  const { Document, Packer, Paragraph } = await import('docx');
+  const doc = new Document({ sections: [{ children: [new Paragraph('Hola'), new Paragraph('こんにちは世界'), new Paragraph('مرحبا')] }] });
+  await open(page, 'word');
+  await page.locator('.drop input[type=file]').setInputFiles([{ name: 'multilingue.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.from(await Packer.toBuffer(doc)) }]);
+  await expect(page.locator('.file-meta', { hasText: /Leyendo/ })).toHaveCount(0);
+  await expect(page.locator('.file')).toContainText('12 caracteres distintos (chino o japonés, árabe)');
+  await runTool(page);
+  await expect(page.locator('#result-title')).toHaveText('PDF generado · con caracteres reemplazados por «?»');
+});

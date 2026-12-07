@@ -182,6 +182,20 @@ describe('Word layout features', { timeout: 60_000 }, () => {
     expect(pages).toEqual(['Primera Misma página', 'Otra página']);
   });
 
+  // QA, 7 December 2026 (EX-07): Greek and Cyrillic in Cambria (Caladea has neither) printed as "?",
+  // and the warning listed 20 characters with no hint of how many more or which scripts.
+  it('borrows Greek and Cyrillic for a font without them, and names what is still missing', async () => {
+    const run = (text: string, font?: string) => new Paragraph({ children: [new TextRun({ text, font })] });
+    const res = await wordToPdf(await build(new Document({ sections: [{ children: [
+      run('Καλημέρα κόσμε', 'Cambria'), run('Привет, мир', 'Cambria'), run('こんにちは世界'), run('مرحبا'),
+    ] }] })));
+    const text = pageText((await fragments(res.pdf))[0]!);
+    expect(text).toContain('Καλημέρα κόσμε');
+    expect(text).toMatch(/Привет ?, мир/);
+    expect(res.warnings).toContain('MISSING_GLYPHS');
+    expect(res.missing).toEqual({ count: 12, scripts: ['cjk', 'arabic'] });
+  });
+
   it('a document without headings has no outline', async () => {
     const res = await wordToPdf(await build(new Document({ sections: [{ children: [p('Solo texto')] }] })));
     expect(await (await open(res.pdf)).getOutline()).toBeNull();

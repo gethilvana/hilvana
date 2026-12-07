@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { HilvanaError, countSignatures, inspect, load, protect, readCertificate, signWithCertificate, unlock } from '@hilvana/core';
+import { HilvanaError, compress, countSignatures, inspect, load, merge, protect, readCertificate, rotate, signWithCertificate, stampText, stripMetadata, unlock } from '@hilvana/core';
 import { makePdf, makeSignedPdf } from './helpers.js';
 import { pdfsig, withPdfsig } from './pdfsig.js';
 
@@ -47,6 +47,25 @@ describe('signing with a certificate', () => {
     const t = await texts(res.bytes);
     expect(t[1]).toContain('Firmado digitalmente por Ana Prueba');
     expect(t[0]).not.toContain('Firmado');
+  });
+
+  // QA, 7 December 2026 (EX-04): copies that lose the signature kept the line "Digitally signed by …".
+  it('a copy that loses the signature loses its visible line too; other text stays', async () => {
+    const signed = await signWithCertificate(await stampText(await makePdf(1), { text: 'Texto propio del documento', pages: '1' }), {
+      certificate: cert('ana.p12'), password: 'clave-ana', visible: { text: 'Firmado digitalmente por Ana Prueba' },
+    });
+    expect((await texts(signed.bytes))[0]).toContain('Firmado digitalmente por Ana Prueba');
+    for (const copy of [
+      await rotate(signed.bytes, 90),
+      await stripMetadata(signed.bytes),
+      (await compress(signed.bytes, { level: 'max' })).bytes,
+      await merge([signed.bytes, await makePdf(1)]),
+    ]) {
+      expect(countSignatures(await load(copy))).toBe(0);
+      const t = (await texts(copy))[0]!;
+      expect(t).not.toContain('Firmado');
+      expect(t).toContain('Texto propio del documento');
+    }
   });
 
   withPdfsig('adds a second signature without breaking the first, and without drawing on the page', async () => {

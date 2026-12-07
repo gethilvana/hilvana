@@ -7,7 +7,7 @@
 import { dropDanglingRefs, normalizeGenerations } from './refs.js';
 import fontkit from '@pdf-lib/fontkit';
 import {
-  PDFArray, PDFCheckBox, PDFDocument, PDFDropdown, PDFHexString, PDFName, PDFRawStream, PDFString, decodePDFRawStream, PDFOptionList, PDFRadioGroup, PDFSignature, PDFTextField,
+  PDFArray, PDFCheckBox, PDFDict, PDFDocument, PDFStream, PDFDropdown, PDFHexString, PDFName, PDFRawStream, PDFString, decodePDFRawStream, PDFOptionList, PDFRadioGroup, PDFSignature, PDFTextField,
   StandardFonts, type PDFField, type PDFFont,
 } from 'pdf-lib';
 import { HilvanaError } from './errors.js';
@@ -305,7 +305,7 @@ export async function fillForm(bytes: Uint8Array, values: Record<string, FormVal
   if (opts.flatten) {
     form.flatten();
     dropDanglingRefs(doc);
-  }
+  } else registerDaFonts(doc, filled.map((n) => form.getField(n)));
   // Appearances of text fields were drawn above with a font that has their characters; the rest
   // (check boxes, radio buttons) need no font.
   // A filled form is a changed document: signatures and Adobe usage rights (/Perms /UR3) no longer
@@ -313,4 +313,36 @@ export async function fillForm(bytes: Uint8Array, values: Record<string, FormVal
   dropSignatures(doc);
   const out = await doc.save({ updateFieldAppearances: true, useObjectStreams: true });
   return { bytes: out, report: { filled, flattened: !!opts.flatten, xfaRemoved: xfa } };
+}
+
+/**
+ * pdf-lib writes the font of a field it redraws into the field's default appearance (/DA), as
+ * "/Helvetica 10 Tf", but registers it only in the appearance it drew, not in the form's resources
+ * (/AcroForm /DR). A reader that redraws the field (NeedAppearances, or the user editing it) then
+ * finds no such font: Poppler reports "Unknown font tag" (QA, 7 December 2026, EX-09). The font is
+ * added to /DR under the same name.
+ */
+function registerDaFonts(doc: PDFDocument, fields: PDFField[]) {
+  const acroForm = doc.catalog.lookupMaybe(PDFName.of('AcroForm'), PDFDict);
+  if (!acroForm) return;
+  for (const field of fields) {
+    const da = field.acroField.dict.lookupMaybe(PDFName.of('DA'), PDFString, PDFHexString)?.decodeText();
+    const name = da && /\/([^\s/]+)\s+[\d.]+\s+Tf/.exec(da)?.[1];
+    if (!name) continue;
+    let dr = acroForm.lookupMaybe(PDFName.of('DR'), PDFDict);
+    let fonts = dr?.lookupMaybe(PDFName.of('Font'), PDFDict);
+    if (fonts?.has(PDFName.of(name))) continue;
+    // The font object is the one the field's new appearance uses under that name.
+    for (const widget of field.acroField.getWidgets()) {
+      const ap = widget.dict.lookupMaybe(PDFName.of('AP'), PDFDict)?.get(PDFName.of('N'));
+      const stream = ap ? doc.context.lookup(ap) : undefined;
+      const res = stream instanceof PDFStream ? stream.dict.lookupMaybe(PDFName.of('Resources'), PDFDict) : undefined;
+      const font = res?.lookupMaybe(PDFName.of('Font'), PDFDict)?.get(PDFName.of(name));
+      if (!font) continue;
+      if (!dr) { dr = doc.context.obj({}); acroForm.set(PDFName.of('DR'), dr); }
+      if (!fonts) { fonts = doc.context.obj({}); dr.set(PDFName.of('Font'), fonts); }
+      fonts.set(PDFName.of(name), font);
+      break;
+    }
+  }
 }

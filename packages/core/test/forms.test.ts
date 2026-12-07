@@ -1,6 +1,6 @@
 /** PDF forms: describing fields without their values, and filling them safely. */
 import { describe, expect, it } from 'vitest';
-import { PDFDocument, PDFName, PDFRef } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFRef, PDFString, StandardFonts } from 'pdf-lib';
 import { HilvanaError, checkFormValue, fillForm, formFields, inspect, rotate } from '@hilvana/core';
 import { sampleForm } from './helpers.js';
 import { readFileSync } from 'node:fs';
@@ -91,6 +91,28 @@ describe('forms', () => {
 });
 
 describe('files from other tools', () => {
+  // QA, 7 December 2026 (EX-09): a form whose resources name Helvetica "/Helv" came back with fields
+  // set in "/Helvetica", a name the form did not define; Poppler: "Unknown font tag 'Helvetica'".
+  it('the font a filled field names is defined in the form resources', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([300, 200]);
+    const field = doc.getForm().createTextField('contact');
+    field.setText('ya lleno');
+    field.addToPage(page, { x: 20, y: 100, width: 200, height: 24 });
+    const helv = await doc.embedFont(StandardFonts.Helvetica);
+    const acro = doc.catalog.lookup(PDFName.of('AcroForm'), PDFDict);
+    acro.set(PDFName.of('DR'), doc.context.obj({ Font: { Helv: helv.ref } }));
+    acro.set(PDFName.of('NeedAppearances'), doc.context.obj(true));
+    field.acroField.dict.set(PDFName.of('DA'), PDFString.of('/Helv 10 Tf 0 g'));
+    const { bytes } = await fillForm(await doc.save({ updateFieldAppearances: false }), { contact: 'CONTROL DE TEXTO 5041' });
+    const out = await PDFDocument.load(bytes);
+    const da = out.getForm().getTextField('contact').acroField.getDefaultAppearance()!;
+    const name = /\/(\S+)\s+[\d.]+\s+Tf/.exec(da)![1]!;
+    const fonts = out.catalog.lookup(PDFName.of('AcroForm'), PDFDict).lookup(PDFName.of('DR'), PDFDict).lookup(PDFName.of('Font'), PDFDict);
+    expect(fonts.has(PDFName.of(name))).toBe(true);
+    expect(fonts.has(PDFName.of('Helv'))).toBe(true); // what the form had stays
+  });
+
   /** A form whose radio kids repeat /FT /Btn, as ReportLab writes them. */
   async function reportlabRadios() {
     const doc = await PDFDocument.create();

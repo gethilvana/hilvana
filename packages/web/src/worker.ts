@@ -110,7 +110,7 @@ async function handle(msg: ToWorker): Promise<void> {
           const res = await convertOnce(file.bytes);
           const info = await core.inspect(res.pdf);
           const preview = res.pdf.slice();
-          return post({ type: 'added', id: msg.id, kind, info, preview, warnings: res.warnings.map((w) => wordWarning(msg.lang, w, res.missingChars)) }, [preview.buffer]);
+          return post({ type: 'added', id: msg.id, kind, info, preview, warnings: res.warnings.map((w) => wordWarning(msg.lang, w, res.missingChars, res.missing)), ...(res.warnings.includes('MISSING_GLYPHS') ? { lossy: true } : {}) }, [preview.buffer]);
         }
         return post({ type: 'added', id: msg.id, kind });
       } catch (err) {

@@ -21,6 +21,8 @@ export interface Result {
   kept?: number;
   /** Files on the list were left out (damaged, not taken by this tool, Word without its fonts offline). */
   partial?: boolean;
+  /** A Word file in the result printed some characters as "?". */
+  lossy?: boolean;
   /** Compress: the file stayed above the size asked for. The file is still offered; the title says so. */
   missed?: boolean;
   /** Compress: the file came out less than 5 % smaller. */
@@ -148,7 +150,7 @@ export function ResultPanel({ s, result, onReset, save, onOcr }: {
   const json = result.recipe ? JSON.stringify(result.recipe, null, 2) : '';
   return (
     <section class="result" aria-labelledby="result-title" tabIndex={-1} id="result">
-      <h2 id="result-title">{result.unchanged ? s.result.titleUnchanged : result.partial ? s.result.titlePartial : result.missed ? s.result.titleMissed : result.barely ? s.result.titleBarely : result.pending ? s.result.titlePending : result.kept ? s.result.titleKept : s.result.title}</h2>
+      <h2 id="result-title">{result.unchanged ? s.result.titleUnchanged : result.partial ? s.result.titlePartial : result.lossy ? s.result.titleLossy : result.missed ? s.result.titleMissed : result.barely ? s.result.titleBarely : result.pending ? s.result.titlePending : result.kept ? s.result.titleKept : s.result.title}</h2>
       <ol class="files">{result.outputs.map((o) => <OutputRow key={o.name} s={s} out={o} share={share} only={result.outputs.length === 1} />)}</ol>
       {result.outputs.length > 1 && <ZipLink s={s} outputs={result.outputs} name={result.zipName ?? 'hilvana.zip'} share={share} />}
       {result.notes.length > 0 && <ul class="notes">{result.notes.map((n) => <li key={n}>{n}</li>)}</ul>}

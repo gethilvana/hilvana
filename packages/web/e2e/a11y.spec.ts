@@ -21,6 +21,21 @@ for (const [tool, files] of TOOLS) {
   });
 }
 
+// QA, 7 December 2026 (EX-02): on short screens the dialog opened scrolled down to its link, title out of view.
+test('on a short screen, the privacy dialog opens at its title', async ({ page }) => {
+  for (const size of [{ width: 390, height: 600 }, { width: 667, height: 375 }, { width: 320, height: 640 }]) {
+    await page.setViewportSize(size);
+    await open(page, 'merge');
+    await page.getByRole('button', { name: 'Cómo comprobarlo' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('#dialog-title')).toBeFocused();
+    expect(await dialog.evaluate((d) => d.scrollTop)).toBe(0);
+    await expect(dialog.locator('#dialog-title')).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Cómo comprobarlo' })).toBeFocused();
+  }
+});
+
 test('result panel and privacy dialog have no violations', async ({ page }) => {
   await open(page, 'merge');
   await addFiles(page, 'factura-octubre.pdf', 'factura-noviembre.pdf');

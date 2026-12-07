@@ -10,7 +10,7 @@ export type FileKind = 'pdf' | 'word' | 'image' | 'certificate' | 'other';
 const CERTIFICATE_NAME = /\.(p12|pfx)$/i;
 
 /** Turns a .docx into PDF bytes. Surfaces choose the engine; the default is the built-in one. */
-export type WordConverter = (docx: Uint8Array) => Promise<{ pdf: Uint8Array; pageCount: number; warnings: string[]; engine?: string; missingChars?: string[] }>;
+export type WordConverter = (docx: Uint8Array) => Promise<{ pdf: Uint8Array; pageCount: number; warnings: string[]; engine?: string; missingChars?: string[]; missing?: { count: number; scripts: string[] } }>;
 
 export interface EngineOptions {
   lang?: Lang;
@@ -242,7 +242,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
       if (kinds.get(name) === 'word') {
         const res = await convertOnce(convert, byName.get(name)!.bytes);
         pageCounts.set(name, res.pageCount);
-        for (const w of res.warnings) warnings.push(`${name}: ${wordWarning(lang, w, res.missingChars)}`);
+        for (const w of res.warnings) warnings.push(`${name}: ${wordWarning(lang, w, res.missingChars, res.missing)}`);
       } else {
         const info = await core.inspect(byName.get(name)!.bytes);
         pageCounts.set(name, info.pageCount);

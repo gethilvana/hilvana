@@ -20,6 +20,8 @@ export interface Doc {
   error?: string;
   /** The error came from being offline (Word fonts not downloaded yet): read again when back online. */
   retryOnline?: boolean;
+  /** A Word file whose conversion replaced characters with "?". */
+  lossy?: boolean;
 }
 
 export function DropZone({ s, tool, compact, onFiles }: { s: Strings; tool: Tool; compact: boolean; onFiles: (files: File[]) => void }) {

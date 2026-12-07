@@ -258,7 +258,7 @@ export function App() {
 
   async function applyAdded(id: string, added: Awaited<ReturnType<Engine['add']>>, file?: File) {
     if (added.error) return update(id, { status: added.needsPassword ? 'locked' : 'error', kind: added.kind, error: added.error, retryOnline: !!added.retryOnline });
-    const patch: Partial<Doc> = { status: 'ready', kind: added.kind, info: added.info, warnings: added.warnings, error: undefined };
+    const patch: Partial<Doc> = { status: 'ready', kind: added.kind, info: added.info, warnings: added.warnings, error: undefined, lossy: !!added.lossy };
     if (added.kind === 'image' && file) patch.imageUrl = URL.createObjectURL(file);
     if (added.preview) {
       try { patch.preview = await openPreview(added.preview); } catch { /* previews are optional */ }
@@ -351,13 +351,16 @@ export function App() {
         const stem = first!.name.replace(/\.[^.]+$/, '');
         const width = String(preview.pageCount).length;
         const outputs: Output[] = [];
+        const limited: { page: number; dpi: number; width: number; height: number }[] = [];
         for (const [i, n] of pages.entries()) {
           if (mine !== runId.current) return;
           setProgress(s.toimages.progress(i + 1, pages.length));
           const img = await preview.image(n, options.imgDpi, type);
+          if (img.dpi < options.imgDpi) limited.push({ page: n, dpi: img.dpi, width: img.width, height: img.height });
           outputs.push({ name: `${stem}-${lang === 'es' ? 'pagina' : 'page'}-${String(n).padStart(width, '0')}.${options.imgFormat}`, bytes: img.bytes, pageCount: 1, type, width: img.width, height: img.height });
         }
-        res = { outputs, notes: [s.toimages.done(outputs.length, options.imgDpi)], warnings: [], zipName: `${stem}-${lang === 'es' ? 'imagenes' : 'images'}.zip` };
+        // Pages that hit the size limit say so, with the resolution they got (QA, 7 December 2026, EX-06).
+        res = { outputs, notes: [s.toimages.done(outputs.length, options.imgDpi), ...limited.map((l) => s.toimages.limited(l.page, l.width, l.height, l.dpi))], warnings: [], zipName: `${stem}-${lang === 'es' ? 'imagenes' : 'images'}.zip` };
       } else if (tool.id === 'extract') {
         const where = pagesExpr(options.extractPages);
         const r = await engine.extractImages(first!.id, where && where !== 'all' ? where : undefined, lang);
@@ -419,6 +422,8 @@ export function App() {
         .map((d) => ({ name: d.name, reason: d.status === 'error' ? d.error : undefined }));
       // The result then says it is partial, in its title, not only in a note under "Done".
       if (skipped.length) res = { ...res, partial: true, notes: [...res.notes, s.result.skipped(usable.length, skipped)] };
+      // A Word file whose letters became "?" is not a complete result either (QA, 7 December 2026, EX-07).
+      if ((tool.single ? [first!] : usable).some((d) => d.lossy)) res = { ...res, lossy: true };
       setResult(res);
       requestAnimationFrame(() => resultRef.current?.querySelector<HTMLElement>('#result')?.focus());
     } catch (err) {

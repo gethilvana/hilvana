@@ -265,7 +265,7 @@ export async function signWithCertificate(bytes: PdfBytes, opts: CertificateSign
   const drawVisible = !!opts.visible && previous === 0;
   if (drawVisible && opts.visible) {
     const v = opts.visible;
-    base = await stampText(base, { text: v.text, pages: v.pages ?? 'last', anchor: v.anchor ?? 'bottom-right', size: v.size ?? 8, color: '#1c2f6b', fonts: v.fonts });
+    base = await stampText(base, { text: v.text, pages: v.pages ?? 'last', anchor: v.anchor ?? 'bottom-right', size: v.size ?? 8, color: '#1c2f6b', fonts: v.fonts, signatureCaption: true });
   }
   const pdf = await PDF.load(base);
   const res = await pdf.sign({ signer, reason: opts.reason, location: opts.location, signingTime: now, level: 'B-B' });

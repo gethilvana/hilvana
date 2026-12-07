@@ -27,12 +27,18 @@ export function Dialog({ open, onClose, title, children, closeLabel }: { open: b
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      // The browser focuses the first link or button, which may be far down: on a short screen the
+      // dialog then opens scrolled, its title out of view (QA, 7 December 2026, EX-02). Start at the title.
+      d.querySelector<HTMLElement>('#dialog-title')?.focus();
+      d.scrollTop = 0;
+    }
     if (!open && d.open) d.close();
   }, [open]);
   return (
     <dialog ref={ref} class="dialog" onClose={onClose} aria-labelledby="dialog-title">
-      <h2 id="dialog-title">{title}</h2>
+      <h2 id="dialog-title" tabIndex={-1}>{title}</h2>
       {children}
       <form method="dialog">
         <button class="btn btn-quiet">{closeLabel}</button>
