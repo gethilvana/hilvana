@@ -105,7 +105,8 @@ export default defineConfig({
     __TESSERACT_VERSION__: JSON.stringify(tesseractVersion),
     __TESSDATA_VERSION__: JSON.stringify(versionOf('@tesseract.js-data/spa')),
   },
-  esbuild: { jsx: 'automatic', jsxImportSource: 'preact' },
+  // vite 8 transforms with Oxc; the esbuild option is deprecated and its types need esbuild installed.
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   worker: { format: 'es' },
   resolve: {
     // The engine uses pdf.js's legacy build so it also runs on Node 20. Browsers get the modern
