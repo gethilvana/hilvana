@@ -60,7 +60,8 @@ curl -H "x-hilvana-test-key: $AGENT_TEST_KEY" https://pdf.jorgegrajales.dev/api/
 3. **Build de la web:** los enlaces están en `packages/web/.env.production` (`VITE_BUY_PRO`, `VITE_BUY_PRO_MONTHLY`, `VITE_BUY_PACK` y `VITE_DONATE`, que apunta al perfil de GitHub Sponsors). Un enlace vacío no se muestra. Las variables del entorno de build de Cloudflare, si existen, tienen prioridad.
    - `VITE_AGENT=true` el día que el asistente se abra para todos.
 4. **Prueba de punta a punta en el sandbox:** comprar con la tarjeta de prueba `4242 4242 4242 4242` (en el sandbox, los correos solo llegan a miembros de la organización: compra con tu propio correo), pegar la clave, pedir un plan y revisar `/api/stats`.
-5. **Abrir:** `AGENT_ENABLED = "true"`, `POLAR_API` de producción y los enlaces reales.
-6. Antes de cobrar en serio: consultar con un contador (persona natural con RUT, ingresos del exterior vía Polar) y revisar la política del empleador sobre proyectos personales con ingresos (monetización, sección 7.1).
+5. **Producción (hecho el 7 de diciembre de 2026):** organización `f6a50d7c-0458-4f31-b803-dcfc4fdf2c0f`, `POLAR_API` = `https://api.polar.sh` y los enlaces reales en `.env.production`. `PAID_BUDGET_USD` = 10 el primer mes.
+6. **Abrir:** `AGENT_ENABLED = "true"` en `wrangler.jsonc` y `VITE_AGENT=true` en el build.
+7. Antes de abrir: consultar con un contador (persona natural con RUT, ingresos del exterior vía Polar) y revisar la política del empleador sobre proyectos personales con ingresos (monetización, sección 7.1).
 
 Los precios del texto de la web están en `packages/web/src/i18n.ts` (`license.buyPro`, `buyPack`…). Si cambian en Polar, cambian ahí también.
