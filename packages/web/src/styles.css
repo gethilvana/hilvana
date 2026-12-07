@@ -376,6 +376,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .dialog[open] { display: grid; gap: 0.9rem; }
 .dialog::backdrop { background: var(--scrim); }
 .dialog h2 { font-size: var(--t-xl); }
+.dialog h2:focus { outline: none; }
 .dialog p { max-width: 60ch; }
 .dialog form { margin-top: 0.4rem; }
 .browser-data { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--rule-soft); }

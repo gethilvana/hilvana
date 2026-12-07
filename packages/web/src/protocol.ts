@@ -57,7 +57,7 @@ export interface CheckedPlan {
 
 export type FromWorker =
   /** `retryOnline`: the file could not be read for lack of a connection (Word fonts not downloaded yet); add it again when back online. */
-  | { type: 'added'; id: string; kind: Kind; info?: PdfInfo; preview?: Uint8Array; warnings?: string[]; error?: string; needsPassword?: boolean; retryOnline?: boolean }
+  | { type: 'added'; id: string; kind: Kind; info?: PdfInfo; preview?: Uint8Array; warnings?: string[]; error?: string; needsPassword?: boolean; retryOnline?: boolean; lossy?: boolean }
   | { type: 'done'; job: number; outputs: Output[]; notes: string[]; warnings: string[]; pending?: number; unchanged?: boolean; kept?: number; scanned?: number[]; missed?: boolean; barely?: boolean }
   | { type: 'certificate'; job: number; info: CertificateInfo }
   | { type: 'described'; job: number; steps: string[] }

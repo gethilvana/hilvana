@@ -44,6 +44,11 @@ const messages: Record<Lang, Dict> = {
     'word.CONTENT_TALLER_THAN_PAGE': 'hay contenido más alto que la página',
     'word.someChars': 'algunos símbolos o emojis',
     'word.MISSING_GLYPHS': 'estos caracteres no están en las fuentes incluidas y se reemplazaron por "?": {chars}',
+    'word.MISSING_GLYPHS_DETAIL': '{count} caracteres distintos ({scripts}) no están en las fuentes incluidas y se reemplazaron por "?". Revisa el PDF antes de usarlo. Por ejemplo: {chars}{more}',
+    'word.more': ' y {count} más',
+    'script.greek': 'griego', 'script.cyrillic': 'cirílico', 'script.hebrew': 'hebreo', 'script.arabic': 'árabe',
+    'script.cjk': 'chino o japonés', 'script.korean': 'coreano', 'script.thai': 'tailandés', 'script.indic': 'alfabetos de la India',
+    'script.emoji': 'emojis', 'script.other': 'otros símbolos',
     'word.COLUMNS_IGNORED': 'las columnas que cambian dentro de una misma página se pusieron en una sola',
     'word.INTERNAL_LINKS_SKIPPED': 'los enlaces a un marcador que el documento no tiene quedaron como texto sin enlace',
     'word.LINK_SCHEME_SKIPPED': 'los enlaces que no son web ni correo (por ejemplo, a archivos) quedaron como texto sin enlace',
@@ -293,6 +298,11 @@ const messages: Record<Lang, Dict> = {
     'word.CONTENT_TALLER_THAN_PAGE': 'some content is taller than the page',
     'word.someChars': 'some symbols or emoji',
     'word.MISSING_GLYPHS': 'these characters are not in the bundled fonts and were replaced with "?": {chars}',
+    'word.MISSING_GLYPHS_DETAIL': '{count} different characters ({scripts}) are not in the bundled fonts and were replaced with "?". Check the PDF before using it. For example: {chars}{more}',
+    'word.more': ' and {count} more',
+    'script.greek': 'Greek', 'script.cyrillic': 'Cyrillic', 'script.hebrew': 'Hebrew', 'script.arabic': 'Arabic',
+    'script.cjk': 'Chinese or Japanese', 'script.korean': 'Korean', 'script.thai': 'Thai', 'script.indic': 'Indian scripts',
+    'script.emoji': 'emoji', 'script.other': 'other symbols',
     'word.COLUMNS_IGNORED': 'columns that change within a page were set in a single column',
     'word.INTERNAL_LINKS_SKIPPED': 'links to a bookmark the document does not have became plain text',
     'word.LINK_SCHEME_SKIPPED': 'links that are not web or e-mail addresses (to files, say) became plain text',
@@ -526,9 +536,18 @@ export function describeFillForm(step: { values: Record<string, unknown>; flatte
   return t(lang, step.flatten ? 'step.fillFormFlatten' : 'step.fillForm', { n, fields });
 }
 
-/** A Word conversion warning, naming the characters that printed as "?" when there were any. */
-export function wordWarning(lang: Lang, code: string, missingChars?: string[]): string {
-  const chars = missingChars?.length ? missingChars.map((c) => `«${c}» (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')})`).join(', ') : t(lang, 'word.someChars');
+/**
+ * A Word conversion warning. For characters printed as "?", it says how many, in which writing systems,
+ * and shows a few, saying how many more there are (QA, 7 December 2026, EX-07).
+ */
+export function wordWarning(lang: Lang, code: string, missingChars?: string[], missing?: { count: number; scripts: string[] }): string {
+  const shown = missing ? missingChars?.slice(0, 8) : missingChars;
+  const chars = shown?.length ? shown.map((c) => `«${c}» (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')})`).join(', ') : t(lang, 'word.someChars');
+  if (code === 'MISSING_GLYPHS' && missing) {
+    const scripts = missing.scripts.map((s) => t(lang, `script.${s}`)).join(', ');
+    const rest = missing.count - (shown?.length ?? 0);
+    return t(lang, 'word.MISSING_GLYPHS_DETAIL', { count: missing.count, scripts, chars, more: rest > 0 ? t(lang, 'word.more', { count: rest }) : '' });
+  }
   return t(lang, `word.${code}`, { chars });
 }
 

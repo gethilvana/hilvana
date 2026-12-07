@@ -200,6 +200,7 @@ const es = {
     noPreview: 'Este documento no se pudo dibujar en el navegador.',
     progress: (n: number, total: number) => `Dibujando página ${n} de ${total}…`,
     done: (n: number, dpi: number) => (n === 1 ? `1 imagen a ${dpi} ppp.` : `${n} imágenes a ${dpi} ppp.`),
+    limited: (page: number, w: number, h: number, dpi: number) => `La página ${page} es muy grande: salió a ${w} × ${h} píxeles, unos ${dpi} ppp, por el límite de 6000 píxeles por lado.`,
     hint: 'Las imágenes se dibujan en este equipo y no llevan metadatos. Páginas muy grandes se limitan a 6000 píxeles por lado.',
   },
   toword: {
@@ -430,6 +431,7 @@ const es = {
     title: 'Listo',
     titlePending: 'PDF generado · quedan correcciones',
     titlePartial: 'PDF parcial · faltan archivos de la lista',
+    titleLossy: 'PDF generado · con caracteres reemplazados por «?»',
     titleUnchanged: 'Sin cambios',
     titleMissed: 'PDF generado · no alcanzó el tamaño objetivo',
     titleBarely: 'PDF generado · casi no se redujo',
@@ -669,6 +671,7 @@ const en: Strings = {
     noPreview: 'This document could not be drawn in the browser.',
     progress: (n: number, total: number) => `Drawing page ${n} of ${total}…`,
     done: (n: number, dpi: number) => (n === 1 ? `1 image at ${dpi} ppi.` : `${n} images at ${dpi} ppi.`),
+    limited: (page: number, w: number, h: number, dpi: number) => `Page ${page} is very large: it came out at ${w} × ${h} pixels, about ${dpi} ppi, because of the 6000-pixel limit per side.`,
     hint: 'Images are drawn on this device and carry no metadata. Very large pages are limited to 6000 pixels a side.',
   },
   toword: {
@@ -899,6 +902,7 @@ const en: Strings = {
     title: 'Done',
     titlePending: 'PDF made · fixes remain',
     titlePartial: 'Partial PDF · files from the list are missing',
+    titleLossy: 'PDF made · some characters became "?"',
     titleUnchanged: 'No changes',
     titleMissed: 'PDF made · did not reach the target size',
     titleBarely: 'PDF made · barely smaller',

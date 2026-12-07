@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29.17 · 2026-12-07
+
+The five findings the QA revalidation of 7 December 2026 still reproduced, in its order of priority.
+
+- **Word: characters replaced with "?" are no longer a plain "Done"** (EX-07). The web titles the result "PDF made · some characters became "?"" (also in Merge), and the warning says how many different characters, in which writing systems (Chinese or Japanese, Arabic…), shows eight and says how many more, and asks to check the PDF. CLI and MCP give the same text. Greek and Cyrillic in a font that lacks them (Cambria, set in Caladea) are now drawn with Tinos or Arimo instead of "?".
+- **Filled forms name a font the form defines** (EX-09). pdf-lib redraws a filled field with "/Helvetica" in its default appearance but only registers it in the appearance it draws; a reader that redraws the field found no such font (Poppler: "Unknown font tag 'Helvetica'"). The font is now added to the form's resources under that name.
+- **A copy that loses the signature loses the "Digitally signed by…" line** (EX-04). The line Hilvana draws with a certificate signature now goes in a marked content stream of its own; any operation that drops the signature (rotate, compress, remove metadata, merge, split…) empties it. Only Hilvana's own lines, from this version on: text or images from other tools are page content and are left alone.
+- **The privacy dialog opens at its title** (EX-02). On short screens (390 × 600, 667 × 375, 320 × 640) the browser focused the link at the bottom and the dialog opened scrolled, its title out of view.
+- **PDF to images says which pages hit the size limit** (EX-06): "Page 1 is very large: it came out at 6000 × 1667 pixels, about 240 ppi, because of the 6000-pixel limit per side."
+
 ## 0.29.16 · 2026-12-07
 
 **Redacting a scan now erases it from the file.** QA report of 7 December 2026 (EX-10, P0): after OCR and redacting a word on a scan, or drawing an area on a scan without OCR, the result said "Checked" and looked right, but the file still held the full original scan. The page stopped drawing it, yet it stayed in the page's resources, readable by anyone who opened the file.

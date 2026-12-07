@@ -27,6 +27,24 @@ export interface WordToPdfResult {
   engine: 'native' | 'libreoffice';
   /** With MISSING_GLYPHS: the characters that printed as "?" (at most 20). */
   missingChars?: string[];
+  /** With MISSING_GLYPHS: how many different characters printed as "?", and their writing systems. */
+  missing?: { count: number; scripts: MissingScript[] };
+}
+
+/** Writing systems the bundled fonts do not cover, named in the MISSING_GLYPHS warning. */
+export type MissingScript = 'greek' | 'cyrillic' | 'hebrew' | 'arabic' | 'cjk' | 'korean' | 'thai' | 'indic' | 'emoji' | 'other';
+
+export function scriptOf(cp: number): MissingScript {
+  if (cp >= 0x370 && cp <= 0x3ff || cp >= 0x1f00 && cp <= 0x1fff) return 'greek';
+  if (cp >= 0x400 && cp <= 0x52f || cp >= 0x2de0 && cp <= 0x2dff || cp >= 0xa640 && cp <= 0xa69f) return 'cyrillic';
+  if (cp >= 0x590 && cp <= 0x5ff || cp >= 0xfb1d && cp <= 0xfb4f) return 'hebrew';
+  if (cp >= 0x600 && cp <= 0x6ff || cp >= 0x750 && cp <= 0x77f || cp >= 0x8a0 && cp <= 0x8ff || cp >= 0xfb50 && cp <= 0xfdff || cp >= 0xfe70 && cp <= 0xfeff) return 'arabic';
+  if (cp >= 0xac00 && cp <= 0xd7af || cp >= 0x1100 && cp <= 0x11ff || cp >= 0x3130 && cp <= 0x318f) return 'korean';
+  if (cp >= 0x2e80 && cp <= 0x9fff || cp >= 0xf900 && cp <= 0xfaff || cp >= 0xff00 && cp <= 0xffef || cp >= 0x20000 && cp <= 0x3134f) return 'cjk';
+  if (cp >= 0xe00 && cp <= 0xe7f) return 'thai';
+  if (cp >= 0x900 && cp <= 0xdff) return 'indic';
+  if (cp >= 0x1f000 && cp <= 0x1faff || cp >= 0x2600 && cp <= 0x27bf) return 'emoji';
+  return 'other';
 }
 
 export interface WordToPdfOptions {
@@ -51,6 +69,12 @@ export async function wordToPdf(docx: Uint8Array, opts: WordToPdfOptions = {}): 
   const warnings = new Set<WordWarning>([...(model.warnings as WordWarning[]), ...(engine.warnings as Set<WordWarning>)]);
   if (fonts.missingGlyphs) warnings.add('MISSING_GLYPHS');
   const missingChars = [...fonts.missingChars].slice(0, 20).map((c) => String.fromCodePoint(c));
-  return { pdf: await doc.save({ useObjectStreams: true }), pageCount, warnings: [...warnings], engine: 'native', ...(missingChars.length ? { missingChars } : {}) };
+  const missing = fonts.missingGlyphs
+    ? { count: fonts.missingChars.size, scripts: [...new Set([...fonts.missingChars].map(scriptOf))] }
+    : undefined;
+  return {
+    pdf: await doc.save({ useObjectStreams: true }), pageCount, warnings: [...warnings], engine: 'native',
+    ...(missingChars.length ? { missingChars } : {}), ...(missing ? { missing } : {}),
+  };
 }
 

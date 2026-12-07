@@ -54,7 +54,7 @@ El motor nativo **avisa** cuando simplifica algo; nunca lo omite en silencio. Av
 | `FLOATING_IMAGE_INLINED` | Las imágenes flotantes se ubican en línea con el texto. |
 | `UNSUPPORTED_IMAGE_FORMAT` | Imágenes EMF, WMF o SVG no se dibujan. |
 | `LEGACY_SHAPE_SKIPPED` | Formas VML antiguas no se dibujan. |
-| `MISSING_GLYPHS` | Caracteres sin fuente disponible (emojis, árabe, flechas) se reemplazan por "?". |
+| `MISSING_GLYPHS` | Caracteres sin fuente disponible (emojis, árabe, chino o japonés) se reemplazan por "?". El aviso dice cuántos son, de qué alfabetos, y muestra algunos; en la web el resultado se titula «con caracteres reemplazados por «?»». El griego y el cirílico de una fuente que no los tiene (Cambria → Caladea) se toman de Tinos o Arimo (0.29.17). |
 | `COLUMNS_IGNORED` | Columnas que cambian dentro de una misma página (con un salto de sección continuo) se ponen en una sola. |
 | `INTERNAL_LINKS_SKIPPED` | Un enlace a un marcador que el documento no tiene queda como texto. |
 | `CONTENT_TALLER_THAN_PAGE` | Una fila de tabla más alta que la página no se parte: lo que no cabe se pierde. |

@@ -32,7 +32,8 @@ export interface Preview {
   /** The page drawn at up to `dpi`, never wider or taller than `maxSide` pixels. */
   raster(n: number, dpi?: number, maxSide?: number): Promise<Raster>;
   /** The page as a JPEG or PNG file at `dpi` (up to `maxSide` pixels a side), on a white background, with no metadata. */
-  image(n: number, dpi: number, type: 'image/jpeg' | 'image/png', maxSide?: number): Promise<{ bytes: Uint8Array; width: number; height: number }>;
+  /** `dpi`: the resolution used, lower than asked when the page hit `maxSide`. */
+  image(n: number, dpi: number, type: 'image/jpeg' | 'image/png', maxSide?: number): Promise<{ bytes: Uint8Array; width: number; height: number; dpi: number }>;
   /** Object URL of a PNG of the page, at roughly `width` CSS pixels. */
   page(n: number, width: number): Promise<string>;
   destroy(): void;
@@ -104,7 +105,8 @@ export async function openPreview(bytes: Uint8Array): Promise<Preview> {
         const out = { width: canvas.width, height: canvas.height };
         canvas.width = canvas.height = 0; // free the memory now, phones are tight
         if (!blob) throw new Error('The browser could not encode the image.');
-        return { bytes: new Uint8Array(await blob.arrayBuffer()), ...out };
+        // The resolution actually used: lower than asked when the page hit the size limit.
+        return { bytes: new Uint8Array(await blob.arrayBuffer()), ...out, dpi: Math.round(scale * 72) };
       });
     },
     async geometry(n) {

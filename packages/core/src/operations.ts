@@ -112,6 +112,13 @@ export function dropSignatures(doc: PDFDocument): number {
       obj.delete(PDFName.of('V'));
     }
   }
+  // The visible line "Digitally signed by …" that Hilvana drew with a signature goes with it: a copy
+  // without the signature must not show a signature line (QA, 7 December 2026, EX-04). Also when the
+  // signature was already gone (pages copied into a new file do not take it). Only lines marked by
+  // Hilvana: signature images or text from other tools are page content and are left alone.
+  for (const [ref, obj] of doc.context.enumerateIndirectObjects()) {
+    if (obj instanceof PDFStream && obj.dict.get(CAPTION_KEY)) doc.context.assign(ref, doc.context.stream(new Uint8Array(0)));
+  }
   if (dropped === 0) return 0;
   for (const ref of refs) doc.context.delete(ref);
   doc.catalog.delete(PDFName.of('Perms')); // certification (DocMDP) refers to the removed signature
@@ -479,7 +486,15 @@ export interface TextStamp extends Placement, TextOptions {
   /** Hex color like "#1f3864". */
   color?: string;
   opacity?: number;
+  /**
+   * The text is the visible line of a digital signature made here: it is drawn in a content stream of
+   * its own, marked, so that a copy that loses the signature also loses the line (see dropSignatures).
+   */
+  signatureCaption?: boolean;
 }
+
+/** Key that marks a content stream holding only the visible line of a signature made by Hilvana. */
+const CAPTION_KEY = PDFName.of('HilvanaSignatureCaption');
 
 function hex(color = '#000000') {
   const m = /^#?([0-9a-f]{6})$/i.exec(color);
@@ -501,7 +516,16 @@ export async function stampText(bytes: PdfBytes, stamp: TextStamp): Promise<PdfB
     const frame = visualFrame(page);
     const { u, v } = position(frame, w, size, stamp);
     drawVisualText(page, frame, stamp.text, faces, { u, v, size, color, opacity: stamp.opacity });
+    if (stamp.signatureCaption) {
+      // pdf-lib draws into a content stream it adds to the page, which holds only this line.
+      const ref = (page as unknown as { contentStreamRef?: PDFRef }).contentStreamRef;
+      const stream = ref && doc.context.lookup(ref);
+      if (stream instanceof PDFStream) stream.dict.set(CAPTION_KEY, doc.context.obj(true));
+    }
   }
+  // The signature comes next, on a document that has none yet: saved as is, or the line would be
+  // taken for one left without its signature.
+  if (stamp.signatureCaption) return doc.save({ useObjectStreams: true });
   return save(doc);
 }
 

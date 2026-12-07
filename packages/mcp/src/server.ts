@@ -418,7 +418,7 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
           pageCount: res.pageCount,
           bytes: res.pdf.byteLength,
           engine: res.engine,
-          warnings: res.warnings.map((w) => wordWarning(l, w, res.missingChars)),
+          warnings: res.warnings.map((w) => wordWarning(l, w, res.missingChars, res.missing)),
         });
       } catch (err) {
         const e = err as { name?: string; code?: string; message: string };

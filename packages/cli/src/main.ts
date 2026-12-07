@@ -304,8 +304,8 @@ async function warnIfSigned(file: string, bytes: Uint8Array, lang: Lang) {
   if (info && info.signatures > 0) process.stderr.write(`⚠ ${t(lang, 'SIGNED_INPUT', { name: path.basename(file) })}\n`);
 }
 
-function printWarnings(name: string, warnings: string[], lang: Lang, missingChars?: string[]) {
-  for (const w of warnings) process.stdout.write(`  ⚠ ${name}: ${wordWarning(lang, w, missingChars)}\n`);
+function printWarnings(name: string, warnings: string[], lang: Lang, missingChars?: string[], missing?: { count: number; scripts: string[] }) {
+  for (const w of warnings) process.stdout.write(`  ⚠ ${name}: ${wordWarning(lang, w, missingChars, missing)}\n`);
 }
 
 const SINGLE = ['pages', 'rotate', 'sign', 'stamp', 'watermark', 'number', 'strip', 'unlock', 'compress', 'crop', 'flatten', 'sanitize'];
@@ -477,7 +477,7 @@ async function main(argv: string[]) {
       const parsed = path.parse(input);
       await write(v.output ?? path.join(parsed.dir, `${parsed.name}.pdf`), res.pdf, [input], v.force, lang);
       if (res.engine) process.stdout.write(`  ${lang === 'es' ? 'Motor' : 'Engine'}: ${res.engine === 'native' ? 'Hilvana' : 'LibreOffice'}\n`);
-      printWarnings(path.basename(input), res.warnings, lang, res.missingChars);
+      printWarnings(path.basename(input), res.warnings, lang, res.missingChars, res.missing);
       return;
     }
     case 'merge': {
@@ -488,7 +488,7 @@ async function main(argv: string[]) {
         const bytes = await read(p);
         if (isDocx(bytes)) {
           const res = await convert(bytes);
-          printWarnings(path.basename(p), res.warnings, lang, res.missingChars);
+          printWarnings(path.basename(p), res.warnings, lang, res.missingChars, res.missing);
           parts.push(res.pdf);
         } else {
           const open = await openPdf(p, bytes, v, lang);
