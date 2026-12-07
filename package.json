@@ -32,7 +32,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "docx": "^9.16.2",
     "fast-check": "^4.11.0",
-    "fast-png": "^7.0.1",
+    "fast-png": "^8.0.0",
     "pdfjs-dist": "^6.5.438",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
