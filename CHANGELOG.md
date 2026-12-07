@@ -12,6 +12,14 @@
 
 Checked with the QA's four synthetic files: both outputs keep the rest of the page, the original image's bytes are not in either file, and the text and pixels under the bar are gone.
 
+Also from the same report:
+
+- **Word offline before its first use** (R13b, EX-01, Chromium and WebKit). The row said "No font files found for carlito" in English, and stayed broken after reconnecting. It now says, in the page's language, that Word's fonts must be downloaded once and to connect; when the connection comes back the row is read again by itself, and a file that already failed is converted anew instead of repeating the old failure. A conversion that would print letters as "?" only because a font could not be fetched offline asks to connect as well.
+- **A partial result says so in its title.** In Merge (and every tool that takes several files), when a file on the list was left out the title was "Done" with a note below; it is now "Partial PDF · files from the list are missing", with the same note naming them.
+- **The policy pages open offline** (EX-03). Terms, Privacy and Security (both languages) are kept with the app. Another page of the site opened offline (the product page) said nothing and stayed blank, because the service worker served the app's page there; it now shows "Not available offline" with a link back to the tools.
+- **Word to PDF: simple HYPERLINK fields are links** (EX-08). `w:fldSimple` with a HYPERLINK instruction came out as plain text, with no warning; it is now a link like the complex form.
+- **Protected PDFs made by pypdf open with their password** (EX-05). pypdf 6 writes the permissions unsigned (`/P 4294967292` for -4), and the right password was rejected as wrong. The value is read as the same bits, signed, as the standard writes it; the permissions do not change.
+
 ## 0.29.15 · 2026-12-07
 
 Word to PDF closes the gaps the native engine used to warn about. Each was checked page by page against LibreOffice.

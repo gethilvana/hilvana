@@ -84,6 +84,19 @@ export function App() {
   }, [inputKey, result]);
   const docsRef = useRef(docs);
   docsRef.current = docs;
+  // A Word file that failed for lack of a connection (its fonts were not downloaded yet) is read
+  // again, by itself, when the connection comes back (QA, 7 December 2026, R13b).
+  useEffect(() => {
+    const retry = () => {
+      for (const d of docsRef.current) {
+        if (d.status !== 'error' || !d.retryOnline) continue;
+        update(d.id, { status: 'reading', error: undefined, retryOnline: false });
+        engine.retry(d.id, lang).then((added) => applyAdded(d.id, added));
+      }
+    };
+    addEventListener('online', retry);
+    return () => removeEventListener('online', retry);
+  }, [lang]);
   // Each run gets a number; switching tools or starting over makes older runs stale (D19).
   const runId = useRef(0);
 
@@ -244,7 +257,7 @@ export function App() {
   }
 
   async function applyAdded(id: string, added: Awaited<ReturnType<Engine['add']>>, file?: File) {
-    if (added.error) return update(id, { status: added.needsPassword ? 'locked' : 'error', kind: added.kind, error: added.error });
+    if (added.error) return update(id, { status: added.needsPassword ? 'locked' : 'error', kind: added.kind, error: added.error, retryOnline: !!added.retryOnline });
     const patch: Partial<Doc> = { status: 'ready', kind: added.kind, info: added.info, warnings: added.warnings, error: undefined };
     if (added.kind === 'image' && file) patch.imageUrl = URL.createObjectURL(file);
     if (added.preview) {
@@ -404,7 +417,8 @@ export function App() {
       // The reason given in the list (a damaged file) is the one given here; otherwise the tool does not take it.
       const skipped = tool.single ? [] : docs.filter((d) => d.status === 'error' || (!!d.kind && !accepts(tool, d.kind)))
         .map((d) => ({ name: d.name, reason: d.status === 'error' ? d.error : undefined }));
-      if (skipped.length) res = { ...res, notes: [...res.notes, s.result.skipped(usable.length, skipped)] };
+      // The result then says it is partial, in its title, not only in a note under "Done".
+      if (skipped.length) res = { ...res, partial: true, notes: [...res.notes, s.result.skipped(usable.length, skipped)] };
       setResult(res);
       requestAnimationFrame(() => resultRef.current?.querySelector<HTMLElement>('#result')?.focus());
     } catch (err) {

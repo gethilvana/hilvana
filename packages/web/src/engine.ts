@@ -78,6 +78,14 @@ export class Engine {
   }
 
   /** Opens a password-protected PDF already added under `id`. The password stays in this browser. */
+  /** Reads a file already added under `id` again. */
+  retry(id: string, lang: Lang): Promise<Added> {
+    return new Promise((resolve) => {
+      this.added.set(id, resolve);
+      this.send({ type: 'retry', id, lang });
+    });
+  }
+
   unlock(id: string, password: string, lang: Lang): Promise<Added> {
     return new Promise((resolve) => {
       this.added.set(id, resolve);

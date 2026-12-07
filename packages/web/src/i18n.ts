@@ -429,6 +429,7 @@ const es = {
   result: {
     title: 'Listo',
     titlePending: 'PDF generado · quedan correcciones',
+    titlePartial: 'PDF parcial · faltan archivos de la lista',
     titleUnchanged: 'Sin cambios',
     titleMissed: 'PDF generado · no alcanzó el tamaño objetivo',
     titleBarely: 'PDF generado · casi no se redujo',
@@ -897,6 +898,7 @@ const en: Strings = {
   result: {
     title: 'Done',
     titlePending: 'PDF made · fixes remain',
+    titlePartial: 'Partial PDF · files from the list are missing',
     titleUnchanged: 'No changes',
     titleMissed: 'PDF made · did not reach the target size',
     titleBarely: 'PDF made · barely smaller',

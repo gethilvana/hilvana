@@ -18,6 +18,8 @@ export interface Doc {
   imageUrl?: string;
   warnings?: string[];
   error?: string;
+  /** The error came from being offline (Word fonts not downloaded yet): read again when back online. */
+  retryOnline?: boolean;
 }
 
 export function DropZone({ s, tool, compact, onFiles }: { s: Strings; tool: Tool; compact: boolean; onFiles: (files: File[]) => void }) {

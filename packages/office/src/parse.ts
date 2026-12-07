@@ -686,6 +686,15 @@ function readInlines(ctx: Context, part: Part, container: El, base: RunProps, ou
         if (instr === 'PAGE' || instr === 'NUMPAGES') {
           const r = find(c, 'r');
           out.push({ kind: 'text', text: `\u0001${instr}\u0001`, style: finalizeRun(ctx, base, readRPr(kid(r, 'rPr'))) });
+        } else if (instr === 'HYPERLINK') {
+          // The simple form of a HYPERLINK field (QA, 7 December 2026, EX-08): a link like the complex one.
+          const full = (attr(c, 'instr') ?? '').trim().slice('HYPERLINK'.length);
+          const anchor = /\\l\s+"([^"]*)"/i.exec(full)?.[1];
+          const url = /^\s*"([^"]+)"/.exec(full.replace(/\\l\s+"[^"]*"/i, ''))?.[1] ?? /^\s*(\S+)/.exec(full.replace(/\\l\s+"[^"]*"/i, ''))?.[1];
+          const outer = ctx.link;
+          ctx.link = linkTarget(ctx, url, anchor) ?? outer;
+          readInlines(ctx, part, c, base, out);
+          ctx.link = outer;
         } else readInlines(ctx, part, c, base, out);
         break;
       }

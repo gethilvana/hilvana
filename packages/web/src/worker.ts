@@ -16,12 +16,20 @@ const KDP_HINTS: Record<Lang, KdpHints> = {
   en: { fix: '“Prepare for KDP”', pad: 'the “Add blank pages” option' },
 };
 
-const fontLoader: FontLoader = async (family, file) => {
-  // The worker script lives one folder below the site root, both in development and in the build.
-  const res = await fetch(new URL(`../fonts/${family}/${file}`, self.location.href));
-  if (!res.ok) return undefined;
-  return new Uint8Array(await res.arrayBuffer());
-};
+/**
+ * A font loader that notes when a font could not be fetched because there is no connection (the service
+ * worker answers 503 for what it has not cached, or the fetch fails), as opposed to a file that does not exist.
+ */
+function loaderFor(state: { offline: boolean }): FontLoader {
+  return async (family, file) => {
+    // The worker script lives one folder below the site root, both in development and in the build.
+    const res = await fetch(new URL(`../fonts/${family}/${file}`, self.location.href)).catch(() => undefined);
+    if (!res || res.status === 503) { state.offline = true; return undefined; }
+    if (!res.ok) return undefined;
+    return new Uint8Array(await res.arrayBuffer());
+  };
+}
+const fontLoader = loaderFor({ offline: false });
 
 // The OCR engine and models come from this site, like the fonts (see scripts/copy-assets.mjs).
 // Offline, before a language's first use, they are not cached yet: the fetch fails or the service
@@ -37,16 +45,30 @@ const ocrAssets: OcrAssets = {
 };
 
 let textFonts: Promise<Uint8Array[]> | undefined;
-const loadTextFonts = () => (textFonts ??= fallbackTextFonts(fontLoader));
+const loadTextFonts = () => (textFonts ??= fallbackTextFonts(fontLoader).catch((err) => { textFonts = undefined; throw err; }));
 
 // Files stay here, by id, so each Word file is converted once and bytes cross threads once.
 // `original` and `password` are kept for signing a protected, signed PDF as it is.
 const files = new Map<string, { name: string; bytes: Uint8Array; original: Uint8Array; password?: string; protection?: core.Protection }>();
-const word: WordConverter = (docx) => wordToPdf(docx, { fonts: fontLoader });
+// Offline, before the fonts' first use, a conversion would fail or print letters as "?": it says to
+// connect instead, so the same file converts fully once the fonts are here (QA, 7 December 2026, R13b).
+const word: WordConverter = async (docx) => {
+  const state = { offline: false };
+  let res: Awaited<ReturnType<WordConverter>>;
+  try {
+    res = await wordToPdf(docx, { fonts: loaderFor(state) });
+  } catch (err) {
+    if (state.offline) throw new HilvanaError('WORD_FONTS_UNAVAILABLE');
+    throw err;
+  }
+  if (state.offline && res.warnings.includes('MISSING_GLYPHS')) throw new HilvanaError('WORD_FONTS_UNAVAILABLE');
+  return res;
+};
 const converted = new WeakMap<Uint8Array, ReturnType<WordConverter>>();
 const convertOnce: WordConverter = (docx) => {
   let p = converted.get(docx);
-  if (!p) converted.set(docx, (p = word(docx)));
+  // A failed conversion is not kept: trying again (after reconnecting) converts anew.
+  if (!p) converted.set(docx, (p = word(docx).catch((err) => { converted.delete(docx); throw err; })));
   return p;
 };
 
@@ -64,6 +86,7 @@ function post(msg: FromWorker, transfer: Transferable[] = []) {
 async function handle(msg: ToWorker): Promise<void> {
   switch (msg.type) {
     case 'unlock':
+    case 'retry':
     case 'add': {
       if (msg.type === 'add') files.set(msg.id, { name: msg.name, bytes: msg.bytes, original: msg.bytes });
       const file = files.get(msg.id);
@@ -92,7 +115,8 @@ async function handle(msg: ToWorker): Promise<void> {
         return post({ type: 'added', id: msg.id, kind });
       } catch (err) {
         const needsPassword = err instanceof HilvanaError && (err.code === 'PASSWORD_REQUIRED' || err.code === 'WRONG_PASSWORD');
-        return post({ type: 'added', id: msg.id, kind, error: message(err, msg.lang, file.name), needsPassword });
+        const retryOnline = err instanceof HilvanaError && err.code === 'WORD_FONTS_UNAVAILABLE';
+        return post({ type: 'added', id: msg.id, kind, error: message(err, msg.lang, file.name), needsPassword, ...(retryOnline ? { retryOnline } : {}) });
       }
     }
     case 'remove':

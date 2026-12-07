@@ -62,6 +62,33 @@ function securityFilter(bytes: Uint8Array): string | undefined {
 }
 
 /**
+ * The PDF standard writes the permissions (/P) as a signed 32-bit integer, so restrictions make it
+ * negative. Some tools (pypdf 6) write the same bits unsigned (4294967292 for -4), and the decryption
+ * library then rejects the right password (QA, 7 December 2026, EX-05). Rewrites such a value in the
+ * /Encrypt dictionary to the signed one, padded with spaces so every byte offset stays the same.
+ * Undefined when there is nothing to rewrite.
+ */
+function signedPermissions(bytes: Uint8Array): Uint8Array | undefined {
+  const text = new TextDecoder('latin1').decode(bytes);
+  let out: Uint8Array | undefined;
+  // The /Encrypt dictionary: from the object (or trailer) that holds /Filter /Standard to its end.
+  for (const f of text.matchAll(/\/Filter\s*\/Standard\b/g)) {
+    const from = Math.max(text.lastIndexOf(' obj', f.index), text.lastIndexOf('/Encrypt', f.index), 0);
+    const ends = [text.indexOf('endobj', f.index), text.indexOf('trailer', f.index)].filter((i) => i >= 0);
+    const to = ends.length ? Math.min(...ends) : text.length;
+    const p = /\/P\s+(\d{10})(?![\d.])/.exec(text.slice(from, to));
+    if (!p) continue;
+    const value = Number(p[1]);
+    if (value <= 0x7fffffff || value > 0xffffffff) continue;
+    const signed = String(value - 0x100000000).padEnd(p[1]!.length, ' ');
+    const at = from + p.index + p[0].length - p[1]!.length;
+    out ??= bytes.slice();
+    for (let i = 0; i < signed.length; i++) out[at + i] = signed.charCodeAt(i);
+  }
+  return out;
+}
+
+/**
  * Removes a PDF's encryption, locally. Files protected only with usage restrictions (they open
  * without a password, as many bank statements do) need no password. Files that need a password
  * to open are only unlocked with that password.
@@ -78,6 +105,7 @@ export async function unlock(bytes: Uint8Array, password = ''): Promise<UnlockRe
   if (filter && filter !== 'Standard') throw new HilvanaError('ENCRYPTED', { filter });
 
   const { PDF } = await import('@libpdf/core');
+  bytes = signedPermissions(bytes) ?? bytes;
   const open = async (pw: string) => {
     try {
       const pdf = await quietDecryption(() => PDF.load(bytes, { credentials: pw }));
