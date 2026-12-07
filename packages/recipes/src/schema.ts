@@ -140,7 +140,7 @@ export const FillFormStep = z.object({
     z.string().min(1).max(300),
     z.union([z.string().max(10_000), z.boolean(), z.array(z.string().max(1_000)).min(1).max(100)]),
   ).refine((v) => Object.keys(v).length > 0 && Object.keys(v).length <= 500, 'between 1 and 500 fields')
-    .describe('Field name → value. Text fields take text; check boxes take true or false; radio buttons and dropdowns take one of their options; lists take an option or several. Field names, types and options come from pdf_inspect (form.fields).'),
+    .describe('Field name → value. Text fields take text; check boxes take true or false; radio buttons and dropdowns take one of their options; lists take an option or several. An empty text ("") or an empty list ([]) clears a field that already has a value. Field names, types and options come from pdf_inspect (form.fields).'),
   flatten: z.boolean().optional().describe('Merge the filled form into the page so it can no longer be edited. Defaults to false. Flattening removes the fields, so it needs confirmation.'),
 }).strict().describe('Fills the PDF form (AcroForm) of the one input document. Every value is checked against the real form before anything is written: unknown fields, read-only fields, wrong types, options the form does not offer and text over the field limit are refused.');
 

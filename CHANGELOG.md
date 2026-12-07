@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29.18 · 2026-12-07
+
+From the QA revalidation of PR #101 (7 December 2026).
+
+- **Form fields take names in Latin Extended letters.** "Žofie Dvořáková" was refused with advice to "separate the alphabets": a field is drawn with one font, and the bundled fonts keep basic Latin and Latin Extended in separate files. A new font ships with @hilvana/office, `hilvana-text`: Noto Sans with its Latin, Latin Extended, Vietnamese, Greek and Cyrillic subsets merged (and composite glyphs flattened, which pdf-lib's subsetting needs), built by `scripts/fonts/build-text-font.py` (OFL 1.1, no Reserved Font Name). It comes first in `fallbackTextFonts`, so stamps, watermarks and page numbers use it too. A field mixing Latin and Greek or Cyrillic now works as well.
+- **Characters no font has are named as such.** "José 日本" says which characters have no font (`UNSUPPORTED_CHARACTERS`) instead of asking to split the field; `FORM_MIXED_SCRIPTS` remains only when each character exists in some font but no one font has them all.
+- **A field that came filled in can be cleared.** The form tool shows such fields empty (the page never reads values out), so leaving one blank keeps its value, now said in its hint; a new "Clear this field" box empties it. In recipes, an empty text (`""`) or an empty list (`[]`) clears a text field, dropdown, list or radio buttons.
+- **Copies of PDFs signed elsewhere, or by an earlier Hilvana, warn about the signature line.** Hilvana removes only the line it drew itself (0.29.17); the warning for signed inputs now says that a line written by another tool or an earlier version stays visible although it is no longer a signature.
+- **PDF to images: "2 images · resolution asked for: 300 ppi"** when a page hit the size limit, with the per-page note of the resolution it got.
+
 ## 0.29.17 · 2026-12-07
 
 The five findings the QA revalidation of 7 December 2026 still reproduced, in its order of priority.

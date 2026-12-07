@@ -154,7 +154,7 @@ describe('signed inputs', () => {
     const recipe = { version: 1, steps: [{ op: 'merge' }] };
     const es = await plan(recipe, files, 'es');
     expect(es.ok).toBe(true);
-    expect(es.warnings).toEqual(['"contrato-firmado.pdf" está firmado digitalmente. El resultado es un archivo nuevo y no conserva esa firma: guarda también el original firmado.']);
+    expect(es.warnings).toEqual(['"contrato-firmado.pdf" está firmado digitalmente. El resultado es un archivo nuevo y no conserva esa firma. Si la página muestra una leyenda de firma escrita por otra herramienta o por una versión anterior de Hilvana (como «Firmado digitalmente por…»), la copia la seguirá mostrando aunque ya no sea una firma: guarda y comparte el original firmado.']);
     expect((await plan(recipe, files, 'en')).warnings[0]).toMatch(/is digitally signed/);
     expect((await run(recipe, files)).warnings).toHaveLength(1);
   });

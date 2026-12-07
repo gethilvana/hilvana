@@ -47,3 +47,38 @@ test('explains when a PDF has no fields', async ({ page }) => {
   await addFiles(page, 'factura-octubre.pdf');
   await expect(page.locator('.blocker')).toContainText('Este PDF no tiene campos para llenar.');
 });
+
+// QA, 7 December 2026: a field that came filled in could only be replaced, not emptied; and a name in
+// Latin Extended letters ("Žofie Dvořáková") was refused with advice to split alphabets.
+async function prefilled() {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 300]);
+  const form = doc.getForm();
+  const contact = form.createTextField('contact');
+  contact.setText('HILVANA FIELD QA 6273');
+  contact.addToPage(page, { x: 20, y: 220, width: 300, height: 24 });
+  const city = form.createDropdown('ciudad');
+  city.addOptions(['Bogotá', 'Medellín']);
+  city.select('Bogotá');
+  city.addToPage(page, { x: 20, y: 170, width: 200, height: 24 });
+  form.createTextField('nombre').addToPage(page, { x: 20, y: 120, width: 300, height: 24 });
+  return { name: 'prellenado.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) };
+}
+
+test('a field that came filled in can be emptied, and names in Latin Extended letters are filled', async ({ page }) => {
+  await open(page, 'form');
+  await page.locator('.drop input[type=file]').setInputFiles([await prefilled()]);
+  await expect(page.locator('.file-meta', { hasText: /Leyendo/ })).toHaveCount(0);
+  await expect(page.getByText('si lo dejas en blanco, se conserva').first()).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Vaciar este campo' }).first().check();
+  await expect(page.getByLabel('contact', { exact: true })).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Vaciar este campo' }).nth(1).check();
+  await page.getByLabel('nombre', { exact: true }).fill('Žofie Dvořáková');
+  await expect(page.locator('.form-fill [role=status]')).toHaveText('3 de 3 campos con cambios.');
+  await runTool(page);
+  const form = (await download(page)).pdf.getForm();
+  expect(form.getTextField('contact').getText() ?? '').toBe('');
+  expect(form.getDropdown('ciudad').getSelected()).toEqual([]);
+  expect(form.getTextField('nombre').getText()).toBe('Žofie Dvořáková');
+  expect((await recipe(page)).steps).toEqual([{ op: 'fillForm', values: { contact: '', ciudad: '', nombre: 'Žofie Dvořáková' } }]);
+});
