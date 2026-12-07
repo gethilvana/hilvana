@@ -394,7 +394,7 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
     'word_to_pdf',
     {
       title: 'Convert Word to PDF',
-      description: 'Converts a Word document (.docx) to a NEW PDF on this computer, with real, selectable text. Returns the page count and any simplifications made (e.g. skipped text boxes). Never uploads the file.',
+      description: 'Converts a Word document (.docx) to a NEW PDF on this computer, with real, selectable text. Returns the page count and any simplifications made (e.g. text boxes moved after their paragraph). Never uploads the file.',
       inputSchema: {
         path: z.string().describe('The .docx file, inside an allowed folder.'),
         output: z.string().optional().describe('Path of the new PDF. Defaults to the same name with .pdf.'),

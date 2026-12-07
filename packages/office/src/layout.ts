@@ -1,6 +1,6 @@
-import { PDFArray, PDFDocument, PDFName, PDFString, rgb, type PDFImage, type PDFPage } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFHexString, PDFName, rgb, type PDFImage, type PDFPage, type PDFRef } from 'pdf-lib';
 import { FontManager, type Segment } from './fonts.js';
-import type { Block, Inline, Paragraph, RunStyle, Table } from './model.js';
+import type { Block, HeaderFooter, Inline, Paragraph, RunStyle, Section, Table } from './model.js';
 import type { ParsedDocx } from './parse.js';
 
 const color = (hex: string | undefined) => {
@@ -15,9 +15,11 @@ interface FieldValues { page?: number; total?: number }
 
 type Atom =
   | { t: 'text'; segs: Segment[]; style: RunStyle; size: number; width: number; space: boolean }
-  | { t: 'tab'; style: RunStyle }
+  | { t: 'tab'; style: RunStyle; align?: 'left' | 'center' | 'right' }
   | { t: 'image'; image: Extract<Inline, { kind: 'image' }>; width: number; height: number }
-  | { t: 'break'; page: boolean; style: RunStyle };
+  | { t: 'break'; page: boolean; column: boolean; style: RunStyle }
+  | { t: 'note'; blocks: Block[] }
+  | { t: 'anchor'; name: string };
 
 type Placed =
   | { kind: 'text'; segs: Segment[]; style: RunStyle; size: number; x: number; width: number; space: boolean }
@@ -36,6 +38,11 @@ interface Line {
   baseline: number; // distance from line top to baseline
   forcedEnd: boolean;
   pageBreakAfter: boolean;
+  columnBreakAfter: boolean;
+  /** Footnotes referenced on this line. */
+  notes: Block[][];
+  /** Bookmarks that start on this line. */
+  anchors: string[];
   label?: { segs: Segment[]; style: RunStyle; x: number };
 }
 
@@ -51,7 +58,14 @@ interface Slice {
   header?: boolean;
   /** Slices to draw first when this slice starts a new page (repeated table headers). */
   repeat?: Slice[];
+  /** Footnotes referenced in this slice: they go at the bottom of the same page or column. */
+  notes?: Block[][];
+  pageBreak?: boolean;
+  columnBreak?: boolean;
 }
+
+/** Space between the body and the footnotes, with the separator line in its middle. */
+const NOTE_GAP = 10;
 
 /** Style for lines that have no text of their own (Word's default). */
 const FALLBACK_STYLE: RunStyle = { font: 'Calibri', size: 11, bold: false, italic: false, underline: false, strike: false, color: '000000', caps: false };
@@ -59,6 +73,12 @@ const FALLBACK_STYLE: RunStyle = { font: 'Calibri', size: 11, bold: false, itali
 export class LayoutEngine {
   private images = new Map<Uint8Array, PDFImage>();
   readonly warnings = new Set<string>();
+  /** Only body text records bookmarks and outline entries (headers repeat on every page). */
+  private recording = false;
+  private dests = new Map<string, { page: PDFPage; x: number; y: number }>();
+  private outline: { level: number; title: string; page: PDFPage; y: number }[] = [];
+  private outlined = new Set<Paragraph>();
+  private internalLinks: { page: PDFPage; name: string; rect: number[] }[] = [];
 
   constructor(private doc: PDFDocument, private fonts: FontManager, private model: ParsedDocx) {}
 
@@ -74,7 +94,8 @@ export class LayoutEngine {
           for (const i of b.inlines) {
             if (i.kind === 'text') uses.push({ style: i.style, text: i.text.includes('\u0001') ? '0123456789' : i.text });
             else if (i.kind === 'image') imgs.push(i);
-            else uses.push({ style: i.style, text: ' ' });
+            else if (i.kind === 'note') visit(i.blocks);
+            else if (i.kind !== 'anchor') uses.push({ style: i.style, text: ' ' });
           }
         } else if (b.type === 'table') {
           for (const r of b.rows) for (const c of r.cells) visit(c.blocks);
@@ -84,7 +105,10 @@ export class LayoutEngine {
     visit(this.model.blocks);
     visit(this.model.header);
     visit(this.model.footer);
-    for (const sec of this.model.sections) { if (sec.header !== this.model.header) visit(sec.header); if (sec.footer !== this.model.footer) visit(sec.footer); }
+    const seen = new Set<Block[] | undefined>([this.model.header, this.model.footer]);
+    const once = (b: Block[] | undefined) => { if (!seen.has(b)) { seen.add(b); visit(b); } };
+    for (const sec of this.model.sections) for (const hf of [sec, sec.first, sec.even]) { once(hf?.header); once(hf?.footer); }
+    for (const note of this.model.endnotes ?? []) visit(note);
     // Paragraphs with no text (only an image, or empty) measure their line with this style.
     uses.push({ style: FALLBACK_STYLE, text: ' ' });
     await this.fonts.prepare(uses);
@@ -127,8 +151,10 @@ export class LayoutEngine {
           });
         }
         this.textAtoms(text, i.style, out);
-      } else if (i.kind === 'tab') out.push({ t: 'tab', style: i.style });
-      else if (i.kind === 'break') out.push({ t: 'break', page: i.style.size === -1, style: i.style });
+      } else if (i.kind === 'tab') out.push({ t: 'tab', style: i.style, ...(i.align ? { align: i.align } : {}) });
+      else if (i.kind === 'break') out.push({ t: 'break', page: i.style.size === -1, column: i.style.size === -2, style: i.style });
+      else if (i.kind === 'note') out.push({ t: 'note', blocks: i.blocks });
+      else if (i.kind === 'anchor') out.push({ t: 'anchor', name: i.name });
       else if (this.images.has(i.bytes)) out.push({ t: 'image', image: i, width: i.width, height: i.height });
     }
     return out;
@@ -176,7 +202,7 @@ export class LayoutEngine {
     const newLine = (first: boolean): Line => {
       const start = first ? s.indentLeft + s.firstLine : s.indentLeft;
       const avail = Math.max(10, width - s.indentRight - start);
-      return { items: [], width: 0, start, avail, ascent: 0, descent: 0, gap: 0, height: 0, baseline: 0, forcedEnd: false, pageBreakAfter: false };
+      return { items: [], width: 0, start, avail, ascent: 0, descent: 0, gap: 0, height: 0, baseline: 0, forcedEnd: false, pageBreakAfter: false, columnBreakAfter: false, notes: [], anchors: [] };
     };
     let line = newLine(true);
     if (p.label) {
@@ -190,7 +216,7 @@ export class LayoutEngine {
     }
     let pendingSpaces: Atom[] = [];
 
-    const finish = (forced: boolean, pageBreak = false) => {
+    const finish = (forced: boolean, pageBreak = false, columnBreak = false) => {
       // Trailing spaces never count toward the line width.
       while (line.items.length && line.items[line.items.length - 1]!.kind === 'text' && (line.items[line.items.length - 1] as { space: boolean }).space) {
         const sp = line.items.pop() as { width: number };
@@ -198,6 +224,7 @@ export class LayoutEngine {
       }
       line.forcedEnd = forced;
       line.pageBreakAfter = pageBreak;
+      line.columnBreakAfter = columnBreak;
       this.lineMetrics(line, p, fallback);
       lines.push(line);
       line = newLine(false);
@@ -218,12 +245,15 @@ export class LayoutEngine {
     let i = 0;
     while (i < atoms.length) {
       const a = atoms[i]!;
-      if (a.t === 'break') { finish(true, a.page); i++; continue; }
+      if (a.t === 'break') { finish(true, a.page, a.column); i++; continue; }
+      if (a.t === 'note') { line.notes.push(a.blocks); i++; continue; }
+      if (a.t === 'anchor') { line.anchors.push(a.name); i++; continue; }
       if (a.t === 'tab') {
         const pos = line.start + line.width;
         let w = 0;
         // A custom stop past this point wins; right and center stops align what follows, up to the next tab.
-        const stop = s.tabs?.find((t) => t.pos > pos + 0.5);
+        // A positional tab aligns to the text area itself (center or right edge), whatever the stops say.
+        const stop = a.align ? { pos: a.align === 'center' ? width / 2 : a.align === 'right' ? width : 0, align: a.align } : s.tabs?.find((t) => t.pos > pos + 0.5);
         if (stop) {
           let follow = 0;
           for (let j = i + 1; j < atoms.length; j++) {
@@ -234,7 +264,8 @@ export class LayoutEngine {
           const target = stop.align === 'right' ? stop.pos - follow : stop.align === 'center' ? stop.pos - follow / 2 : stop.pos;
           w = target - pos;
         }
-        if (w < 2) {
+        if (a.align) w = Math.max(0, w);
+        else if (w < 2) {
           const next = (Math.floor((pos - s.indentLeft) / tab + 1e-6) + 1) * tab + s.indentLeft;
           w = Math.max(next - pos, 2);
         }
@@ -284,8 +315,17 @@ export class LayoutEngine {
     return lines;
   }
 
-  private drawLine(page: PDFPage, line: Line, p: Paragraph, x0: number, top: number, width: number) {
+  private drawLine(page: PDFPage, line: Line, p: Paragraph, x0: number, top: number, width: number, first: boolean) {
     const s = p.style;
+    if (this.recording) {
+      for (const name of line.anchors) if (!this.dests.has(name)) this.dests.set(name, { page, x: x0, y: top });
+      if (first && s.outline !== undefined && !this.outlined.has(p)) {
+        this.outlined.add(p);
+        const title = p.inlines.map((i) => (i.kind === 'text' ? i.text : i.kind === 'tab' || i.kind === 'break' ? ' ' : ''))
+          .join('').replace(/\u0001\w+\u0001/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        if (title) this.outline.push({ level: s.outline, title: p.label ? `${p.label.text} ${title}` : title, page, y: top });
+      }
+    }
     let offset = 0;
     let extraPerSpace = 0;
     const free = line.avail - line.width;
@@ -344,7 +384,11 @@ export class LayoutEngine {
       if (st.underline && it.width > 0) page.drawLine({ start: { x, y: baseY - st.size * 0.12 }, end: { x: x + w, y: baseY - st.size * 0.12 }, thickness: Math.max(0.5, st.size * 0.05), color: color(st.color) });
       if (st.strike && it.width > 0) page.drawLine({ start: { x, y: baseY + st.size * 0.28 }, end: { x: x + w, y: baseY + st.size * 0.28 }, thickness: Math.max(0.5, st.size * 0.05), color: color(st.color) });
     }
-    for (const l of links) addLink(page, l.url, [l.x1, l.bottom, l.x2, l.top]);
+    for (const l of links) {
+      // Links to a bookmark are resolved once every page exists.
+      if (l.url.startsWith('#')) this.internalLinks.push({ page, name: l.url.slice(1), rect: [l.x1, l.bottom, l.x2, l.top] });
+      else addLink(page, l.url, [l.x1, l.bottom, l.x2, l.top]);
+    }
   }
 
   private paragraphSlices(p: Paragraph, width: number, fields: FieldValues, prev?: Block, next?: Block): Slice[] {
@@ -358,11 +402,13 @@ export class LayoutEngine {
     lines.forEach((line, idx) => {
       slices.push({
         height: line.height,
-        draw: (page, x, top) => this.drawLine(page, line, p, x, top, width),
+        draw: (page, x, top) => this.drawLine(page, line, p, x, top, width, idx === 0),
         breakBefore: idx === 0 && s.pageBreakBefore,
         keepWithNext: s.keepNext || idx < lines.length - 1 && lines.length <= 3,
+        ...(line.notes.length ? { notes: line.notes } : {}),
       });
-      if (line.pageBreakAfter) slices.push({ height: 0, draw: () => {}, breakBefore: false, spacer: false, keepWithNext: false, ...{ pageBreak: true } } as Slice);
+      if (line.pageBreakAfter) slices.push({ height: 0, draw: () => {}, pageBreak: true });
+      if (line.columnBreakAfter) slices.push({ height: 0, draw: () => {}, columnBreak: true });
     });
     if (s.borderBottom) {
       const bb = s.borderBottom;
@@ -400,8 +446,10 @@ export class LayoutEngine {
       });
       const height = Math.max(row.minHeight, ...cells.map((c) => c.h + pad.top + pad.bottom), 6);
       const next = t.rows[rowIndex + 1];
+      const notes = cells.flatMap((c) => c.content.flatMap((sl) => sl.notes ?? []));
       return {
         height,
+        ...(notes.length ? { notes } : {}),
         header: row.header,
         keepWithNext: row.header,
         draw: (page: PDFPage, x0: number, top: number) => {
@@ -459,47 +507,98 @@ export class LayoutEngine {
       else if (b.type === 'table') {
         // Space between a table and the next paragraph comes from that paragraph.
         out.push(...this.tableSlices(b, width, fields));
-      } else out.push({ height: 0, draw: () => {}, ...{ pageBreak: true } } as Slice);
+      } else out.push({ height: 0, draw: () => {}, pageBreak: true });
       prev = b;
     });
     return out;
   }
 
+  /** Measured footnotes, without the space after their last paragraph. */
+  private noteSlices(notes: Block[][], width: number): Slice[] {
+    return notes.flatMap((n) => this.measureBlocks(n, width).filter((sl, i, arr) => !(sl.spacer && i === arr.length - 1)));
+  }
+
+  /** The header and footer of a page: the first page's, an even page's, or the section's. */
+  private headerFooter(section: Section, firstOfSection: boolean, pageNumber: number): HeaderFooter {
+    if (firstOfSection && section.first) return section.first;
+    if (pageNumber % 2 === 0 && section.even) return section.even;
+    // Models built without per-section headers (older callers) use the document's.
+    return 'header' in section || 'footer' in section ? section : this.model;
+  }
+
   /** Lays out the whole document into new pages of `doc` and returns the page count. */
   render(): number {
-    const pages: { page: PDFPage; setup: ParsedDocx['page']; header?: Block[]; footer?: Block[] }[] = [];
-    for (const section of this.model.sections) {
-      // Models built without per-section headers (older callers) use the document's.
-      const { header, footer } = 'header' in section || 'footer' in section ? section : this.model;
+    const pages: { page: PDFPage; section: Section; first: boolean }[] = [];
+    const sections = this.model.sections;
+    sections.forEach((section, sectionIndex) => {
       const setup = section.page;
       const contentWidth = setup.width - setup.margin.left - setup.margin.right;
+      const cols = setup.columns && setup.columns.count > 1 ? setup.columns : { count: 1, space: 0 };
+      const colWidth = Math.max(36, (contentWidth - cols.space * (cols.count - 1)) / cols.count);
       // Like Word, a header or footer taller than its margin pushes the body down (or up) instead of
       // printing over it. Page-number fields are measured with a stand-in; they do not change height.
       const extent = (blocks: Block[] | undefined) => (blocks
         ? this.measureBlocks(blocks, contentWidth, { page: 1, total: 1 }).filter((sl, i, arr) => !(sl.spacer && i === arr.length - 1)).reduce((a, sl) => a + sl.height, 0)
         : 0);
-      const top = Math.min(setup.height - setup.margin.top, setup.height - this.model.headerDistance - extent(header));
-      const bottom = Math.max(setup.margin.bottom, this.model.footerDistance + extent(footer));
-      const slices = this.measureBlocks(section.blocks, contentWidth);
+      const variants = [this.headerFooter(section, false, 1), section.first, section.even].filter((v): v is HeaderFooter => !!v);
+      const top = Math.min(setup.height - setup.margin.top, setup.height - this.model.headerDistance - Math.max(...variants.map((v) => extent(v.header))));
+      const bottom = Math.max(setup.margin.bottom, this.model.footerDistance + Math.max(...variants.map((v) => extent(v.footer))));
+      const slices = this.measureBlocks(section.blocks, colWidth);
+      // Endnotes close the document, after a short rule.
+      if (sectionIndex === sections.length - 1 && this.model.endnotes?.length) {
+        slices.push({ height: NOTE_GAP * 2, draw: (pg, x, t) => pg.drawLine({ start: { x, y: t - NOTE_GAP }, end: { x: x + Math.min(144, colWidth), y: t - NOTE_GAP }, thickness: 0.5, color: rgb(0, 0, 0) }) });
+        slices.push(...this.noteSlices(this.model.endnotes, colWidth));
+      }
 
-      let page = this.doc.addPage([setup.width, setup.height]);
-      pages.push({ page, setup, header, footer });
+      let page!: PDFPage;
+      let col = 0;
       let y = top;
-      const atTop = () => y === top;
-      const newPage = () => {
-        page = this.doc.addPage([setup.width, setup.height]);
-        pages.push({ page, setup, header, footer });
-        y = top;
+      // Footnotes of the current column, drawn when it is full.
+      let areaNotes: Slice[] = [];
+      let notesHeight = 0;
+      // The part of a long footnote that did not fit: it continues at the bottom of the next column or page.
+      let carry: Slice[] = [];
+      const colX = () => setup.margin.left + col * (colWidth + cols.space);
+      const limit = () => bottom + (areaNotes.length ? notesHeight + NOTE_GAP : 0);
+      const flushNotes = () => {
+        if (!areaNotes.length) return;
+        const x = colX();
+        const lineY = bottom + notesHeight + NOTE_GAP / 2;
+        page.drawLine({ start: { x, y: lineY }, end: { x: x + Math.min(144, colWidth), y: lineY }, thickness: 0.5, color: rgb(0, 0, 0) });
+        let ny = bottom + notesHeight;
+        for (const n of areaNotes) { n.draw(page, x, ny); ny -= n.height; }
+        areaNotes = [];
+        notesHeight = 0;
       };
+      const takeCarry = () => {
+        areaNotes = carry;
+        notesHeight = carry.reduce((a, n) => a + n.height, 0);
+        carry = [];
+      };
+      const newPage = () => {
+        if (page) flushNotes();
+        page = this.doc.addPage([setup.width, setup.height]);
+        pages.push({ page, section, first: !pages.some((p) => p.section === section) });
+        col = 0;
+        y = top;
+        takeCarry();
+      };
+      const advance = () => {
+        if (col < cols.count - 1) { flushNotes(); col++; y = top; takeCarry(); } else newPage();
+      };
+      newPage();
+      const atTop = () => y === top;
       const drawSlice = (s: Slice) => {
         if (s.height > top - bottom) this.warnings.add('CONTENT_TALLER_THAN_PAGE');
-        s.draw(page, setup.margin.left, y);
+        s.draw(page, colX(), y);
         y -= s.height;
       };
 
+      this.recording = true;
       for (let k = 0; k < slices.length; k++) {
         const s = slices[k]!;
-        if ((s as Slice & { pageBreak?: boolean }).pageBreak) { if (!atTop()) newPage(); continue; }
+        if (s.pageBreak) { if (!(atTop() && col === 0)) newPage(); continue; }
+        if (s.columnBreak) { if (cols.count > 1) advance(); else if (!atTop()) newPage(); continue; }
         if (s.breakBefore && !atTop()) newPage();
         if (s.spacer && atTop()) continue;
         let broke = false;
@@ -511,23 +610,46 @@ export class LayoutEngine {
             need += n.height;
             if (!n.spacer && !n.keepWithNext) break;
           }
-          if (y - need < bottom && need < top - bottom) { newPage(); broke = true; }
+          if (y - need < limit() && need < top - bottom) { advance(); broke = true; }
         }
-        if (y - s.height < bottom - 0.01 && !atTop()) {
-          newPage();
+        let notes = s.notes ? this.noteSlices(s.notes, colWidth) : [];
+        // How many of this slice's footnote lines fit below it here (all of them when it has none).
+        const fitting = () => {
+          const room = y - s.height - limit() - (areaNotes.length ? 0 : NOTE_GAP) + 0.01;
+          let k = 0;
+          for (let h = 0; k < notes.length && h + notes[k]!.height <= room; k++) h += notes[k]!.height;
+          return k;
+        };
+        // Like Word, a line moves on when it does not fit, or when not even the first line of its note does.
+        if (!atTop() && (y - s.height < limit() - 0.01 || (notes.length && fitting() === 0))) {
+          advance();
           broke = true;
           if (s.spacer) continue;
         }
+        if (notes.length) {
+          const k = fitting();
+          carry.push(...notes.slice(k));
+          notes = notes.slice(0, k);
+        }
         if (broke && s.repeat) s.repeat.forEach(drawSlice);
         drawSlice(s);
+        if (notes.length) {
+          areaNotes.push(...notes);
+          notesHeight += notes.reduce((a, n) => a + n.height, 0);
+        }
       }
-    }
+      flushNotes();
+      if (carry.length) { newPage(); flushNotes(); }
+      this.recording = false;
+    });
 
     // Headers and footers, now that the page count is known.
     const total = pages.length;
-    pages.forEach(({ page: pg, setup, header, footer }, idx) => {
+    pages.forEach(({ page: pg, section, first }, idx) => {
+      const setup = section.page;
       const contentWidth = setup.width - setup.margin.left - setup.margin.right;
       const fields = { page: idx + 1, total };
+      const { header, footer } = this.headerFooter(section, first, idx + 1);
       if (header) {
         let hy = setup.height - this.model.headerDistance;
         for (const s of this.measureBlocks(header, contentWidth, fields)) { s.draw(pg, setup.margin.left, hy); hy -= s.height; }
@@ -538,8 +660,26 @@ export class LayoutEngine {
         for (const s of fs) { s.draw(pg, setup.margin.left, fy); fy -= s.height; }
       }
     });
+
+    // Links to bookmarks; "_top" is the start of the document, as in Word.
+    for (const l of this.internalLinks) {
+      const dest = this.dests.get(l.name) ?? (l.name === '_top' && pages[0] ? { page: pages[0].page, x: 0, y: pages[0].page.getHeight() } : undefined);
+      if (dest) addGoTo(l.page, dest.page.ref, dest.y, l.rect);
+      else this.warnings.add('INTERNAL_LINKS_SKIPPED');
+    }
+    if (this.outline.length) writeOutline(this.doc, this.outline);
     return total;
   }
+}
+
+/**
+ * A URI as the PDF stores it: 7-bit ASCII, so other characters are percent-encoded (UTF-8), and written as a
+ * hex string, so parentheses and backslashes in the address cannot break the file.
+ */
+function uriString(url: string): PDFHexString {
+  let ascii = '';
+  for (const ch of url) ascii += /[\x21-\x7e]/.test(ch) ? ch : encodeURIComponent(ch);
+  return PDFHexString.of([...ascii].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join(''));
 }
 
 /** A link annotation that opens `url`, over `rect` (x1, y1, x2, y2), with no visible border. */
@@ -547,9 +687,61 @@ function addLink(page: PDFPage, url: string, rect: number[]) {
   const ctx = page.doc.context;
   const annot = ctx.register(ctx.obj({
     Type: 'Annot', Subtype: 'Link', Rect: rect, Border: [0, 0, 0], P: page.ref,
-    A: { Type: 'Action', S: 'URI', URI: PDFString.of(url) },
+    A: { Type: 'Action', S: 'URI', URI: uriString(url) },
   }));
   const annots = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
   if (annots) annots.push(annot);
   else page.node.set(PDFName.of('Annots'), ctx.obj([annot]));
+}
+
+/** A link annotation that jumps to a place in this PDF: the top of `y` on the page `target`. */
+function addGoTo(page: PDFPage, target: PDFRef, y: number, rect: number[]) {
+  const ctx = page.doc.context;
+  const annot = ctx.register(ctx.obj({
+    Type: 'Annot', Subtype: 'Link', Rect: rect, Border: [0, 0, 0], P: page.ref,
+    Dest: [target, 'XYZ', null, y, null],
+  }));
+  const annots = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+  if (annots) annots.push(annot);
+  else page.node.set(PDFName.of('Annots'), ctx.obj([annot]));
+}
+
+/**
+ * The PDF's bookmarks panel, from the document's headings: each entry nests under the nearest heading of a
+ * higher level before it, and opens at its heading.
+ */
+function writeOutline(doc: PDFDocument, entries: { level: number; title: string; page: PDFPage; y: number }[]) {
+  const ctx = doc.context;
+  interface Node { ref: PDFRef; level: number; title: string; page: PDFPage; y: number; children: Node[]; parent?: Node }
+  const root: Node = { ref: ctx.nextRef(), level: -1, title: '', page: entries[0]!.page, y: 0, children: [] };
+  const stack: Node[] = [root];
+  for (const e of entries) {
+    while (stack.length > 1 && stack[stack.length - 1]!.level >= e.level) stack.pop();
+    const parent = stack[stack.length - 1]!;
+    const node: Node = { ...e, ref: ctx.nextRef(), children: [], parent };
+    parent.children.push(node);
+    stack.push(node);
+  }
+  const count = (n: Node): number => n.children.reduce((a, c) => a + 1 + count(c), 0);
+  const write = (n: Node) => {
+    n.children.forEach((c, i) => {
+      const dict = ctx.obj({
+        Title: PDFHexString.fromText(c.title),
+        Parent: n.ref,
+        Dest: [c.page.ref, 'XYZ', null, c.y, null],
+      });
+      if (i > 0) dict.set(PDFName.of('Prev'), n.children[i - 1]!.ref);
+      if (i < n.children.length - 1) dict.set(PDFName.of('Next'), n.children[i + 1]!.ref);
+      if (c.children.length) {
+        dict.set(PDFName.of('First'), c.children[0]!.ref);
+        dict.set(PDFName.of('Last'), c.children[c.children.length - 1]!.ref);
+        dict.set(PDFName.of('Count'), ctx.obj(count(c)));
+      }
+      ctx.assign(c.ref, dict);
+      write(c);
+    });
+  };
+  write(root);
+  ctx.assign(root.ref, ctx.obj({ Type: 'Outlines', First: root.children[0]!.ref, Last: root.children[root.children.length - 1]!.ref, Count: count(root) }));
+  doc.catalog.set(PDFName.of('Outlines'), root.ref);
 }

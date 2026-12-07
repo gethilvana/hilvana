@@ -46,7 +46,7 @@ El resultado completo, documento por documento, queda en `bench/results/latest.j
 ## Resultados · Results
 
 <!-- results:start -->
-Última ejecución: 2026-11-28 · Hilvana 0.13.0 · Node v22.23.5 · Intel(R) Xeon(R) Processor @ 2.10GHz
+Última ejecución: 2026-11-28 · Hilvana 0.13.0 · Node v22.23.5 · Intel(R) Xeon(R) Processor @ 2.10GHz · Word → PDF: 2026-12-07 · Hilvana 0.29.15
 
 ### OCR en español (12 documentos sintéticos por condición)
 
@@ -72,9 +72,9 @@ Palabras: F1 de las palabras leídas frente al texto exacto, sin importar el ord
 | | Hilvana | LibreOffice |
 |---|---|---|
 | Convertidos | 114 de 130 | 112 de 130 |
-| Palabras del documento presentes en el PDF (donde ambos convierten, 111 docs) | 91.9 % | 95.4 % |
+| Palabras del documento presentes en el PDF (donde ambos convierten, 111 docs) | 95.4 % | 95.4 % |
 | Mismo número de páginas que LibreOffice | 90.1 % (± 1 página: 94.6 %) | — |
-| Tiempo mediano por documento | 51 ms | — |
+| Tiempo mediano por documento | 72 ms | — |
 
 ### PDF reales (200 archivos de prueba de pdf.js, muestra fija)
 

@@ -1,6 +1,6 @@
 import { unzipSync, strFromU8 } from 'fflate';
 import { DOMParser } from '@xmldom/xmldom';
-import type { Block, DocModel, HeaderFooterRefs, Inline, PageSetup, Paragraph, ParagraphStyle, RunStyle, Section, TabStop, Table, TableCell, TableRow } from './model.js';
+import type { Block, DocModel, HeaderFooter, HeaderFooterRefs, Inline, PageSetup, Paragraph, ParagraphStyle, RunStyle, Section, TabStop, Table, TableCell, TableRow } from './model.js';
 
 /* ------------------------------------------------------------------ XML helpers */
 
@@ -164,6 +164,7 @@ function readPPr(pPr: El | undefined): ParaProps {
     p.borderBottom = { width: Number(attr(bottom, 'sz') ?? 4) / 8, color: c && c !== 'auto' ? c : '000000' };
   }
   const ps = attr(kid(pPr, 'pStyle'), 'val'); if (ps) p.styleId = ps;
+  const ol = attr(kid(pPr, 'outlineLvl'), 'val'); if (ol !== undefined && /^\d$/.test(ol)) p.outline = Number(ol);
   return p;
 }
 
@@ -173,6 +174,7 @@ const clean = <T extends object>(o: T): Partial<T> => Object.fromEntries(Object.
 
 interface StyleDef {
   type: string;
+  name?: string;
   basedOn?: string;
   ppr: ParaProps;
   rpr: RunProps;
@@ -206,6 +208,18 @@ class Context {
   field: { phase: 'instr' | 'result'; instr: string; dynamic?: 'PAGE' | 'NUMPAGES'; link?: string } | null = null;
   /** The address of the w:hyperlink being read, if any. */
   link: string | undefined;
+  /** Headers and footers differ on odd and even pages (settings.xml). */
+  evenAndOdd = false;
+  footnoteFmt = 'decimal';
+  endnoteFmt = 'lowerRoman';
+  /** Footnote and endnote bodies by id, with the part they live in (for their images and links). */
+  notes: Record<'footnote' | 'endnote', { part: Part; byId: Map<string, El> } | undefined> = { footnote: undefined, endnote: undefined };
+  noteCount = { footnote: 0, endnote: 0 };
+  /** The mark of the note being read: its w:footnoteRef prints it. */
+  noteMark: string | null = null;
+  endnotes: Block[][] = [];
+  /** Text box content found in the paragraph being read; it goes right after that paragraph. */
+  floating: Block[] = [];
 
   constructor(readonly files: Record<string, Uint8Array>) {}
 
@@ -248,6 +262,9 @@ function loadStyles(ctx: Context) {
     const root = parseXml(settings).documentElement as El;
     const tab = attr(find(root, 'defaultTabStop'), 'val');
     if (tab) ctx.defaultTab = Number(tab) / 20 || 36;
+    ctx.evenAndOdd = !!toggle(kid(root, 'evenAndOddHeaders'));
+    ctx.footnoteFmt = attr(kid(kid(root, 'footnotePr'), 'numFmt'), 'val') ?? ctx.footnoteFmt;
+    ctx.endnoteFmt = attr(kid(kid(root, 'endnotePr'), 'numFmt'), 'val') ?? ctx.endnoteFmt;
     for (const cs of kids(find(root, 'compat'), 'compatSetting')) {
       if (attr(cs, 'name') === 'compatibilityMode') ctx.compatMode = Number(attr(cs, 'val') ?? 15);
     }
@@ -262,7 +279,7 @@ function loadStyles(ctx: Context) {
       const id = attr(s, 'styleId');
       if (!id) continue;
       const type = attr(s, 'type') ?? 'paragraph';
-      const def: StyleDef = { type, basedOn: attr(kid(s, 'basedOn'), 'val'), ppr: readPPr(kid(s, 'pPr')), rpr: readRPr(kid(s, 'rPr')) };
+      const def: StyleDef = { type, name: attr(kid(s, 'name'), 'val'), basedOn: attr(kid(s, 'basedOn'), 'val'), ppr: readPPr(kid(s, 'pPr')), rpr: readRPr(kid(s, 'rPr')) };
       const tblBorders = kid(kid(s, 'tblPr'), 'tblBorders');
       if (tblBorders) def.borders = readBorders(tblBorders);
       ctx.styles.set(id, def);
@@ -408,7 +425,7 @@ function loadPart(ctx: Context, partPath: string): Part {
 function linkTarget(ctx: Context, url: string | undefined, anchor: string | undefined): string | undefined {
   if (url && LINK_SCHEME.test(url.trim())) return url.trim();
   if (url) ctx.warnings.add('LINK_SCHEME_SKIPPED');
-  else if (anchor) ctx.warnings.add('INTERNAL_LINKS_SKIPPED');
+  else if (anchor) return `#${anchor}`;
   return undefined;
 }
 
@@ -460,11 +477,22 @@ function paragraphStyle(ctx: Context, pp: ParaProps, styleId: string | undefined
     keepNext: merged.keepNext ?? false,
     contextualSpacing: merged.contextualSpacing ?? false,
     styleId: styleId ?? ctx.defaultParaStyle,
+    ...(outlineLevel(ctx, merged, styleId) !== undefined ? { outline: outlineLevel(ctx, merged, styleId) } : {}),
     shading: merged.shading,
     borderBottom: merged.borderBottom,
     ...(tabs.length ? { tabs } : {}),
   };
   return { style, runBase };
+}
+
+/** Outline level from w:outlineLvl (9 is body text), else from a built-in "heading N" style name. */
+function outlineLevel(ctx: Context, merged: ParaProps, styleId: string | undefined): number | undefined {
+  if (merged.outline !== undefined) return merged.outline < 9 ? merged.outline : undefined;
+  for (const s of ctx.styleChain(styleId).reverse()) {
+    const m = /^heading ([1-9])$/i.exec(s.name ?? '');
+    if (m) return Number(m[1]) - 1;
+  }
+  return undefined;
 }
 
 function finalizeRun(ctx: Context, base: RunProps, direct: RunProps): RunStyle {
@@ -497,7 +525,7 @@ function finalizeRun(ctx: Context, base: RunProps, direct: RunProps): RunStyle {
 function readImage(ctx: Context, part: Part, drawing: El): Inline | undefined {
   const extent = find(drawing, 'extent');
   const blip = find(drawing, 'blip');
-  if (find(drawing, 'txbx') || find(drawing, 'txbxContent')) ctx.warnings.add('TEXTBOX_SKIPPED');
+  readTextBoxes(ctx, part, drawing);
   if (!blip) return undefined;
   if (kid(drawing, 'anchor')) ctx.warnings.add('FLOATING_IMAGE_INLINED');
   const target = part.rels.get(rAttr(blip, 'embed') ?? '');
@@ -512,6 +540,37 @@ function readImage(ctx: Context, part: Part, drawing: El): Inline | undefined {
   const cy = Number(extent?.getAttribute('cy') ?? 0) / 12700;
   if (!cx || !cy) return undefined;
   return { kind: 'image', bytes, format, width: cx, height: cy };
+}
+
+/** Text boxes keep their text: it is laid out after the paragraph that anchors them, in reading order. */
+function readTextBoxes(ctx: Context, part: Part, shape: El) {
+  const boxes: El[] = [];
+  const walk = (el: El) => { for (const c of kids(el)) { if (c.localName === 'txbxContent') boxes.push(c); else walk(c); } };
+  walk(shape);
+  if (!boxes.length) return;
+  for (const box of boxes) {
+    const outer = { field: ctx.field, link: ctx.link, cell: ctx.cellStyle, floating: ctx.floating };
+    ctx.field = null; ctx.link = undefined; ctx.cellStyle = null; ctx.floating = [];
+    const blocks = readBlocks(ctx, part, box);
+    const nested = ctx.floating;
+    Object.assign(ctx, { field: outer.field, link: outer.link, cellStyle: outer.cell, floating: outer.floating });
+    ctx.floating.push(...blocks, ...nested);
+  }
+  ctx.warnings.add('TEXTBOX_INLINED');
+}
+
+/** The mark of the next footnote or endnote, and its content laid out from the notes part. */
+function readNote(ctx: Context, kind: 'footnote' | 'endnote', id: string | undefined, custom: boolean): { mark: string; blocks?: Block[] } {
+  const n = ++ctx.noteCount[kind];
+  const mark = custom ? '' : formatNumber(n, kind === 'footnote' ? ctx.footnoteFmt : ctx.endnoteFmt);
+  const notes = ctx.notes[kind];
+  const el = id !== undefined ? notes?.byId.get(id) : undefined;
+  if (!notes || !el) return { mark };
+  const outer = { field: ctx.field, link: ctx.link, cell: ctx.cellStyle, floating: ctx.floating, mark: ctx.noteMark };
+  ctx.field = null; ctx.link = undefined; ctx.cellStyle = null; ctx.floating = []; ctx.noteMark = mark;
+  const blocks = readBlocks(ctx, notes.part, el);
+  Object.assign(ctx, { field: outer.field, link: outer.link, cellStyle: outer.cell, floating: outer.floating, noteMark: outer.mark });
+  return { mark, blocks };
 }
 
 function readRunContent(ctx: Context, part: Part, r: El, base: RunProps, out: Inline[]) {
@@ -532,9 +591,15 @@ function readRunContent(ctx: Context, part: Part, r: El, base: RunProps, out: In
     switch (c.localName) {
       case 't': push(c.textContent ?? ''); break;
       case 'tab': if (!ctx.field || ctx.field.phase === 'result') out.push({ kind: 'tab', style }); break;
+      case 'ptab': {
+        const align = attr(c, 'alignment');
+        if (!ctx.field || ctx.field.phase === 'result') out.push({ kind: 'tab', style, align: align === 'center' || align === 'right' ? align : 'left' });
+        break;
+      }
       case 'br': {
         const type = attr(c, 'type');
         if (type === 'page') out.push({ kind: 'break', style: { ...style, size: -1 } });
+        else if (type === 'column') out.push({ kind: 'break', style: { ...style, size: -2 } });
         else out.push({ kind: 'break', style });
         break;
       }
@@ -567,8 +632,29 @@ function readRunContent(ctx: Context, part: Part, r: El, base: RunProps, out: In
         if (img) out.push(img);
         break;
       }
-      case 'pict': ctx.warnings.add('LEGACY_SHAPE_SKIPPED'); break;
-      case 'footnoteReference': case 'endnoteReference': ctx.warnings.add('NOTES_SKIPPED'); break;
+      case 'pict': {
+        // VML text boxes keep their text; any other legacy shape is left out.
+        const before = ctx.floating.length;
+        readTextBoxes(ctx, part, c);
+        if (ctx.floating.length === before) ctx.warnings.add('LEGACY_SHAPE_SKIPPED');
+        break;
+      }
+      case 'footnoteReference': case 'endnoteReference': {
+        if (ctx.noteMark !== null) break; // a note inside a note: Word does not allow it
+        const kind = c.localName === 'footnoteReference' ? 'footnote' : 'endnote';
+        const note = readNote(ctx, kind, attr(c, 'id'), toggle(kid(c, 'customMarkFollows')) ?? attr(c, 'customMarkFollows') === '1');
+        const markStyle = style.vertAlign ? style : { ...style, vertAlign: 'superscript' as const };
+        if (note.mark) out.push({ kind: 'text', text: note.mark, style: markStyle });
+        if (note.blocks) {
+          if (kind === 'footnote') out.push({ kind: 'note', blocks: note.blocks });
+          else ctx.endnotes.push(note.blocks);
+        }
+        break;
+      }
+      case 'footnoteRef': case 'endnoteRef': {
+        if (ctx.noteMark) out.push({ kind: 'text', text: ctx.noteMark, style: style.vertAlign ? style : { ...style, vertAlign: 'superscript' } });
+        break;
+      }
       case 'AlternateContent': {
         const choice = kid(c, 'Choice') ?? kid(c, 'Fallback');
         const drawing = choice && find(choice, 'drawing');
@@ -601,6 +687,11 @@ function readInlines(ctx: Context, part: Part, container: El, base: RunProps, ou
           const r = find(c, 'r');
           out.push({ kind: 'text', text: `\u0001${instr}\u0001`, style: finalizeRun(ctx, base, readRPr(kid(r, 'rPr'))) });
         } else readInlines(ctx, part, c, base, out);
+        break;
+      }
+      case 'bookmarkStart': {
+        const name = attr(c, 'name');
+        if (name && name !== '_GoBack') out.push({ kind: 'anchor', name });
         break;
       }
       case 'del': case 'moveFrom': break;
@@ -659,7 +750,7 @@ function isDark(hex: string): boolean {
 function whitenAuto(blocks: Block[]) {
   for (const b of blocks) {
     if (b.type !== 'paragraph') continue;
-    for (const i of b.inlines) if (i.kind !== 'image' && i.style.autoColor) i.style = { ...i.style, color: 'FFFFFF' };
+    for (const i of b.inlines) if ('style' in i && i.style.autoColor) i.style = { ...i.style, color: 'FFFFFF' };
     if (b.label?.style.autoColor) b.label.style = { ...b.label.style, color: 'FFFFFF' };
   }
 }
@@ -743,26 +834,48 @@ function readTable(ctx: Context, part: Part, tbl: El): Table {
 
 /** The default header and footer a section's properties point to. */
 function hfRefs(sect: El | undefined): HeaderFooterRefs {
-  const ref = (kind: 'header' | 'footer') => {
-    const r = kids(sect, `${kind}Reference`).find((x) => (attr(x, 'type') ?? 'default') === 'default');
+  const ref = (kind: 'header' | 'footer', type: string) => {
+    const r = kids(sect, `${kind}Reference`).find((x) => (attr(x, 'type') ?? 'default') === type);
     return r ? rAttr(r, 'id') : undefined;
   };
-  return { header: ref('header'), footer: ref('footer') };
+  return {
+    header: ref('header', 'default'), footer: ref('footer', 'default'),
+    firstHeader: ref('header', 'first'), firstFooter: ref('footer', 'first'),
+    evenHeader: ref('header', 'even'), evenFooter: ref('footer', 'even'),
+    titlePg: !!toggle(kid(sect, 'titlePg')),
+  };
+}
+
+/** Columns of a section, or undefined for one. */
+function readCols(sect: El | undefined): PageSetup['columns'] {
+  const cols = kid(sect, 'cols');
+  const count = Math.min(Number(attr(cols, 'num') ?? 1) || 1, 10);
+  if (count < 2) return undefined;
+  return { count, space: twip(attr(cols, 'space')) ?? 36 };
+}
+
+/** A section as written in the document: its setup, header and footer references, and how it starts. */
+function sectionOf(sect: El | undefined): { page: PageSetup; refs: HeaderFooterRefs; continuous: boolean } {
+  const { width, height, margin } = readPage(sect);
+  const columns = readCols(sect);
+  return { page: { width, height, margin, ...(columns ? { columns } : {}) }, refs: hfRefs(sect), continuous: attr(kid(sect, 'type'), 'val') === 'continuous' };
 }
 
 function readBlocks(ctx: Context, part: Part, container: El): Block[] {
   const blocks: Block[] = [];
   for (const c of kids(container)) {
     if (c.localName === 'p') {
+      const outer = ctx.floating;
+      ctx.floating = [];
       blocks.push(readParagraph(ctx, part, c));
+      blocks.push(...ctx.floating);
+      ctx.floating = outer;
       // A section break inside a paragraph starts a new page (next-page sections).
       const sect = kid(kid(c, 'pPr'), 'sectPr');
       if (sect) {
-        if (Number(attr(kid(sect, 'cols'), 'num') ?? 1) > 1) ctx.warnings.add('COLUMNS_IGNORED');
-        if (attr(kid(sect, 'type'), 'val') !== 'continuous') {
-          const { width, height, margin } = readPage(sect);
-          blocks.push({ type: 'pageBreak', section: { width, height, margin }, hfRefs: hfRefs(sect) });
-        }
+        // Whether this break starts a new page depends on how the next section starts: decided in readDocx.
+        const own = sectionOf(sect);
+        blocks.push({ type: 'pageBreak', section: own.page, hfRefs: own.refs, startsContinuous: own.continuous });
       }
     } else if (c.localName === 'tbl') blocks.push(readTable(ctx, part, c));
     else if (c.localName === 'sdt') blocks.push(...readBlocks(ctx, part, kid(c, 'sdtContent') ?? c));
@@ -878,25 +991,62 @@ function readDocx(files: Record<string, Uint8Array>): ParsedDocx {
   const ctx = new Context(files);
   loadStyles(ctx);
   const docPart: Part = loadPart(ctx, 'word/document.xml');
+  for (const kind of ['footnote', 'endnote'] as const) {
+    const path = `word/${kind}s.xml`;
+    const xml = ctx.text(path);
+    if (!xml) continue;
+    const byId = new Map<string, El>();
+    for (const n of kids(parseXml(xml).documentElement as El, kind)) {
+      const type = attr(n, 'type');
+      if (type && type !== 'normal') continue; // separators
+      const id = attr(n, 'id');
+      if (id !== undefined) byId.set(id, n);
+    }
+    ctx.notes[kind] = { part: loadPart(ctx, path), byId };
+  }
   const body = kid(parseXml(ctx.text(docPart.path)!).documentElement as El, 'body');
   if (!body) throw new DocxError('CORRUPT_DOCX', 'missing body');
   const blocks = readBlocks(ctx, docPart, body);
   const sect = kid(body, 'sectPr');
   const page = readPage(sect);
-  if (Number(attr(kid(sect, 'cols'), 'num') ?? 1) > 1) ctx.warnings.add('COLUMNS_IGNORED');
   // Each section break carries the setup of the section it closes; the body's sectPr is the last one's.
-  const sections: Section[] = [];
-  const refs: HeaderFooterRefs[] = [];
+  const written: { page: PageSetup; refs: HeaderFooterRefs; continuous: boolean; blocks: Block[] }[] = [];
   let current: Block[] = [];
   for (const b of blocks) {
     if (b.type === 'pageBreak' && b.section) {
-      sections.push({ page: b.section, blocks: current });
-      refs.push(b.hfRefs ?? {});
+      written.push({ page: b.section, refs: b.hfRefs ?? {}, continuous: !!b.startsContinuous, blocks: current });
       current = [];
     } else current.push(b);
   }
-  sections.push({ page: { width: page.width, height: page.height, margin: page.margin }, blocks: current });
-  refs.push(hfRefs(sect));
+  written.push({ ...sectionOf(sect), blocks: current });
+  // A section that starts "continuous" shares the page with the one before: they are laid out as one,
+  // with the setup of the last. Columns are kept only when every part agrees on them.
+  const sections: Section[] = [];
+  const refs: HeaderFooterRefs[] = [];
+  let colCounts: number[] = [];
+  const closeCols = () => {
+    const last = sections.at(-1);
+    if (last && new Set(colCounts).size > 1) {
+      ctx.warnings.add('COLUMNS_IGNORED');
+      delete last.page.columns;
+    }
+  };
+  written.forEach((w, i) => {
+    if (i > 0 && w.continuous) {
+      const into = sections.at(-1)!;
+      into.blocks.push(...w.blocks);
+      into.page = { ...w.page };
+      refs[refs.length - 1] = { ...w.refs, ...clean(refs.at(-1)!) };
+    } else {
+      closeCols();
+      colCounts = [];
+      sections.push({ page: { ...w.page }, blocks: w.blocks });
+      refs.push(w.refs);
+    }
+    // An empty part (only the paragraph that holds the break) does not count.
+    if (w.blocks.some((b) => b.type !== 'paragraph' || b.inlines.some((x) => x.kind !== 'text' || x.text.trim()))) colCounts.push(w.page.columns?.count ?? 1);
+  });
+  closeCols();
 
   const parts = new Map<string, Block[] | undefined>();
   const readHfById = (id: string | undefined): Block[] | undefined => {
@@ -912,19 +1062,19 @@ function readDocx(files: Record<string, Uint8Array>): ParsedDocx {
     ctx.link = undefined;
     const part: Part = loadPart(ctx, target);
     const content = readBlocks(ctx, part, parseXml(xml).documentElement as El);
-    const hasText = content.some((b) => b.type !== 'paragraph' || b.inlines.some((i) => i.kind !== 'text' || i.text.trim()));
+    const hasText = content.some((b) => b.type !== 'paragraph' || b.inlines.some((i) => (i.kind === 'text' ? !!i.text.trim() : i.kind !== 'anchor' && i.kind !== 'note')));
     return hasText ? content : undefined;
   };
-  // Like Word, a section that names no header or footer keeps the previous section's; the first has none.
-  let header: string | undefined;
-  let footer: string | undefined;
+  // Like Word, a section that names no header or footer of a kind keeps the previous section's; the first has none.
+  const inherited: Omit<HeaderFooterRefs, 'titlePg'> = {};
+  const keys = ['header', 'footer', 'firstHeader', 'firstFooter', 'evenHeader', 'evenFooter'] as const;
   sections.forEach((section, i) => {
-    header = refs[i]!.header ?? header;
-    footer = refs[i]!.footer ?? footer;
-    section.header = readHfById(header);
-    section.footer = readHfById(footer);
+    for (const k of keys) inherited[k] = refs[i]![k] ?? inherited[k];
+    section.header = readHfById(inherited.header);
+    section.footer = readHfById(inherited.footer);
+    if (refs[i]!.titlePg) section.first = { header: readHfById(inherited.firstHeader), footer: readHfById(inherited.firstFooter) } satisfies HeaderFooter;
+    if (ctx.evenAndOdd) section.even = { header: readHfById(inherited.evenHeader), footer: readHfById(inherited.evenFooter) };
   });
-  if (kid(sect, 'titlePg')) ctx.warnings.add('FIRST_PAGE_HEADER_IGNORED');
 
   return {
     page: { width: page.width, height: page.height, margin: page.margin },
@@ -932,6 +1082,7 @@ function readDocx(files: Record<string, Uint8Array>): ParsedDocx {
     sections,
     defaultTab: ctx.defaultTab,
     warnings: [...ctx.warnings],
+    ...(ctx.endnotes.length ? { endnotes: ctx.endnotes } : {}),
     header: sections.at(-1)!.header,
     footer: sections.at(-1)!.footer,
     headerDistance: page.header,

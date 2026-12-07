@@ -3,7 +3,7 @@
  * and nothing said so.
  */
 import { describe, expect, it } from 'vitest';
-import { Bookmark, Document, ExternalHyperlink, InternalHyperlink, Packer, Paragraph, TextRun } from 'docx';
+import { Document, ExternalHyperlink, InternalHyperlink, Packer, Paragraph, TextRun } from 'docx';
 import { strToU8, zipSync } from 'fflate';
 import { wordToPdf } from '@hilvana/office';
 
@@ -60,6 +60,15 @@ describe('Word hyperlinks', () => {
     expect(found.map((l) => l.text).join(' ')).toBe(long);
   });
 
+  it('addresses with parentheses and non-Latin characters keep the PDF valid', async () => {
+    const url = 'https://ar.wikipedia.org/wiki/اللغة_(عربية)';
+    const rel = `<Relationship Id="l1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${url}" TargetMode="External"/>`;
+    const res = await wordToPdf(minimal('<w:p><w:hyperlink r:id="l1"><w:r><w:rPr><w:b/></w:rPr><w:t>Wikipedia</w:t></w:r></w:hyperlink></w:p>', rel));
+    const found = await links(res.pdf);
+    expect(found).toHaveLength(1);
+    expect(decodeURIComponent(found[0]!.url!)).toBe(url);
+  });
+
   it('a HYPERLINK field is a link too', async () => {
     const body = '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> HYPERLINK "https://example.com/campo" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>Campo</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r><w:r><w:t xml:space="preserve"> fuera</w:t></w:r></w:p>';
     const res = await wordToPdf(minimal(body));
@@ -67,9 +76,9 @@ describe('Word hyperlinks', () => {
   });
 
   it('links that cannot be kept stay as text and say so', async () => {
+    // A link to a bookmark the document does not have.
     const internal = await wordToPdf(await docx([
-      new Paragraph({ children: [new InternalHyperlink({ anchor: 'fin', children: [new TextRun('Ir al final')] })] }),
-      new Paragraph({ children: [new Bookmark({ id: 'fin', children: [new TextRun('Final')] })] }),
+      new Paragraph({ children: [new InternalHyperlink({ anchor: 'no-existe', children: [new TextRun('Ir al final')] })] }),
     ]));
     expect(await links(internal.pdf)).toEqual([]);
     expect(internal.warnings).toContain('INTERNAL_LINKS_SKIPPED');

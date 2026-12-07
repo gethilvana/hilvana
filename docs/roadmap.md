@@ -25,7 +25,7 @@ Detalle completo en el PRD del producto (versión 0.4). · Full detail in the pr
 - [ ] Agente integrado con enrutador de modelos (interfaz «Pídelo en palabras» en 0.24.0, probada en vivo con 12 planes reales en 0.25.1; falta encenderlo para todos) (solo instrucción y metadatos; proveedores con retención cero o mínima). Decisión D9b: gpt-oss-120b en Workers AI como principal, gpt-oss-20b al acercarse al tope de gasto y Groq de respaldo (`docs/agent-benchmark.md`). Diseño aprobado en `docs/agente-integrado.md` (decisiones D19 a D22)
 - [x] Imágenes → PDF en la web (PNG, JPEG y HEIC desde 0.23.0)
 - [x] PDF → imágenes (web, 0.19.0) y PDF → Word (web, CLI y MCP, 0.26.0; `docs/pdf-a-word.md`)
-- [ ] Word → PDF: cuadros de texto, notas al pie, columnas, encabezado de primera página
+- [x] Word → PDF: notas al pie y al final, columnas, encabezado de primera página y de páginas pares, texto de los cuadros de texto (0.29.15)
 - [ ] Arnés de calidad v1: corpus de PDFs, fidelidad, compresión, acierto del agente (corpus, OCR, tachado y compresión listos en el benchmark; arnés del agente corrido: 96,4 % con gpt-oss-120b, `docs/agent-benchmark.md`; falta SSIM)
 - [ ] Listado en directorios de servidores MCP
 
@@ -80,7 +80,7 @@ Detalle y verificación en [`docs/qa/auditoria-2026-11-24.md`](qa/auditoria-2026
 - [ ] P1 · Fuentes CJK y árabes cargadas bajo demanda desde el propio sitio
 - [ ] P2 · Reordenamiento bidireccional completo y párrafos `w:bidi`
 - [x] P2 · Hipervínculos web y de correo como enlaces (0.29.11)
-- [ ] P2 · Enlaces internos y títulos como marcadores
+- [x] P2 · Enlaces internos y títulos como marcadores (0.29.15)
 - [ ] P2 · Altura y sombreado de celdas combinadas verticalmente
 - [x] P1 · Compresión de escaneos: MozJPEG en el equipo; en escaneos Hilvana queda por debajo de Ghostscript sin perder OCR (`docs/compression.md`, 0.14.0)
 - [ ] Compresión, lo que falta frente a Ghostscript en el corpus de pdf.js (mediana 83,0 % contra 52,4 %): CCITT/JBIG2 en blanco y negro, JPEG 2000, imágenes pequeñas, recorte de fuentes incrustadas
