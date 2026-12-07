@@ -6,7 +6,7 @@ import type { RunStyle } from './model.js';
  * Open fonts that are metric-compatible with the common Office fonts, so line breaks and
  * page counts stay close to Word's. All are SIL OFL 1.1, distributed through Fontsource.
  */
-export type Family = 'carlito' | 'caladea' | 'arimo' | 'tinos' | 'cousine' | 'noto-sans-symbols-2' | 'hilvana-math';
+export type Family = 'carlito' | 'caladea' | 'arimo' | 'tinos' | 'cousine' | 'noto-sans-symbols-2' | 'hilvana-math' | 'hilvana-text';
 
 /** Last-resort fonts for symbols no text font has (✓ ✗ ☐ ★ ● → ≥ ≠ ∞ …), in fallback order. */
 const SYMBOL_FILES: [Family, string][] = [
@@ -55,9 +55,9 @@ async function readFontFile(family: Family, file: string): Promise<Uint8Array | 
   const path = await import('node:path');
   const require = createRequire(import.meta.url);
   try {
-    // The math font ships with this package (fonts/); the others come from their @fontsource packages.
+    // The math and text fonts ship with this package (fonts/); the others come from their @fontsource packages.
     const { fileURLToPath } = await import('node:url');
-    const dir = family === 'hilvana-math'
+    const dir = family === 'hilvana-math' || family === 'hilvana-text'
       ? fileURLToPath(new URL('../fonts/', import.meta.url))
       : path.join(path.dirname(require.resolve(`@fontsource/${family}/package.json`)), 'files');
     return new Uint8Array(await readFile(path.join(dir, file)));
@@ -196,6 +196,11 @@ export class FontManager {
  */
 export async function fallbackTextFonts(loader: FontLoader = nodeFontLoader): Promise<Uint8Array[]> {
   const out: Uint8Array[] = [];
+  // First, one font with Latin, Latin Extended, Vietnamese, Greek and Cyrillic together (Noto Sans,
+  // scripts/fonts/build-text-font.py): a form field is drawn with a single font, and a name like
+  // "Žofie Dvořáková" needs letters that Fontsource puts in two files (QA, 7 December 2026).
+  const text = await loader('hilvana-text', 'hilvana-text-400-normal.woff');
+  if (text) out.push(text);
   for (const subset of ['latin', 'latin-ext', 'greek', 'cyrillic', 'vietnamese']) {
     const bytes = await loader('carlito', `carlito-${subset}-400-normal.woff`);
     if (bytes) out.push(bytes);

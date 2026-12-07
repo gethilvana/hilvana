@@ -12,9 +12,11 @@ type Set = <K extends keyof Options>(key: K, value: Options[K]) => void;
 export function FormPanel({ s, form, o, set }: { s: Strings; form: FormInfo; o: Options; set: Set }) {
   const f = s.form;
   const values = o.formValues;
-  const put = (name: string, value: FormValue | undefined) => {
+  // An empty value means "leave as it is", except when the person asked to clear the field (`clear`).
+  const put = (name: string, value: FormValue | undefined, clear = false) => {
     const next = { ...values };
-    if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) delete next[name];
+    if (clear) next[name] = '';
+    else if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) delete next[name];
     else next[name] = value;
     set('formValues', next);
   };
@@ -26,7 +28,7 @@ export function FormPanel({ s, form, o, set }: { s: Strings; form: FormInfo; o: 
       <p class="hint">{f.how}</p>
       {form.xfa && <p class="hint">{f.xfa}</p>}
       <div class="field-group form-fields">
-        {form.fields.map((field, i) => <FieldInput key={field.name} s={s} id={`ff-${i}`} field={field} value={values[field.name]} onChange={(v) => put(field.name, v)} />)}
+        {form.fields.map((field, i) => <FieldInput key={field.name} s={s} id={`ff-${i}`} field={field} value={values[field.name]} onChange={(v, clear) => put(field.name, v, clear)} />)}
       </div>
       <p class="redact-status" role="status">{f.count(changed, editable.length)}</p>
       <Check label={f.flatten} hint={f.flattenHint} checked={o.formFlatten} onChange={(v) => set('formFlatten', v)} />
@@ -34,7 +36,7 @@ export function FormPanel({ s, form, o, set }: { s: Strings; form: FormInfo; o: 
   );
 }
 
-function FieldInput({ s, id, field, value, onChange }: { s: Strings; id: string; field: FormFieldInfo; value: FormValue | undefined; onChange: (v: FormValue | undefined) => void }) {
+function FieldInput({ s, id, field, value, onChange }: { s: Strings; id: string; field: FormFieldInfo; value: FormValue | undefined; onChange: (v: FormValue | undefined, clear?: boolean) => void }) {
   const f = s.form;
   const label = `${field.label ?? field.name}${field.required ? ` (${f.required})` : ''}`;
   const notes = [
@@ -43,15 +45,22 @@ function FieldInput({ s, id, field, value, onChange }: { s: Strings; id: string;
     field.maxLength !== undefined ? f.max(field.maxLength) : '',
   ].filter(Boolean).join(' · ');
   const hintId = `${id}-hint`;
-  const hint = notes ? <p class="hint" id={hintId}>{notes}</p> : null;
-  const disabled = field.readOnly || field.type === 'signature';
+  const locked = field.readOnly || field.type === 'signature';
+  // A field that came filled in shows empty here (this page does not read values out of the PDF), so
+  // leaving it empty keeps its value. Emptying it is a change of its own (QA, 7 December 2026).
+  const cleared = value === '';
+  const clearBox = field.hasValue && field.type !== 'checkbox' && !locked
+    ? <label class="check form-clear"><input type="checkbox" checked={cleared} onChange={(e) => onChange(undefined, e.currentTarget.checked)} /><span>{f.clearField}</span></label>
+    : null;
+  const hint = notes || clearBox ? <>{notes && <p class="hint" id={hintId}>{notes}</p>}{clearBox}</> : null;
+  const disabled = locked || cleared;
 
   if (field.type === 'checkbox') {
     const checked = typeof value === 'boolean' ? value : field.hasValue;
     return (
       <div class="field">
         <label class="check">
-          <input type="checkbox" checked={checked} disabled={disabled} aria-describedby={hint ? hintId : undefined} onChange={(e) => onChange(e.currentTarget.checked === field.hasValue ? undefined : e.currentTarget.checked)} />
+          <input type="checkbox" checked={checked} disabled={disabled} aria-describedby={notes ? hintId : undefined} onChange={(e) => onChange(e.currentTarget.checked === field.hasValue ? undefined : e.currentTarget.checked)} />
           <span>{label}</span>
         </label>
         {hint}
@@ -62,7 +71,7 @@ function FieldInput({ s, id, field, value, onChange }: { s: Strings; id: string;
     const multiple = field.type === 'list';
     const chosen = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
     return (
-      <fieldset class="checks" aria-describedby={hint ? hintId : undefined}>
+      <fieldset class="checks" aria-describedby={notes ? hintId : undefined}>
         <legend>{label}</legend>
         {(field.options ?? []).map((opt) => (
           <label key={opt} class="check">
@@ -83,7 +92,7 @@ function FieldInput({ s, id, field, value, onChange }: { s: Strings; id: string;
     return (
       <div class="field">
         <label for={id}>{label}</label>
-        <select id={id} value={typeof value === 'string' ? value : ''} disabled={disabled} aria-describedby={hint ? hintId : undefined} onChange={(e) => onChange(e.currentTarget.value || undefined)}>
+        <select id={id} value={typeof value === 'string' ? value : ''} disabled={disabled} aria-describedby={notes ? hintId : undefined} onChange={(e) => onChange(e.currentTarget.value || undefined)}>
           <option value="">{f.choose}</option>
           {(field.options ?? []).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
         </select>
@@ -98,8 +107,8 @@ function FieldInput({ s, id, field, value, onChange }: { s: Strings; id: string;
     <div class="field">
       <label for={id}>{label}</label>
       {field.multiline
-        ? <textarea id={id} rows={3} value={text} disabled={disabled} maxLength={field.maxLength} aria-describedby={hint ? hintId : undefined} onInput={(e) => onChange(e.currentTarget.value)} />
-        : <input id={id} type="text" value={text} disabled={disabled} maxLength={field.maxLength} list={listId} autocomplete="off" aria-describedby={hint ? hintId : undefined} onInput={(e) => onChange(e.currentTarget.value)} />}
+        ? <textarea id={id} rows={3} value={text} disabled={disabled} maxLength={field.maxLength} aria-describedby={notes ? hintId : undefined} onInput={(e) => onChange(e.currentTarget.value)} />
+        : <input id={id} type="text" value={text} disabled={disabled} maxLength={field.maxLength} list={listId} autocomplete="off" aria-describedby={notes ? hintId : undefined} onInput={(e) => onChange(e.currentTarget.value)} />}
       {listId && <datalist id={listId}>{(field.options ?? []).map((opt) => <option key={opt} value={opt} />)}</datalist>}
       {hint}
     </div>

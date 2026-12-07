@@ -71,7 +71,8 @@ test('a page that hits the size limit says which, and the resolution it got', as
   await page.getByLabel('Formato').selectOption('png');
   await page.getByLabel('Resolución').selectOption('300');
   await runTool(page);
-  await expect(page.locator('.result')).toContainText('2 imágenes a 300 ppp.');
+  await expect(page.locator('.result')).toContainText('2 imágenes · resolución pedida: 300 ppp.');
+  await expect(page.locator('.result')).not.toContainText('imágenes a 300 ppp');
   await expect(page.locator('.result')).toContainText('La página 1 es muy grande: salió a 6000 × 1667 píxeles, unos 240 ppp');
   await expect(page.locator('.result')).not.toContainText('La página 2');
   expect(size((await save(page, 0)).bytes)).toMatchObject({ w: 6000, h: 1667 });

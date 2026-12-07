@@ -360,7 +360,7 @@ export function App() {
           outputs.push({ name: `${stem}-${lang === 'es' ? 'pagina' : 'page'}-${String(n).padStart(width, '0')}.${options.imgFormat}`, bytes: img.bytes, pageCount: 1, type, width: img.width, height: img.height });
         }
         // Pages that hit the size limit say so, with the resolution they got (QA, 7 December 2026, EX-06).
-        res = { outputs, notes: [s.toimages.done(outputs.length, options.imgDpi), ...limited.map((l) => s.toimages.limited(l.page, l.width, l.height, l.dpi))], warnings: [], zipName: `${stem}-${lang === 'es' ? 'imagenes' : 'images'}.zip` };
+        res = { outputs, notes: [limited.length ? s.toimages.doneRequested(outputs.length, options.imgDpi) : s.toimages.done(outputs.length, options.imgDpi), ...limited.map((l) => s.toimages.limited(l.page, l.width, l.height, l.dpi))], warnings: [], zipName: `${stem}-${lang === 'es' ? 'imagenes' : 'images'}.zip` };
       } else if (tool.id === 'extract') {
         const where = pagesExpr(options.extractPages);
         const r = await engine.extractImages(first!.id, where && where !== 'all' ? where : undefined, lang);

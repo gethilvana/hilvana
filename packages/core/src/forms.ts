@@ -206,6 +206,7 @@ export function checkFormValue(field: FormFieldInfo, value: FormValue): { code: 
     case 'list': {
       const values = Array.isArray(value) ? value : typeof value === 'string' ? [value] : undefined;
       if (!values) return { code: 'FORM_VALUE_TYPE', details: { ...d, expected: 'option' } };
+      if (isClear(value)) return undefined; // "" or []: clears the choice
       if (values.length > 1 && !field.multiple) return { code: 'FORM_ONE_OPTION', details: d };
       if (field.editable) return undefined;
       const bad = values.find((v) => !matchOption(field.options ?? [], v));
@@ -213,6 +214,9 @@ export function checkFormValue(field: FormFieldInfo, value: FormValue): { code: 
     }
   }
 }
+
+/** An empty text or an empty list: clears a field that already has a value. */
+const isClear = (value: FormValue) => value === '' || (Array.isArray(value) && (value.length === 0 || (value.length === 1 && value[0] === '')));
 
 /** Options match exactly, or ignoring case and accents ("si" matches "Sí"). */
 function matchOption(options: string[], value: string): string | undefined {
@@ -264,7 +268,10 @@ export async function fillForm(bytes: Uint8Array, values: Record<string, FormVal
     const cps = [...text].map((c) => c.codePointAt(0)!).filter((cp) => cp > 32);
     const face = fallback.find((f) => cps.every((cp) => f.has(cp)));
     if (face) return face.font;
-    // No single font has them all (say, Greek and Latin letters in one field): name what the closest one lacks.
+    // Characters no font has at all (Arabic, Chinese…): say so, without suggesting to split the field.
+    const none = [...new Set([...text].filter((c) => c.codePointAt(0)! > 32 && !fallback!.some((f) => f.has(c.codePointAt(0)!))))];
+    if (none.length) throw new HilvanaError('UNSUPPORTED_CHARACTERS', { chars: none.join('') });
+    // Each character is in some font but none has them all: name what the closest one lacks.
     const best = fallback.reduce((a, f) => (cps.filter((cp) => f.has(cp)).length > cps.filter((cp) => a.has(cp)).length ? f : a), fallback[0]!);
     throw new HilvanaError('FORM_MIXED_SCRIPTS', { chars: [...new Set([...text].filter((c) => c.codePointAt(0)! > 32 && !best?.has(c.codePointAt(0)!)))].join('') });
   };
@@ -289,6 +296,10 @@ export async function fillForm(bytes: Uint8Array, values: Record<string, FormVal
     } else if (f instanceof PDFCheckBox) {
       const on = typeof value === 'boolean' ? value : TRUE.has(String(value).trim().toLowerCase());
       if (on) f.check(); else f.uncheck();
+    } else if (isClear(value) && (f instanceof PDFRadioGroup || f instanceof PDFDropdown || f instanceof PDFOptionList)) {
+      // Clearing a choice that came filled in (QA, 7 December 2026).
+      f.clear();
+      if (!(f instanceof PDFRadioGroup)) f.updateAppearances(await fontFor(''));
     } else if (f instanceof PDFRadioGroup) {
       f.select(matchOption(f.getOptions(), String(Array.isArray(value) ? value[0] : value))!);
     } else if (f instanceof PDFDropdown) {

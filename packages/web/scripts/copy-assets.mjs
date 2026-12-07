@@ -30,6 +30,8 @@ for (const [family, files] of [
 
 // Mathematical symbols (≥ ≤ ≠ ±): a cut-down Noto Sans Math that ships with @hilvana/office.
 cpSync(new URL('../../office/fonts/', import.meta.url).pathname, path.join(pub, 'fonts', 'hilvana-math'), { recursive: true });
+// Latin (with Extended), Greek and Cyrillic in one font, for form fields and stamps: a merged Noto Sans.
+cpSync(new URL('../../office/fonts/', import.meta.url).pathname, path.join(pub, 'fonts', 'hilvana-text'), { recursive: true });
 
 const pdfjs = path.dirname(require.resolve('pdfjs-dist/package.json'));
 rmSync(path.join(pub, 'pdfjs'), { recursive: true, force: true });

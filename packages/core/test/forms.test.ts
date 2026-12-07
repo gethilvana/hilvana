@@ -90,6 +90,38 @@ describe('forms', () => {
   });
 });
 
+describe('values in other alphabets, and clearing', () => {
+  const textFont = () => [new Uint8Array(readFileSync(new URL('../../office/fonts/hilvana-text-400-normal.woff', import.meta.url)))];
+  async function prefilled() {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([400, 300]);
+    const form = doc.getForm();
+    const t = form.createTextField('contact'); t.setText('HILVANA FIELD QA 6273'); t.addToPage(page, { x: 20, y: 220, width: 300, height: 24 });
+    const d = form.createDropdown('ciudad'); d.addOptions(['Bogotá', 'Medellín']); d.select('Bogotá'); d.addToPage(page, { x: 20, y: 170, width: 200, height: 24 });
+    const r = form.createRadioGroup('tipo'); r.addOptionToPage('A', page, { x: 20, y: 120 }); r.addOptionToPage('B', page, { x: 60, y: 120 }); r.select('A');
+    form.createTextField('nombre').addToPage(page, { x: 20, y: 60, width: 300, height: 24 });
+    return doc.save();
+  }
+
+  // QA, 7 December 2026: refused with "separate the alphabets" although every letter is Latin.
+  it('fills Latin Extended, Greek and Cyrillic in one field with one font', async () => {
+    const { bytes } = await fillForm(await prefilled(), { nombre: 'Žofie Dvořáková · Ελένη · Ольга' }, { fonts: textFont });
+    expect((await PDFDocument.load(bytes)).getForm().getTextField('nombre').getText()).toBe('Žofie Dvořáková · Ελένη · Ольга');
+  });
+
+  it('characters no font has are named, without asking to split the field', async () => {
+    await expect(fillForm(await prefilled(), { nombre: 'José 日本' }, { fonts: textFont })).rejects.toMatchObject({ code: 'UNSUPPORTED_CHARACTERS', details: { chars: '日本' } });
+  });
+
+  it('an empty value clears a text field, a dropdown and radio buttons that came filled in', async () => {
+    const { bytes } = await fillForm(await prefilled(), { contact: '', ciudad: '', tipo: [] });
+    const form = (await PDFDocument.load(bytes)).getForm();
+    expect(form.getTextField('contact').getText() ?? '').toBe('');
+    expect(form.getDropdown('ciudad').getSelected()).toEqual([]);
+    expect(form.getRadioGroup('tipo').getSelected()).toBeUndefined();
+  });
+});
+
 describe('files from other tools', () => {
   // QA, 7 December 2026 (EX-09): a form whose resources name Helvetica "/Helv" came back with fields
   // set in "/Helvetica", a name the form did not define; Poppler: "Unknown font tag 'Helvetica'".
