@@ -29,10 +29,10 @@
   "vars": {
     "AGENT_ENABLED": "test",
     "BUDGET_USD": "10",
-    "PAID_BUDGET_USD": "20",
+    "PAID_BUDGET_USD": "10",
     "SWITCH_AT": "0.8",
-    "POLAR_ORG_ID": "cea56c1c-2e5e-427b-992e-f50668d7aa6e",
-    "POLAR_API": "https://sandbox-api.polar.sh",
+    "POLAR_ORG_ID": "f6a50d7c-0458-4f31-b803-dcfc4fdf2c0f",
+    "POLAR_API": "https://api.polar.sh",
     "FAIR_USE_PLANS": "500"
   },
   "workers_dev": true,
