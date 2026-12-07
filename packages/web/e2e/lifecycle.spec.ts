@@ -23,7 +23,9 @@ test('Word conversion works offline once its fonts were used', async ({ page, co
 // QA report of 7 December 2026 (R13b, EX-01): offline before Word's fonts were ever fetched, the row showed
 // "No font files found for carlito" in English and stayed broken after reconnecting; in Merge the result
 // said "Done" with the Word file missing.
-test('Word offline before its first use: says to connect, retries by itself, and Merge says the PDF is partial', async ({ page, context }) => {
+test('Word offline before its first use: says to connect, retries by itself, and Merge says the PDF is partial', async ({ page, context, browserName }) => {
+  // Firefox's offline emulation does not reach the service worker's own requests: they still get through.
+  test.skip(browserName === 'firefox', 'offline emulation does not cover service worker requests in Firefox');
   test.setTimeout(120_000); // converts the same Word file twice, the second time after reconnecting
   await open(page, 'merge');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -47,7 +49,9 @@ test('Word offline before its first use: says to connect, retries by itself, and
 });
 
 // EX-03: offline, the policy pages loaded the app's page under their own folder and stayed blank.
-test('offline, the policy pages open, and other pages say they need a connection', async ({ page, context }) => {
+test('offline, the policy pages open, and other pages say they need a connection', async ({ page, context, browserName }) => {
+  // Firefox's offline emulation does not reach the service worker's own requests: they still get through.
+  test.skip(browserName === 'firefox', 'offline emulation does not cover service worker requests in Firefox');
   await open(page, 'merge');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
