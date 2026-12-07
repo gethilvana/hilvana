@@ -27,6 +27,8 @@ export type ToWorker =
   | { type: 'add'; id: string; name: string; bytes: Uint8Array; lang: Lang }
   | { type: 'remove'; id: string }
   | { type: 'unlock'; id: string; password: string; lang: Lang }
+  /** Reads a file already added again (a Word file that failed offline, now that there is a connection). */
+  | { type: 'retry'; id: string; lang: Lang }
   | { type: 'run'; job: number; recipe: unknown; files: { id: string; name: string; password?: string }[]; lang: Lang; ocrWords?: Record<number, PageWords> }
   | { type: 'ocrPage'; job: number; data: Uint8ClampedArray; width: number; height: number; toPage: [number, number, number, number, number, number]; dpi: number; language: 'spa' | 'eng'; lang: Lang }
   | { type: 'certificate'; job: number; id: string; password: string; lang: Lang }
@@ -54,7 +56,8 @@ export interface CheckedPlan {
 }
 
 export type FromWorker =
-  | { type: 'added'; id: string; kind: Kind; info?: PdfInfo; preview?: Uint8Array; warnings?: string[]; error?: string; needsPassword?: boolean }
+  /** `retryOnline`: the file could not be read for lack of a connection (Word fonts not downloaded yet); add it again when back online. */
+  | { type: 'added'; id: string; kind: Kind; info?: PdfInfo; preview?: Uint8Array; warnings?: string[]; error?: string; needsPassword?: boolean; retryOnline?: boolean }
   | { type: 'done'; job: number; outputs: Output[]; notes: string[]; warnings: string[]; pending?: number; unchanged?: boolean; kept?: number; scanned?: number[]; missed?: boolean; barely?: boolean }
   | { type: 'certificate'; job: number; info: CertificateInfo }
   | { type: 'described'; job: number; steps: string[] }

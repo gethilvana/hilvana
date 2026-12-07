@@ -44,11 +44,29 @@ self.addEventListener('fetch', (event) => {
       return res;
     } catch {
       if (req.mode === 'navigate') {
-        const index = (await (await caches.open(SHELL_CACHE)).match('./', opts)) ?? (await caches.match('./', opts));
-        if (index) return index;
+        // The app answers for its own address only. Another page of the site (the product page) is not
+        // the app: serving the app's page there loads nothing (its files resolve under that folder).
+        const root = new URL('./', self.location.href).pathname;
+        if (url.pathname === root || url.pathname === `${root}index.html`) {
+          const index = (await (await caches.open(SHELL_CACHE)).match('./', opts)) ?? (await caches.match('./', opts));
+          if (index) return index;
+        }
+        return offlinePage(url.pathname.startsWith(`${root}en/`) ? 'en' : 'es', root);
       }
       // Offline and not cached: answer like a server would, instead of an error the browser reports.
       return new Response('', { status: 503, statusText: 'Offline' });
     }
   })());
 });
+
+/** A page that says this page needs a connection, with a way back to the tools, in the page's language. */
+function offlinePage(lang, root) {
+  const t = lang === 'en'
+    ? { title: 'Not available offline', body: 'This page needs an internet connection. The tools work without one.', back: 'Back to the tools' }
+    : { title: 'No disponible sin conexión', body: 'Esta página necesita conexión a internet. Las herramientas sí funcionan sin conexión.', back: 'Volver a las herramientas' };
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.title} · Hilvana</title><link rel="icon" href="${root}icon.svg" type="image/svg+xml">`
+    + '<style>body{font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1.25rem;color:#1a1a18;background:#fafaf8}'
+    + 'a{color:#0f7d74}@media (prefers-color-scheme:dark){body{color:#e8e8e4;background:#0e0f0e}a{color:#4fb8ae}}</style></head>'
+    + `<body><h1>${t.title}</h1><p>${t.body}</p><p><a href="${root}${lang === 'en' ? '?lang=en' : ''}">${t.back}</a></p></body></html>`;
+  return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}

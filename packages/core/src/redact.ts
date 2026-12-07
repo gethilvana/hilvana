@@ -7,7 +7,7 @@ import jpeg from 'jpeg-js';
 import { Font, Encodings, type FontNames } from '@pdf-lib/standard-fonts';
 import { HilvanaError } from './errors.js';
 import { ContentSyntaxError, parseContent, rewriteContent, serializeOp, type Op, type Operand } from './content.js';
-import { components, decodeStream, encodeJpeg, removeUnreachable } from './compress.js';
+import { components, decodable, decodeStream, encodeJpeg, jpegBytes, removeUnreachable } from './compress.js';
 import { dropSignatures, load, type PdfBytes } from './operations.js';
 
 /**
@@ -212,8 +212,6 @@ function paintImage(doc: PDFDocument, img: PDFRawStream, boxes: Box[]): PDFRawSt
   const H = dict.lookupMaybe(PDFName.of('Height'), PDFNumber)?.asNumber() ?? 0;
   const bpc = dict.lookupMaybe(PDFName.of('BitsPerComponent'), PDFNumber)?.asNumber() ?? 8;
   if (!W || !H) return undefined;
-  const filter = dict.get(PDFName.of('Filter'));
-  const f = filter instanceof PDFArray ? filter.asArray().map((x) => (x as PDFName).asString()) : filter instanceof PDFName ? [filter.asString()] : [];
   const clip = (b: Box) => ({ x0: Math.max(0, Math.floor(b.x0)), y0: Math.max(0, Math.floor(b.y0)), x1: Math.min(W, Math.ceil(b.x1)), y1: Math.min(H, Math.ceil(b.y1)) });
   const copy = () => {
     const d = dict.clone(doc.context);
@@ -222,12 +220,14 @@ function paintImage(doc: PDFDocument, img: PDFRawStream, boxes: Box[]): PDFRawSt
   };
 
   let out: PDFRawStream | undefined;
-  if (f.length === 1 && f[0] === '/DCTDecode' && bpc === 8) {
+  // Text and lossless filters around the codec (ASCII85 + Flate, as ReportLab writes scans) are undone first.
+  const jpg = jpegBytes(img);
+  if (jpg && bpc === 8) {
     const n = components(doc, dict.get(PDFName.of('ColorSpace')));
     if (n !== 1 && n !== 3) return undefined; // CMYK JPEGs and others: removed whole instead
     let px: { data: Uint8Array; width: number; height: number };
     try {
-      px = jpeg.decode(img.contents, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 1024, maxResolutionInMP: 200 }) as typeof px;
+      px = jpeg.decode(jpg, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 1024, maxResolutionInMP: 200 }) as typeof px;
     } catch {
       return undefined;
     }
@@ -242,7 +242,7 @@ function paintImage(doc: PDFDocument, img: PDFRawStream, boxes: Box[]): PDFRawSt
     d.set(PDFName.of('ColorSpace'), PDFName.of('DeviceRGB'));
     d.delete(PDFName.of('Decode'));
     out = streamWith(doc, encodeJpeg(px.data, px.width, px.height, 92), d);
-  } else if (f.length === 0 || (f.length === 1 && f[0] === '/FlateDecode')) {
+  } else if (!jpg && decodable(img)) {
     const raw = decodeStream(img);
     if (!raw) return undefined;
     const isMask = String(dict.get(PDFName.of('ImageMask'))) === 'true';
@@ -304,6 +304,8 @@ interface Scope {
   counters: Counters;
   strict: boolean;
   fonts: Map<PDFDict, FontInfo>;
+  /** Images an area touched, as they were before: the redacted page must no longer reach them. */
+  touched: Set<PDFRef>;
 }
 
 /**
@@ -533,9 +535,15 @@ function redactStream(scope: Scope, src: Uint8Array, resources: PDFDict | undefi
       ownResources().lookup(PDFName.of('XObject'), PDFDict).set(PDFName.of(name), doc.context.register(painted));
       counters.imagesPainted++;
     } else {
-      for (const op of ops) if ((op as Op & { image?: string }).image === name) replace.set(op, []);
+      // Removed whole: every draw of it here goes, and so does its entry in the resources, so the
+      // file no longer holds it (an image left in the resources stays in the file, undrawn but readable).
+      for (const op of ops) {
+        if (op.op === 'Do' && op.args[0]?.type === 'name' && op.args[0].value === name) replace.set(op, []);
+      }
+      ownResources().lookup(PDFName.of('XObject'), PDFDict).delete(PDFName.of(name));
       counters.imagesRemoved++;
     }
+    scope.touched.add(p.ref);
   }
 
   if (!replace.size && !resCloned) return undefined;
@@ -582,12 +590,13 @@ export async function redactOnce(bytes: PdfBytes, opts: RedactOptions, strict: S
     byPage.set(a.page, [...(byPage.get(a.page) ?? []), toBox(a)]);
   }
   const fonts = new Map<PDFDict, FontInfo>();
+  const touched = new Set<PDFRef>();
   const [r, g, b] = parseColor(opts.color);
   for (const [n, rects] of byPage) {
     const page = pages[n - 1]!;
     const node = page.node;
     const src = pageContent(doc, node);
-    const done = redactStream({ doc, rects, counters, strict: strict.has(n), fonts }, src, node.Resources(), IDENTITY, 0);
+    const done = redactStream({ doc, rects, counters, strict: strict.has(n), fonts, touched }, src, node.Resources(), IDENTITY, 0);
     const boxes = rects.map((x) => `${x.x0} ${x.y0} ${x.x1 - x.x0} ${x.y1 - x.y0} re`).join(' ');
     const fill = `\nq ${r} ${g} ${b} rg ${boxes} f Q\n`;
     const body = done ? done.bytes : src;
@@ -627,11 +636,41 @@ export async function redactOnce(bytes: PdfBytes, opts: RedactOptions, strict: S
   catalog.delete(PDFName.of('MarkInfo'));
   dropSignatures(doc);
   removeUnreachable(doc);
+  // The pictures under an area, as they were, must not be reachable from the page any more: not drawn,
+  // not left in its resources or a form's. Otherwise the file would still hold what was covered.
+  for (const n of byPage.keys()) {
+    const left = reachableFrom(doc, pages[n - 1]!.node.Resources(), pages[n - 1]!.node.get(PDFName.of('Annots')), touched);
+    if (left) throw new HilvanaError('REDACTION_INCOMPLETE', { pages: String(n), reason: 'an image under an area is still in the file' });
+  }
   const out = await doc.save({ useObjectStreams: true });
   return {
     bytes: out,
     report: { areas: opts.areas.length, pages: [...byPage.keys()].sort((x, y) => x - y), ...counters, annotations, structureRemoved, strictPass: strict.size > 0 },
   };
+}
+
+/** True when one of `targets` can be reached from a page's resources (inherited ones included) or annotations. */
+function reachableFrom(doc: PDFDocument, resources: PDFDict | undefined, annots: PDFObject | undefined, targets: Set<PDFRef>): boolean {
+  if (!targets.size) return false;
+  const seen = new Set<PDFObject>();
+  const walk = (o: PDFObject | undefined): boolean => {
+    if (!o || seen.has(o)) return false;
+    seen.add(o);
+    if (o instanceof PDFRef) {
+      if (targets.has(o)) return true;
+      return walk(doc.context.lookup(o));
+    }
+    if (o instanceof PDFArray) return o.asArray().some(walk);
+    const dict = o instanceof PDFDict ? o : o instanceof PDFRawStream ? o.dict : undefined;
+    if (!dict) return false;
+    for (const [k, v] of dict.entries()) {
+      // Up the tree (Parent, P) leads to every page: only what this page holds counts.
+      if (k === PDFName.of('Parent') || k === PDFName.of('P')) continue;
+      if (walk(v)) return true;
+    }
+    return false;
+  };
+  return walk(resources) || walk(annots);
 }
 
 /**
@@ -862,7 +901,13 @@ export async function findText(bytes: PdfBytes, query: TextQuery): Promise<TextM
           matches.push({
             page: n,
             text: m[0],
-            areas: lines.map((l) => ({ page: n, x: l.x0 - 0.5, y: l.y0, width: l.x1 - l.x0 + 1, height: l.y1 - l.y0 })),
+            // A little room above and below: on a scan, the letters in the picture can reach past the
+            // box of the text layer over them (OCR places it from the word's outline), and their tops
+            // would show above the bar. Not enough to take a glyph from the line above or below.
+            areas: lines.map((l) => {
+              const h = l.y1 - l.y0;
+              return { page: n, x: l.x0 - 0.5, y: l.y0 - h * 0.05, width: l.x1 - l.x0 + 1, height: h * 1.2 };
+            }),
           });
         }
       }

@@ -9,6 +9,7 @@ Encrypted copies of `packages/web/e2e/fixtures/factura-noviembre.pdf` (3 pages),
 | permisos-aes256-objstm.pdf | yes | — | AES-256 with object streams |
 | contrasena-aes256.pdf | no | `abierto` | AES-256 |
 | contrasena-rc4-128.pdf | no | `abierto` | RC4-128 |
+| contrasena-aes256-pypdf.pdf | no | `abierto` | AES-256 made with pypdf 6.17, which writes the permissions unsigned (`/P 4294967292`) |
 | certificado-no-soportado.pdf | — | — | AES-128 with the handler renamed to `/PubSec__`, standing in for certificate-based encryption (not supported) |
 
 The owner password of every file is `dueno`.

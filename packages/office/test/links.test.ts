@@ -60,6 +60,13 @@ describe('Word hyperlinks', () => {
     expect(found.map((l) => l.text).join(' ')).toBe(long);
   });
 
+  it('a simple HYPERLINK field (w:fldSimple) is a link too', async () => {
+    const body = '<w:p><w:fldSimple w:instr=" HYPERLINK &quot;https://example.com/field-simple&quot; "><w:r><w:rPr><w:b/></w:rPr><w:t>Sitio simple</w:t></w:r></w:fldSimple><w:r><w:t xml:space="preserve"> y texto</w:t></w:r></w:p>';
+    const res = await wordToPdf(minimal(body));
+    expect(res.warnings).toEqual([]);
+    expect(await links(res.pdf)).toEqual([{ page: 1, url: 'https://example.com/field-simple', text: 'Sitio simple' }]);
+  });
+
   it('addresses with parentheses and non-Latin characters keep the PDF valid', async () => {
     const url = 'https://ar.wikipedia.org/wiki/اللغة_(عربية)';
     const rel = `<Relationship Id="l1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${url}" TargetMode="External"/>`;

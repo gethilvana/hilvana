@@ -35,7 +35,8 @@ describe('unlock', () => {
     },
   );
 
-  it.each(['contrasena-aes256.pdf', 'contrasena-rc4-128.pdf'])('%s: asks for the password, rejects a wrong one, opens with the right one', async (name) => {
+  // contrasena-aes256-pypdf.pdf: permissions written unsigned (QA, 7 December 2026, EX-05).
+  it.each(['contrasena-aes256.pdf', 'contrasena-rc4-128.pdf', 'contrasena-aes256-pypdf.pdf'])('%s: asks for the password, rejects a wrong one, opens with the right one', async (name) => {
     const bytes = await read(name);
     await expect(unlock(bytes)).rejects.toMatchObject({ code: 'PASSWORD_REQUIRED' });
     await expect(unlock(bytes, 'mala')).rejects.toMatchObject({ code: 'WRONG_PASSWORD' });

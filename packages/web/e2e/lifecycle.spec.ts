@@ -20,6 +20,53 @@ test('Word conversion works offline once its fonts were used', async ({ page, co
   expect((await pageTexts((await download(page)).bytes))[0]).toContain('Contrato de prestación de servicios');
 });
 
+// QA report of 7 December 2026 (R13b, EX-01): offline before Word's fonts were ever fetched, the row showed
+// "No font files found for carlito" in English and stayed broken after reconnecting; in Merge the result
+// said "Done" with the Word file missing.
+test('Word offline before its first use: says to connect, retries by itself, and Merge says the PDF is partial', async ({ page, context, browserName }) => {
+  // Firefox's offline emulation does not reach the service worker's own requests: they still get through.
+  test.skip(browserName === 'firefox', 'offline emulation does not cover service worker requests in Firefox');
+  test.setTimeout(120_000); // converts the same Word file twice, the second time after reconnecting
+  await open(page, 'merge');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.reload();
+  await addFiles(page, 'factura-octubre.pdf', 'contrato.docx', 'factura-noviembre.pdf');
+  const row = page.locator('.file', { hasText: 'contrato.docx' });
+  await expect(row.locator('.file-error')).toContainText('Conéctate a internet');
+  await runTool(page);
+  await expect(page.locator('#result-title')).toHaveText('PDF parcial · faltan archivos de la lista');
+  expect((await download(page)).pdf.getPageCount()).toBe(5);
+  // Back online, the same row converts without being added again.
+  await context.setOffline(false);
+  await expect(row.locator('.file-error')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('.file-meta', { hasText: /Leyendo|Reading/ })).toHaveCount(0, { timeout: 30_000 });
+  await runTool(page);
+  await expect(page.locator('#result-title')).not.toContainText('parcial');
+  expect((await download(page)).pdf.getPageCount()).toBeGreaterThan(5);
+});
+
+// EX-03: offline, the policy pages loaded the app's page under their own folder and stayed blank.
+test('offline, the policy pages open, and other pages say they need a connection', async ({ page, context, browserName }) => {
+  // Firefox's offline emulation does not reach the service worker's own requests: they still get through.
+  test.skip(browserName === 'firefox', 'offline emulation does not cover service worker requests in Firefox');
+  await open(page, 'merge');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.goto('./terminos/');
+  await expect(page.locator('h1')).toContainText('Términos');
+  await page.goto('./en/privacy/');
+  await expect(page.locator('h1')).toContainText('Privacy');
+  await page.goto('./acerca/');
+  await expect(page.locator('h1')).toHaveText('No disponible sin conexión');
+  await page.getByRole('link', { name: 'Volver a las herramientas' }).click();
+  await expect(page.locator('.drop')).toBeVisible();
+});
+
 test('OCR works offline once it was used', async ({ page, context }) => {
   await open(page, 'ocr');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -46,7 +93,7 @@ test('the service worker never stores documents or results', async ({ page }) =>
     return urls;
   });
   expect(cached.length).toBeGreaterThan(5);
-  for (const u of cached) expect(u).toMatch(/^\/($|index\.html|manifest\.webmanifest|icon[\w-]*\.(svg|png)|assets\/|fonts\/|pdfjs\/)/);
+  for (const u of cached) expect(u).toMatch(/^\/($|index\.html|manifest\.webmanifest|icon[\w-]*\.(svg|png)|assets\/|fonts\/|pdfjs\/|legal\/legal\.css$|(privacidad|terminos|seguridad|en\/(privacy|terms|security))\/$)/);
 });
 
 /** Serves a copy of the build from a temp folder, so a test can "deploy" a new version. */

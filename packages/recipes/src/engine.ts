@@ -707,6 +707,7 @@ async function apply(
       const pagesList = report.pages.join(', ');
       ctx.notes.push(t(lang, 'note.redact', { matches: matches.length, areas: step.areas?.length ?? 0, pages: pagesList }));
       ctx.notes.push(t(lang, 'note.redactChecked'));
+      if (report.imagesPainted) ctx.notes.push(t(lang, 'note.redactImagesPainted', { count: report.imagesPainted }));
       if (report.imagesRemoved) ctx.notes.push(t(lang, 'note.redactImagesRemoved', { count: report.imagesRemoved }));
       if (report.structureRemoved) ctx.notes.push(t(lang, 'note.redactStructure'));
       return bytes;

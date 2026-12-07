@@ -31,7 +31,9 @@ export type HilvanaErrorCode =
   | 'FORM_MIXED_SCRIPTS'
   | 'CROP_TOO_SMALL'
   /** The OCR engine or a language model could not be downloaded (offline, before its first use). */
-  | 'OCR_ASSETS_UNAVAILABLE';
+  | 'OCR_ASSETS_UNAVAILABLE'
+  /** The fonts for converting Word could not be downloaded (offline, before their first use). */
+  | 'WORD_FONTS_UNAVAILABLE';
 
 /** Error with a stable code so every surface (web, CLI, MCP) can localize it. */
 export class HilvanaError extends Error {
