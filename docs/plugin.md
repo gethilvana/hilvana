@@ -34,23 +34,25 @@ claude plugin validate .                           # el marketplace
 
 ## Directorio de Anthropic · Anthropic's directory
 
-El [directorio](https://claude.ai/directory) es el catálogo de plugins de claude.ai y Cowork. Un plugin publicado ahí también se carga en Claude Code (como `hilvana@synced`). Lo publica Jorge, porque requiere un plan pago de claude.ai:
+El [directorio](https://claude.ai/directory) es el catálogo de plugins de claude.ai y Cowork. Un plugin publicado ahí también se carga en Claude Code (como `hilvana@synced`). Lo publica Jorge, porque requiere un plan pago de claude.ai.
 
-1. Abre el portal de desarrolladores: https://claude.ai/directory/manage → **Submit new** → **Plugin bundle**.
-2. En **Source**, pon el repositorio `gethilvana/hilvana`, la carpeta del plugin `plugins/hilvana` y la rama `main`.
-3. Pulsa **Validate**. Si sale algo marcado **Blocking**, hay que corregirlo y pulsar **Re-validate**. Se espera un aviso para revisión humana, **Runs a pinned npx package**: no es un rechazo, porque todo paquete que `npx` descarga lo revisa una persona.
-4. Envía el plugin. Cada versión nueva (cada release, que sube la versión del plugin) pasa por el escaneo de seguridad antes de publicarse.
+**El directorio no instala el plugin de `main`.** Su validador (diciembre de 2026) rechaza un comando que descarga un paquete y lo ejecuta (`npx hilvana-mcp`): todo lo que un plugin arranca debe estar dentro del plugin. Por eso hay una segunda versión del plugin, con el servidor adentro, en la rama **`plugin`**:
 
-Lo que ya cumple, con su prueba (`packages/mcp/test/plugin.test.ts`):
+- `scripts/plugin-bundle.mjs` empaqueta `hilvana-mcp` y todo lo que importa en un solo archivo, `server/hilvana-mcp.mjs` (sin minificar, para que se pueda revisar), y copia a `server/assets` lo que lee al correr: el WebAssembly de pdf.js y de MozJPEG, las fuentes, el motor de OCR y los modelos de español e inglés. Unos 24 MB. Las licencias de lo empaquetado quedan en `server/THIRD_PARTY_NOTICES.txt`.
+- Su `.mcp.json` corre `node ${CLAUDE_PLUGIN_ROOT}/server/hilvana-mcp.mjs`. Las opciones del plugin llegan como `CLAUDE_PLUGIN_OPTION_LANGUAGE` y `CLAUDE_PLUGIN_OPTION_EXTRA_FOLDERS`, los nombres que pide el directorio; la carpeta del proyecto es `CLAUDE_PROJECT_DIR` (Claude Code se la pasa a los servidores MCP) o, si falta, la carpeta de trabajo.
+- `scripts/plugin-smoke.mjs` lo arranca como Claude Code, desde una copia sin `node_modules`, y usa cada tipo de herramienta. En CI corre en Linux, macOS y Windows (`plugin-install`).
+- En cada release, el trabajo `plugin-branch` de `release.yml` lo construye desde el tag y agrega un commit a la rama `plugin` (nunca la reescribe).
 
-- **README** de más de 40 palabras en la carpeta del plugin, con lo que corre, descarga y envía.
-- **Licencia** MIT en el manifiesto e ícono (`icon.svg`) dentro del plugin.
-- **Versión exacta** en `npx`, sin `@latest`.
-- **Comando sin variables:** todo va por el entorno.
-- **Sin credenciales ni registros de paquetes propios.**
-- **Validación estricta:** pasa `claude plugin validate --strict` (en la CLI de Claude Code).
+Para enviarlo:
 
-En claude.ai y Cowork, la skill funciona sin el servidor: usa la CLI con `npx`. Que el servidor MCP local corra ahí depende de cada app. Revisa la [tabla de componentes por app](https://claude.com/docs/plugins/platform-support) antes de anunciarlo como «funciona en todas partes».
+1. Portal de desarrolladores: https://claude.ai/directory/manage → **Submit new** → **Plugin bundle**.
+2. En **Fuente**: repositorio `gethilvana/hilvana`, carpeta `plugins/hilvana`, rama **`plugin`**.
+3. **Validar.** Lo que queda:
+   - **«MCP servers that run on the user's computer only from Verified organizations»** (bloqueante): no se arregla en el código. Hay que pedir el estado Verified en el portal (**Help and appeals** → **Request verified**), o enviar y apelar: el servidor es local a propósito, para que los documentos no salgan del equipo.
+   - **El servidor empaquetado queda para revisión humana**, no se rechaza.
+   - **`icon`** y **servidor local (stdio)**: avisos informativos.
+
+El marketplace de `main` (`/plugin marketplace add gethilvana/hilvana`) sigue usando `npx -y hilvana-mcp@<versión>`: es más liviano y no necesita la revisión del directorio. Los dos instalan la misma skill y el mismo servidor.
 
 ## Notas · Notes
 

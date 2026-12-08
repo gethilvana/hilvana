@@ -98,6 +98,14 @@ jobs:
           name: mcpb
           path: dist-mcpb/*.mcpb
           retention-days: 3
+      # The directory plugin: the same server bundled into one file, with its assets.
+      - run: node scripts/plugin-bundle.mjs --out dist-plugin/plugins/hilvana
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin
+          path: dist-plugin/
+          include-hidden-files: true # .mcp.json and .claude-plugin/
+          retention-days: 3
 
   mcpb-install:
     needs: mcpb
@@ -120,3 +128,27 @@ jobs:
       - name: Install it as Claude Desktop does and use it
         shell: bash
         run: node scripts/mcpb-smoke.mjs dist-mcpb/*.mcpb
+
+  plugin-install:
+    # The plugin for Anthropic's directory, started as Claude Code does on each system, from a copy with
+    # no node_modules: the bundle must carry everything it reads.
+    needs: mcpb
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: plugin
+          path: dist-plugin
+      - name: Start it as Claude Code does and use it
+        shell: bash
+        run: node scripts/plugin-smoke.mjs dist-plugin/plugins/hilvana

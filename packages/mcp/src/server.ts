@@ -11,7 +11,8 @@ import { safeWrite } from './safewrite.js';
 import type { RecipeShelf } from './recipes.js';
 
 // Read from the package itself (dist/ sits next to package.json), so it never drifts from the release.
-export const VERSION: string = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
+// The bundled server (the Claude plugin) has no package.json beside it: its build sets HILVANA_VERSION.
+export const VERSION: string = process.env.HILVANA_VERSION || (createRequire(import.meta.url)('../package.json') as { version: string }).version;
 
 const PRIVACY_NOTE =
   'All processing happens on this computer. Hilvana never uploads files and never returns page text or images, only structure (page count, sizes, metadata presence).';

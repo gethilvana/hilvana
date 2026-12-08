@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29.19 · 2026-12-08
+
+**A Claude plugin with the server inside, for Anthropic's plugin directory.** The directory refuses a plugin whose command downloads and runs a package (`npx hilvana-mcp`), so each release now also publishes a self-contained plugin to the `plugin` branch.
+
+- **`scripts/plugin-bundle.mjs`** bundles `hilvana-mcp` and everything it imports into one readable file, `server/hilvana-mcp.mjs`, and copies beside it what it reads at run time: the pdf.js and MozJPEG WebAssembly, the fonts, the OCR engine and the Spanish and English models. Licences of everything bundled go in `server/THIRD_PARTY_NOTICES.txt`. Its `.mcp.json` runs `node ${CLAUDE_PLUGIN_ROOT}/server/hilvana-mcp.mjs`, with no network and no install step.
+- **`HILVANA_ASSETS`** tells core and office where those files are, instead of looking them up in `node_modules`.
+- **The server reads the directory's option names**, `CLAUDE_PLUGIN_OPTION_LANGUAGE` and `CLAUDE_PLUGIN_OPTION_EXTRA_FOLDERS`, and, when started as the plugin, takes the project folder from `CLAUDE_PROJECT_DIR` or its working folder.
+- **`scripts/plugin-smoke.mjs`** starts the bundled plugin from a copy with no `node_modules` and uses each kind of tool (list, inspect, Word to PDF, PDF to Word, OCR and compression, KDP check) and a path outside the project, which is refused. CI runs it on Linux, macOS and Windows (`plugin-install`); the release runs it before committing to the `plugin` branch.
+- The marketplace on `main` keeps installing with `npx`. `docs/plugin.md` explains both and what to fill in the directory form.
+
 ## 0.29.18 · 2026-12-07
 
 From the QA revalidation of PR #101 (7 December 2026).

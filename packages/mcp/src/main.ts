@@ -37,13 +37,18 @@ async function main() {
   if (values.version) return void process.stdout.write(VERSION + '\n');
 
   // Plugins pass folders and the language through the environment, so the command stays a plain one.
+  // The Claude plugin directory names a plugin's options CLAUDE_PLUGIN_OPTION_<NAME>, and the project
+  // is the server's working directory (Claude Code starts it there); CLAUDE_PROJECT_DIR when it is set.
   const env = process.env;
-  const roots = [...(values.root ?? []), ...positionals, ...(env.HILVANA_ROOT ? [env.HILVANA_ROOT] : []), ...(env.HILVANA_ROOTS?.split(path.delimiter).filter(Boolean) ?? [])];
+  const plugin = env.HILVANA_PLUGIN === '1';
+  const projectRoot = env.HILVANA_ROOT || (plugin ? env.CLAUDE_PROJECT_DIR || process.cwd() : undefined);
+  const extra = env.HILVANA_ROOTS || env.CLAUDE_PLUGIN_OPTION_EXTRA_FOLDERS;
+  const roots = [...(values.root ?? []), ...positionals, ...(projectRoot ? [projectRoot] : []), ...(extra?.split(path.delimiter).filter(Boolean) ?? [])];
   if (roots.length === 0) {
     process.stderr.write('hilvana-mcp: no folder authorized. Pass --root <folder> or set HILVANA_ROOTS.\n');
     process.exit(2);
   }
-  const langOption = values.lang ?? env.HILVANA_LANG;
+  const langOption = values.lang ?? (env.HILVANA_LANG || env.CLAUDE_PLUGIN_OPTION_LANGUAGE);
   const lang = langOption === 'en' ? 'en' : langOption === 'es' ? 'es' : undefined;
   const guard = await FolderGuard.create(roots);
   const engine = values.engine === 'native' || values.engine === 'libreoffice' ? values.engine : 'auto';

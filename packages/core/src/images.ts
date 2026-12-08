@@ -39,6 +39,8 @@ const isNode = typeof process === 'object' && typeof process.versions === 'objec
 async function pdfjsWasm(given?: string): Promise<string | undefined> {
   if (given || !isNode) return given;
   try {
+  // A bundled server (the Claude plugin, scripts/plugin-bundle.mjs) ships its files in one folder, HILVANA_ASSETS.
+    if (process.env.HILVANA_ASSETS) return `${process.env.HILVANA_ASSETS}/pdfjs/wasm/`;
     const [{ createRequire }, { dirname }] = await Promise.all([import('node:module'), import('node:path')]);
     return `${dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'))}/wasm/`;
   } catch {

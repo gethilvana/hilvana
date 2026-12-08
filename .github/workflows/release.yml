@@ -168,3 +168,49 @@ jobs:
           done
           echo "::error::Could not publish to the MCP registry after 5 attempts. npm and the .mcpb are already out: rerun this job later."
           exit 1
+
+  # The plugin for Anthropic's directory carries its server inside (the directory does not run
+  # packages fetched at install time), so it lives on its own branch, `plugin`, which the directory
+  # follows: plugins/hilvana there holds the bundled server, its assets and the plugin files.
+  # Each release adds one commit on top; the branch is never rewritten.
+  plugin-branch:
+    if: github.event_name == 'push'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the plugin branch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Bundle the server into the plugin
+        run: node scripts/plugin-bundle.mjs --out dist-plugin/plugins/hilvana
+      - name: Use it as Claude Code would, from a copy with no node_modules
+        run: node scripts/plugin-smoke.mjs dist-plugin/plugins/hilvana
+      - name: Commit it to the plugin branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          WT="$(mktemp -d)/plugin"
+          if git ls-remote --exit-code --heads origin plugin >/dev/null; then
+            git fetch origin plugin
+            git worktree add -B plugin "$WT" origin/plugin
+          else
+            git worktree add --orphan -b plugin "$WT"
+          fi
+          rm -rf "$WT/plugins"
+          mkdir -p "$WT/plugins"
+          cp -r dist-plugin/plugins/hilvana "$WT/plugins/hilvana"
+          cp scripts/plugin-branch-README.md "$WT/README.md"
+          cd "$WT"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git commit -m "Plugin ${GITHUB_REF_NAME} (bundled from ${GITHUB_SHA})"
+          git push origin plugin

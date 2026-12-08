@@ -27,7 +27,9 @@ async function loadMoz(): Promise<MozEncode | null> {
     if (isNode) {
       // In Node the Emscripten loader would fetch the .wasm over the network; read it from disk instead.
       const [{ readFile }, { createRequire }] = await Promise.all([import('node:fs/promises'), import('node:module')]);
-      const wasmPath = createRequire(import.meta.url).resolve('@jsquash/jpeg/codec/enc/mozjpeg_enc.wasm');
+      // A bundled server (the Claude plugin) ships its files in one folder, HILVANA_ASSETS.
+      const assets = process.env.HILVANA_ASSETS;
+      const wasmPath = assets ? `${assets}/jsquash/mozjpeg_enc.wasm` : createRequire(import.meta.url).resolve('@jsquash/jpeg/codec/enc/mozjpeg_enc.wasm');
       await mod.init(await WebAssembly.compile(await readFile(wasmPath)));
     }
     return mod.default as unknown as MozEncode;
