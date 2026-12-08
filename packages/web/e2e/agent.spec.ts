@@ -35,11 +35,12 @@ async function askFor(page: Page, request: string) {
   await page.getByRole('button', { name: 'Armar el plan' }).click();
 }
 
-test('is hidden until the agent is turned on', async ({ page }) => {
+// Open to everyone since 7 December 2026: the build sets VITE_AGENT=true (.env.production).
+test('is listed and opens from its address', async ({ page }) => {
   await open(page, 'merge');
-  await expect(page.getByRole('link', { name: 'Pídelo en palabras' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Pídelo en palabras' })).toHaveCount(1);
   await page.goto('./?lang=es#/agent');
-  await expect(page.locator('h1')).toHaveText('Unir PDF');
+  await expect(page.locator('h1')).toHaveText('Pídelo en palabras');
 });
 
 test('plans from structure only, checks the plan, and runs it in the browser', async ({ page }) => {
