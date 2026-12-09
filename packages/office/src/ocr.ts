@@ -23,13 +23,17 @@ export const nodeOcrAssets: OcrAssets = {
     const { readFile } = await import('node:fs/promises');
     const { createRequire } = await import('node:module');
     const path = await import('node:path');
-    const dir = path.dirname(createRequire(import.meta.url).resolve('tesseract-wasm'));
+    // A bundled server (the Claude plugin, scripts/plugin-bundle.mjs) ships its files in one folder, HILVANA_ASSETS.
+    const assets = process.env.HILVANA_ASSETS;
+    const dir = assets ? path.join(assets, 'tesseract') : path.dirname(createRequire(import.meta.url).resolve('tesseract-wasm'));
     return new Uint8Array(await readFile(path.join(dir, simd ? 'tesseract-core.wasm' : 'tesseract-core-fallback.wasm')));
   },
   async model(lang) {
     const { readFile } = await import('node:fs/promises');
     const { createRequire } = await import('node:module');
     const path = await import('node:path');
+    const assets = process.env.HILVANA_ASSETS;
+    if (assets) return new Uint8Array(await readFile(path.join(assets, 'tessdata', `${lang}.traineddata.gz`)));
     const pkg = createRequire(import.meta.url).resolve(`@tesseract.js-data/${lang}/package.json`);
     return new Uint8Array(await readFile(path.join(path.dirname(pkg), '4.0.0_best_int', `${lang}.traineddata.gz`)));
   },

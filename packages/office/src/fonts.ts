@@ -57,7 +57,9 @@ async function readFontFile(family: Family, file: string): Promise<Uint8Array | 
   try {
     // The math and text fonts ship with this package (fonts/); the others come from their @fontsource packages.
     const { fileURLToPath } = await import('node:url');
-    const dir = family === 'hilvana-math' || family === 'hilvana-text'
+    // A bundled server (the Claude plugin, scripts/plugin-bundle.mjs) ships its files in one folder, HILVANA_ASSETS.
+    const assets = process.env.HILVANA_ASSETS;
+    const dir = assets ? path.join(assets, 'fonts', family) : family === 'hilvana-math' || family === 'hilvana-text'
       ? fileURLToPath(new URL('../fonts/', import.meta.url))
       : path.join(path.dirname(require.resolve(`@fontsource/${family}/package.json`)), 'files');
     return new Uint8Array(await readFile(path.join(dir, file)));

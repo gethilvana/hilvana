@@ -54,6 +54,24 @@ describe('hilvana-mcp binary', { timeout: 60_000 }, () => {
     await fs.rm(dir, { recursive: true, force: true });
   });
 
+  it('starts as the directory plugin runs it: the project is its working folder, options as CLAUDE_PLUGIN_OPTION_*', async () => {
+    const project = await fs.mkdtemp(path.join(os.tmpdir(), 'hilvana proyecto '));
+    const extra = await fs.mkdtemp(path.join(os.tmpdir(), 'hilvana-extra-'));
+    await fs.writeFile(path.join(project, 'p.pdf'), await makePdf(2));
+    await fs.writeFile(path.join(extra, 'e.pdf'), await makePdf(1));
+    const env = { ...process.env, HILVANA_PLUGIN: '1', HILVANA_ROOT: '', HILVANA_ROOTS: '', HILVANA_LANG: '', CLAUDE_PROJECT_DIR: '', CLAUDE_PLUGIN_OPTION_LANGUAGE: 'en', CLAUDE_PLUGIN_OPTION_EXTRA_FOLDERS: extra } as Record<string, string>;
+    const client = new Client({ name: 'test', version: '0' });
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [BIN], cwd: project, env, stderr: 'pipe' }));
+    const list = async (folder?: string) => JSON.parse(((await client.callTool({ name: 'pdf_list', arguments: folder ? { folder } : {} })) as { content: { text: string }[] }).content[0]!.text);
+    expect((await list()).files[0]).toMatchObject({ name: 'p.pdf', pages: 2 });
+    expect((await list(extra)).files.map((f: { name: string }) => f.name)).toEqual(['e.pdf']);
+    const outside = (await client.callTool({ name: 'pdf_list', arguments: { folder: os.tmpdir() } })) as { isError?: boolean; content: { text: string }[] };
+    expect(outside.isError).toBe(true);
+    expect(outside.content[0]!.text).toMatch(/outside|allowed/i);
+    await client.close();
+    for (const d of [project, extra]) await fs.rm(d, { recursive: true, force: true });
+  });
+
   it('takes folders as bare arguments too, as MCP bundles and the registry pass them', async () => {
     const a = await fs.mkdtemp(path.join(os.tmpdir(), 'hilvana-mcp-pos-'));
     const b = await fs.mkdtemp(path.join(os.tmpdir(), 'hilvana-mcp-pos-'));
