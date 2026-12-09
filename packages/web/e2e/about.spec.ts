@@ -9,8 +9,8 @@ const PAGES = [
   { url: '/acerca/', file: 'acerca/index.html', lang: 'es', h1: 'Herramientas de PDF que no suben tus archivos', open: 'Abrir Hilvana', other: '/en/about/' },
   { url: '/en/about/', file: 'en/about/index.html', lang: 'en', h1: 'PDF tools that never upload your files', open: 'Open Hilvana', other: '/acerca/' },
 ];
-/** Links people may click on the page. Nothing on it is fetched from these. */
-const LINKS = /^https:\/\/(github\.com\/gethilvana\/hilvana(\/|$)|www\.npmjs\.com\/package\/hilvana$|jorgegrajales\.dev$|pdf\.jorgegrajales\.dev\/(acerca|en\/about)\/(share\.jpg)?$)/;
+/** Links people may click on the page (the code, the package, the author, the MCP directories that list Hilvana). Nothing on it is fetched from these. */
+const LINKS = /^https:\/\/(github\.com\/gethilvana\/hilvana(\/|$)|www\.npmjs\.com\/package\/hilvana$|jorgegrajales\.dev$|registry\.modelcontextprotocol\.io\/v0\/servers\?search=io\.github\.gethilvana\/hilvana$|serverdex\.io\/server\/io-github-gethilvana-hilvana\?utm_source=badge$|glama\.ai\/mcp\/servers\/gethilvana\/hilvana$|mcprush\.com\/to\/hilvana-mcp\?ref=badge$|pdf\.jorgegrajales\.dev\/(acerca|en\/about)\/(share\.jpg)?$)/;
 
 async function walk(dir: string): Promise<string[]> {
   const out: string[] = [];
