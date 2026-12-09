@@ -4,8 +4,8 @@ This branch is generated: do not edit it. Each release of [gethilvana/hilvana](h
 adds one commit here (`.github/workflows/release.yml`, job `plugin-branch`).
 
 `plugins/hilvana` is the Claude plugin as Anthropic's plugin directory installs it: the skill and
-manifest from `main`, plus the MCP server bundled into one file, `server/hilvana-mcp.mjs`, with the
-files it reads at run time in `server/assets` (pdf.js and JPEG WebAssembly, fonts, the OCR engine and
+manifest from `main`, plus the MCP server bundled into `server/lib` (no file over 5 MiB), started by
+`server/hilvana-mcp.mjs`, with the files it reads at run time in `server/assets` (pdf.js and JPEG WebAssembly, fonts, the OCR engine and
 its Spanish and English models). `.mcp.json` runs it with `node ${CLAUDE_PLUGIN_ROOT}/server/hilvana-mcp.mjs`.
 
 - Built by `scripts/plugin-bundle.mjs` and checked by `scripts/plugin-smoke.mjs` from the tagged commit.

@@ -2,7 +2,8 @@
 //
 // The directory does not run packages fetched at install time (npx hilvana-mcp): every command a
 // plugin starts must be a file inside the plugin. This bundles hilvana-mcp and everything it imports
-// into one ES module (server/hilvana-mcp.mjs) and copies the files it reads at run time (pdf.js and
+// into ES modules under server/lib (none over 5 MiB, the directory's limit per file), started by a
+// small launcher, server/hilvana-mcp.mjs, and copies the files it reads at run time (pdf.js and
 // JPEG WebAssembly, fonts, the OCR engine and its Spanish and English models) to server/assets.
 // The plugin's .mcp.json then runs: node ${CLAUDE_PLUGIN_ROOT}/server/hilvana-mcp.mjs
 //
@@ -41,30 +42,40 @@ writeFileSync(path.join(out, '.mcp.json'), JSON.stringify({
   },
 }, null, 2) + '\n');
 
-// 2. The server and its libraries in one file. The banner tells the code where its files are, that it
-//    runs as the plugin, and its version (there is no package.json beside it).
-const banner = [
+// 2. The server and its libraries, split so that no file passes the directory's 5 MiB limit. The
+//    launcher sets the environment first (where the assets are, that it runs as the plugin, its
+//    version: there is no package.json beside it), then loads the server: a static import would run
+//    the libraries' top-level code before those lines.
+const MAX_FILE = 5 * 1024 * 1024;
+const header = [
   '// Hilvana MCP server, bundled for the Claude plugin. Source: https://github.com/gethilvana/hilvana',
   `// Version ${version}. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.`,
-  "import { fileURLToPath as __hilvanaPath } from 'node:url';",
-  "process.env.HILVANA_ASSETS ||= fileURLToPath_dir(__hilvanaPath(import.meta.url));",
-  `process.env.HILVANA_VERSION ||= ${JSON.stringify(version)};`,
-  "process.env.HILVANA_PLUGIN ||= '1';",
-  "function fileURLToPath_dir(file) { return file.slice(0, Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\\\'))) + '/assets'; }",
 ].join('\n');
 const bundle = await rolldown({
-  input: path.join(root, 'packages/mcp/dist/main.js'),
+  input: { main: path.join(root, 'packages/mcp/dist/main.js') },
   platform: 'node',
   logLevel: 'warn',
 });
 await bundle.write({
-  file: path.join(out, 'server', 'hilvana-mcp.mjs'),
+  dir: path.join(out, 'server', 'lib'),
   format: 'esm',
-  banner,
-  codeSplitting: false,
+  banner: header,
+  entryFileNames: '[name].mjs',
+  chunkFileNames: '[name]-[hash].mjs',
+  // Below the limit with room: sizes are measured before the banner and may differ slightly.
+  codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/, maxSize: 3 * 1024 * 1024 }] },
   minify: false,
 });
 await bundle.close();
+writeFileSync(path.join(out, 'server', 'hilvana-mcp.mjs'), `${header}
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+const here = path.dirname(fileURLToPath(import.meta.url));
+process.env.HILVANA_ASSETS ||= path.join(here, 'assets');
+process.env.HILVANA_VERSION ||= ${JSON.stringify(version)};
+process.env.HILVANA_PLUGIN ||= '1';
+await import('./lib/main.mjs');
+`);
 
 // 3. Files read at run time.
 const assets = path.join(out, 'server', 'assets');
@@ -101,9 +112,14 @@ const seen = new Map();
   }
 })(tree.dependencies?.['hilvana-mcp']?.dependencies ?? tree.dependencies);
 const notices = [...seen].sort(([a], [b]) => a.localeCompare(b)).map(([name, p]) => `${'='.repeat(72)}\n${name} ${p.version} (${p.license})\n${'='.repeat(72)}\n\n${p.text}\n`).join('\n');
-writeFileSync(path.join(out, 'server', 'THIRD_PARTY_NOTICES.txt'), `Hilvana MCP server ${version}: libraries bundled into hilvana-mcp.mjs.\nFonts carry their own licenses in assets/fonts/<family>/.\n\n${notices}`);
+writeFileSync(path.join(out, 'server', 'THIRD_PARTY_NOTICES.txt'), `Hilvana MCP server ${version}: libraries bundled into lib/.\nFonts carry their own licenses in assets/fonts/<family>/.\n\n${notices}`);
 writeFileSync(path.join(out, 'server', 'LICENSE'), readFileSync(path.join(root, 'LICENSE'), 'utf8'));
 
 const size = (p) => statSync(p).isDirectory() ? readdirSync(p).reduce((a, f) => a + size(path.join(p, f)), 0) : statSync(p).size;
-console.log(`${out}: server ${(size(path.join(out, 'server', 'hilvana-mcp.mjs')) / 1e6).toFixed(1)} MB, assets ${(size(assets) / 1e6).toFixed(1)} MB, ${seen.size} bundled packages`);
-if (!existsSync(path.join(out, 'server', 'hilvana-mcp.mjs'))) process.exit(1);
+const files = (p) => statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => files(path.join(p, f))) : [p];
+const tooLarge = files(out).filter((f) => statSync(f).size > MAX_FILE);
+console.log(`${out}: server ${(size(path.join(out, 'server', 'lib')) / 1e6).toFixed(1)} MB in ${readdirSync(path.join(out, 'server', 'lib')).length} files, assets ${(size(assets) / 1e6).toFixed(1)} MB, ${seen.size} bundled packages`);
+if (tooLarge.length) {
+  console.error(`Over the directory's 5 MiB per file: ${tooLarge.map((f) => path.relative(out, f)).join(', ')}`);
+  process.exit(1);
+}
