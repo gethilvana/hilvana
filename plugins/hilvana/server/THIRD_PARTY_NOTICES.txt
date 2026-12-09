@@ -1,4 +1,4 @@
-Hilvana MCP server 0.29.19: libraries bundled into hilvana-mcp.mjs.
+Hilvana MCP server 0.29.19: libraries bundled into lib/.
 Fonts carry their own licenses in assets/fonts/<family>/.
 
 ========================================================================
