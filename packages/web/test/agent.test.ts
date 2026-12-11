@@ -118,6 +118,7 @@ describe('asking /api/plan', () => {
     expect(await problem(409, 'PROMPT_VERSION')).toBe('RELOAD');
     expect(await problem(429, 'RATE_LIMITED')).toBe('RATE_LIMITED');
     expect(await problem(503, 'BUDGET')).toBe('BUDGET');
+    expect(await problem(503, 'BUDGET_DAY')).toBe('BUDGET_DAY');
     expect(await problem(503, 'UNAVAILABLE')).toBe('UNAVAILABLE');
     expect(await askPlan(c, (async () => { throw new TypeError('Failed to fetch'); }) as typeof fetch).catch((e: AgentError) => e.problem)).toBe('OFFLINE');
   });

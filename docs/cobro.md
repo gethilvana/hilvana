@@ -32,10 +32,10 @@ Lo que guarda Hilvana de una licencia: la huella, el tipo, la última comprobaci
 
 | Bolsa | Variable | Por defecto | Qué pasa al llegar |
 |---|---|---|---|
-| Gratis | `BUDGET_USD` | 10 | Se pausa el asistente gratis; quien tiene licencia sigue |
+| Gratis | `BUDGET_USD` | 10 | Se pausa el asistente gratis; quien tiene licencia sigue. Además, cada día gasta como máximo lo que queda del mes repartido entre los días que faltan (`BUDGET_DAY`, se renueva al día siguiente) |
 | Pagada | `PAID_BUDGET_USD` | 20 | Se pausa también para licencias |
 
-En las dos, el enrutador pasa a gpt-oss-20b al 80 % (`SWITCH_AT`, D21).
+En las dos, el enrutador pasa a gpt-oss-20b al 80 % (`SWITCH_AT`, D21), y cada llamada reserva su peor caso antes de ir al modelo (docs/agente-integrado.md, sección 4).
 
 **Regla del tope (monetización, sección 7):** cada mes, `PAID_BUDGET_USD` = ingreso neto del mes anterior en Polar, con un mínimo de 10. Así el asistente pagado nunca cuesta más de lo que produce.
 

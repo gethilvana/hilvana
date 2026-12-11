@@ -22,7 +22,7 @@ const QUOTA_STORE = 'hilvana.agentPlans';
 export type Turn = { role: 'assistant' | 'user'; content: string };
 
 /** Why a plan could not be asked for, as the person should read it. */
-export type AgentProblem = 'OFF' | 'RATE_LIMITED' | 'BUDGET' | 'RELOAD' | 'UNAVAILABLE' | 'OFFLINE' | 'BAD_ANSWER'
+export type AgentProblem = 'OFF' | 'RATE_LIMITED' | 'BUDGET' | 'BUDGET_DAY' | 'RELOAD' | 'UNAVAILABLE' | 'OFFLINE' | 'BAD_ANSWER'
   | 'LICENSE_INVALID' | 'LICENSE_EMPTY' | 'LICENSE_CHECK' | 'FAIR_USE';
 
 export class AgentError extends Error {
@@ -154,7 +154,7 @@ export async function askPlan(c: Conversation, fetcher: typeof fetch = fetch): P
   let body: Record<string, unknown> = {};
   try { body = await res.json(); } catch { /* handled below */ }
   if (!res.ok) {
-    if (res.status === 503 && body.error === 'BUDGET') throw new AgentError('BUDGET');
+    if (res.status === 503 && (body.error === 'BUDGET' || body.error === 'BUDGET_DAY')) throw new AgentError(body.error);
     for (const p of ['LICENSE_INVALID', 'LICENSE_EMPTY', 'LICENSE_CHECK', 'FAIR_USE'] as const) if (body.error === p) throw new AgentError(p);
     throw new AgentError(PROBLEMS[res.status] ?? 'UNAVAILABLE', String(body.error ?? res.status));
   }

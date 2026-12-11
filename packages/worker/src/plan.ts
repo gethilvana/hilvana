@@ -1,6 +1,6 @@
 // POST /api/plan: turns a request into a recipe plan with Workers AI (docs/agente-integrado.md).
 // The body carries the request and, per input, name (or alias), kind, pages, size, scanned and
-// protected. Never document bytes. Nothing here is logged or stored except the monthly total spent.
+// protected. Never document bytes. Nothing here is logged or stored except totals spent and counts.
 import { PROMPT_VERSION, readAnswer, systemPrompt, userMessage, type PlannerInput } from '@hilvana/recipes/planner';
 import { MODELS, chooseModel, costOf, type ModelKey, type LicenseRecord, type Pool } from './budget.js';
 import { KEY_PATTERN, LicenseError, fairUse, hashKey, polarValidate, type LicenseCheck, type LicenseEnv } from './license.js';
@@ -16,7 +16,7 @@ export interface Env extends LicenseEnv {
    */
   AGENT_ENABLED?: string;
   AGENT_TEST_KEY?: string;
-  /** Monthly cap in USD for free plans (default 10). */
+  /** Monthly cap in USD for free plans (default 10). Each day may spend what is left over the days left. */
   BUDGET_USD?: string;
   /** Monthly cap in USD for plans paid with a license (default 20). Raise it with last month's net income. */
   PAID_BUDGET_USD?: string;
@@ -119,7 +119,20 @@ export function usageOf(out: unknown): { input: number; output: number } {
   return { input: Number.isFinite(input) ? input : 4_000, output: Number.isFinite(output) ? output : 500 };
 }
 
-const timeout = (ms: number) => new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
+class TimedOut extends Error {}
+const timeout = (ms: number) => new Promise<never>((_, reject) => setTimeout(() => reject(new TimedOut('timeout')), ms));
+
+/** Rough token count: about three characters per token, more than gpt-oss's tokenizer gives, on purpose. */
+const tokens = (chars: number) => Math.ceil(chars / 3) + 50;
+
+/**
+ * The most one call can cost: the whole conversation as input and every output token allowed. It is
+ * reserved before the model runs, so many calls at once cannot pass the cap between them.
+ */
+export function worstCase(model: ModelKey, body: PlanBody): number {
+  const chars = systemPrompt().length + userMessage(body.request, body.inputs).length + body.history.reduce((n, t) => n + t.content.length, 0);
+  return Math.min(1, costOf(model, tokens(chars), LIMITS.maxTokens));
+}
 
 async function ask(env: Env, model: ModelKey, body: PlanBody, ms?: number) {
   const call = env.AI.run(MODELS[model].id, {
@@ -148,6 +161,8 @@ function gate(request: Request, env: Env, method: string): Response | null {
 }
 
 type BudgetStub = ReturnType<Env['BUDGET']['get']>;
+/** The worst case set aside for one call, and the month and day it was counted in. */
+interface Reservation { usd: number; month: string; day: string }
 const LICENSE_FRESH_MS = 60 * 60 * 1000;
 const LICENSE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 const LICENSE_STATUS: Record<string, number> = { LICENSE_INVALID: 402, LICENSE_EMPTY: 402, FAIR_USE: 429, LICENSE_CHECK: 503 };
@@ -314,38 +329,66 @@ export async function handlePlan(request: Request, env: Env, fetcher: typeof fet
   let model = chooseModel(spent, cap, switchAt);
   if (model === 'paused') return fail(503, 'BUDGET');
 
+  /** Reserves a call's worst case, or says why it cannot be made: month or day spent, or the model failing in a row. */
+  const reserve = async (m: ModelKey): Promise<Reservation | Response> => {
+    const usd = worstCase(m, body);
+    try {
+      const res = await budget.fetch('https://budget/reserve', { method: 'POST', body: JSON.stringify({ usd, pool, cap }) });
+      if (res.status === 409) {
+        const { limit } = (await res.json()) as { limit?: string };
+        return fail(503, limit === 'day' ? 'BUDGET_DAY' : limit === 'month' ? 'BUDGET' : 'UNAVAILABLE');
+      }
+      if (!res.ok) throw new Error(String(res.status));
+      return { usd, ...((await res.json()) as { month: string; day: string }) };
+    } catch {
+      return fail(503, 'UNAVAILABLE');
+    }
+  };
+  /** Settles a reservation with what the call cost. Never throws: a lost settle keeps the reservation, which counts more, never less. */
+  const settle = async (r: Reservation, usd: number, extra: { plan?: false; failed?: true }) => {
+    try {
+      await budget.fetch('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd, reserved: r.usd, month: r.month, day: r.day, pool, ...extra }) });
+    } catch { /* the reservation stays counted */ }
+  };
+  /**
+   * A call that took too long is still running in Workers AI and is billed, so its reservation is
+   * kept; a call that failed at once is released. Either way it counts toward the breaker.
+   */
+  const settleFailure = (r: Reservation, err: unknown) => settle(r, err instanceof TimedOut ? r.usd : 0, { failed: true });
+
+  let reservation = await reserve(model);
+  if (reservation instanceof Response) return reservation;
+
   // A license is checked (and a plan held) only once the agent can answer.
   let hold: Hold | undefined;
   if (key) {
     try {
       hold = await holdPlan(env, budget, key, fetcher);
     } catch (err) {
+      await settle(reservation, 0, { plan: false });
       return licenseFail(err);
     }
   }
 
-  /** Every answer that came back cost money and goes to the pool; only a usable one counts as a plan. */
-  const charge = async (m: ModelKey, o: unknown, plan: boolean) => {
-    const usage = usageOf(o);
-    try {
-      await budget.fetch('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: costOf(m, usage.input, usage.output), pool, ...(plan ? {} : { plan: false }) }) });
-    } catch {
-      // The answer was already paid for; a lost charge is caught by the Cloudflare billing alert.
-    }
-  };
-
   let out: unknown;
   try {
     out = await ask(env, model, body, model === 'main' ? LIMITS.mainTimeoutMs : LIMITS.saverTimeoutMs);
-  } catch {
+  } catch (err) {
+    await settleFailure(reservation, err);
+    let refused: Response | undefined;
     if (model === 'main') {
       model = 'saver';
-      try { out = await ask(env, model, body, LIMITS.saverTimeoutMs); } catch { out = undefined; }
+      const second = await reserve(model);
+      if (second instanceof Response) refused = second;
+      else {
+        reservation = second;
+        try { out = await ask(env, model, body, LIMITS.saverTimeoutMs); } catch (err2) { await settleFailure(second, err2); out = undefined; }
+      }
     }
     if (out === undefined) {
       // No answer, no plan: the one held for the license goes back.
       if (hold?.kind === 'pro') await giveBack(env, budget, hold);
-      return fail(503, 'UNAVAILABLE');
+      return refused ?? fail(503, 'UNAVAILABLE');
     }
   }
 
@@ -353,7 +396,9 @@ export async function handlePlan(request: Request, env: Env, fetcher: typeof fet
   // An empty or malformed answer still goes to the page, which asks again with what was wrong,
   // but it is not a plan: only an answer the page can read is charged to the license.
   const usable = readAnswer(answer).kind !== 'error';
-  await charge(model, out, usable);
+  // Every answer that came back cost money and goes to the pool; only a usable one counts as a plan.
+  const usage = usageOf(out);
+  await settle(reservation, Math.min(1, costOf(model, usage.input, usage.output)), usable ? {} : { plan: false });
   let license: LicenseCheck | undefined;
   if (key && hold) {
     try {
