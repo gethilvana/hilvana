@@ -71,8 +71,20 @@ jobs:
             sleep 30
           done
           exit 1
-      - run: sudo apt-get install -y poppler-utils
+      - name: Install Poppler validators
+        id: web-poppler
+        run: sudo apt-get install -y poppler-utils
       - run: npm run e2e -w @hilvana/web
+      - name: Independent functional and visual validations
+        if: ${{ !cancelled() && steps.web-poppler.outcome == 'success' }}
+        run: npm run e2e:validations
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: hilvana-independent-validations
+          path: e2e-validations/artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

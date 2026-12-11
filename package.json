@@ -24,7 +24,9 @@
     "licenses": "node scripts/check-licenses.mjs",
     "plugin": "node scripts/plugin.mjs",
     "build:web": "npm run build -w @hilvana/web",
-    "bench": "node bench/corpus.mjs && node bench/scans.mjs && node bench/run.mjs"
+    "bench": "node bench/corpus.mjs && node bench/scans.mjs && node bench/run.mjs",
+    "e2e:validations": "playwright test -c e2e-validations/playwright.config.ts",
+    "e2e:validations:visual": "npm run e2e:validations -- visual.spec.ts"
   },
   "devDependencies": {
     "@fontsource/noto-sans": "^5.3.1",
