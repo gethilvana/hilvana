@@ -33,4 +33,24 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/terminos/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/terms/"/>
   </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/precios/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/precios/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/pricing/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/pricing/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/precios/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/pricing/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/reembolsos/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/reembolsos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/refund/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/refund/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/reembolsos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/refund/"/>
+  </url>
 </urlset>

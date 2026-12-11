@@ -188,6 +188,7 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
       </div>
 
       {!license && left <= 0 && hasOffers() && <Offers s={s} />}
+      {hasOffers() && (license || left > 0) && <p class="hint"><a class="link" href={s.pricingHref}>{s.priceLine}</a></p>}
 
       <LicenseBox s={s} license={license} status={status}
         onSaved={(key, st) => { saveLicense(key); setLicense(key); setStatus(st); }}
@@ -294,6 +295,7 @@ function Offers({ s }: { s: Strings }) {
         {OFFERS.pack && <li><a class="btn btn-quiet btn-small" href={OFFERS.pack} rel="noopener" target="_blank">{l.buyPack}</a> <span class="hint">{l.packWhat}</span></li>}
       </ul>
       <p class="hint">{l.offersFoot}</p>
+      <p class="hint"><a class="link" href={s.pricingHref}>{l.allPrices}</a></p>
     </div>
   );
 }

@@ -606,6 +606,8 @@ export function App() {
           <a class="link" href={s.aboutHref}>{s.about}</a>
           <a class="link" href={SOURCE} rel="noopener">{s.openSource}</a>
           <a class="link" href="./THIRD_PARTY_NOTICES.txt">{s.thirdParty}</a>
+          <a class="link" href={s.pricingHref}>{s.pricing}</a>
+          <a class="link" href={s.refundsHref}>{s.refunds}</a>
           <a class="link" href={s.privacyHref}>{s.privacyPolicy}</a>
           <a class="link" href={s.termsHref}>{s.terms}</a>
           <a class="link" href="mailto:jorge@jorgegrajales.dev">{s.contact}</a>
