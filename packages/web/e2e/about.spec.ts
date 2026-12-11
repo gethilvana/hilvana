@@ -121,6 +121,8 @@ test('each tool card on the product page opens its tool', async ({ page }) => {
   await page.goto('/en/about/');
   await page.locator('#herramientas').getByRole('link', { name: 'Redact a PDF for real' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Redact');
+  // Leaving before the service worker script finishes makes WebKit report that the load was blocked.
+  await page.evaluate(async () => { if ('serviceWorker' in navigator) await navigator.serviceWorker.ready; });
   await page.goto('/acerca/');
   await expect(page.getByRole('link', { name: 'Ver herramientas' })).toHaveAttribute('href', '#herramientas');
 });
