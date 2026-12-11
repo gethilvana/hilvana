@@ -1,0 +1,2504 @@
+{
+ "corpus": "es",
+ "env": {
+  "date": "2026-12-11T18:43:49.049Z",
+  "node": "v22.23.5",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cores": 4,
+  "memoryGb": 16,
+  "hilvana": "0.29.19",
+  "tesseractWasm": "0.11.0",
+  "tesseract": "tesseract 5.3.4"
+ },
+ "engines": {
+  "hilvana": {
+   "version": "Hilvana 0.29.19 (tesseract-wasm 0.11.0, 4.0.0_best_int)",
+   "settings": {
+    "step": "ocr",
+    "force": true,
+    "lang": "per corpus"
+   },
+   "loadMs": 1718.6140569999998,
+   "all": {
+    "pages": 60,
+    "failed": 0,
+    "words": 0.9363011656910252,
+    "numbers": 0.8563442312281317,
+    "cer": 0.003127057652429427,
+    "msMedian": 1686.2612105000007
+   },
+   "byCond": {
+    "baja-150": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9300275406114937,
+     "numbers": 0.8313752994480549,
+     "cer": 0.002573762716663666,
+     "msMedian": 1543.3841929999996
+    },
+    "byn-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9351058335347195,
+     "numbers": 0.8406794952847586,
+     "cer": 0.0037267655419941357,
+     "msMedian": 1556.6074350000017
+    },
+    "limpio-300": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9405512326864495,
+     "numbers": 0.8844901402950939,
+     "cer": 0.0028026970181333367,
+     "msMedian": 2088.876569500004
+    },
+    "movil-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9406659193623473,
+     "numbers": 0.8609772698394992,
+     "cer": 0.0032680263067812066,
+     "msMedian": 1455.772447999996
+    },
+    "torcido-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9351553022601169,
+     "numbers": 0.8641989512732547,
+     "cer": 0.0032640366785747906,
+     "msMedian": 1686.2612105000007
+    }
+   },
+   "costUsd": 0,
+   "rows": [
+    {
+     "id": "baja-150/extracto-01",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 1289.8203330000001,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "baja-150/factura-02",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 1338.7615210000004,
+     "failed": false,
+     "words": 0.7311827956989247,
+     "numbers": 0.5675675675675675
+    },
+    {
+     "id": "baja-150/carta-03",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 1220.7817409999998,
+     "failed": false,
+     "words": 0.9869281045751634,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028846153846153848
+    },
+    {
+     "id": "baja-150/extracto-04",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 1264.021307,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "baja-150/factura-05",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 1598.9320249999996,
+     "failed": false,
+     "words": 0.9132947976878613,
+     "numbers": 0.7631578947368421
+    },
+    {
+     "id": "baja-150/carta-06",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 1791.6566600000006,
+     "failed": false,
+     "words": 0.9907120743034055,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0018264840182648401
+    },
+    {
+     "id": "baja-150/extracto-07",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 1715.7542999999996,
+     "failed": false,
+     "words": 0.9636363636363636,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "baja-150/factura-08",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 1801.9690030000002,
+     "failed": false,
+     "words": 0.8926553672316384,
+     "numbers": 0.75
+    },
+    {
+     "id": "baja-150/carta-09",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 1901.5375440000007,
+     "failed": false,
+     "words": 0.987012987012987,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028517110266159697
+    },
+    {
+     "id": "baja-150/extracto-10",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 1487.8363609999997,
+     "failed": false,
+     "words": 0.9683257918552037,
+     "numbers": 0.918918918918919
+    },
+    {
+     "id": "baja-150/factura-11",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 1338.589018999999,
+     "failed": false,
+     "words": 0.7636363636363638,
+     "numbers": 0.5294117647058824
+    },
+    {
+     "id": "baja-150/carta-12",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 2038.228564000001,
+     "failed": false,
+     "words": 0.9905956112852665,
+     "numbers": 0.8888888888888888,
+     "cer": 0.00273224043715847
+    },
+    {
+     "id": "byn-200/extracto-01",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 1586.1040310000026,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "byn-200/factura-02",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 1442.806488000002,
+     "failed": false,
+     "words": 0.7582417582417583,
+     "numbers": 0.5405405405405406
+    },
+    {
+     "id": "byn-200/carta-03",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 1771.4872639999994,
+     "failed": false,
+     "words": 0.9869281045751634,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0038461538461538464
+    },
+    {
+     "id": "byn-200/extracto-04",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 1507.952487999999,
+     "failed": false,
+     "words": 0.9769585253456222,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "byn-200/factura-05",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 1227.7088580000018,
+     "failed": false,
+     "words": 0.8953488372093024,
+     "numbers": 0.7105263157894737
+    },
+    {
+     "id": "byn-200/carta-06",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 1527.1108390000009,
+     "failed": false,
+     "words": 0.9814814814814815,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0045662100456621
+    },
+    {
+     "id": "byn-200/extracto-07",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 1286.9409369999994,
+     "failed": false,
+     "words": 0.9863013698630138,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "byn-200/factura-08",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 1269.5418589999972,
+     "failed": false,
+     "words": 0.9508196721311475,
+     "numbers": 0.9166666666666666
+    },
+    {
+     "id": "byn-200/carta-09",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 1932.4742160000023,
+     "failed": false,
+     "words": 0.987012987012987,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028517110266159697
+    },
+    {
+     "id": "byn-200/extracto-10",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 1811.8545669999985,
+     "failed": false,
+     "words": 0.9775784753363229,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "byn-200/factura-11",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 1608.382776999999,
+     "failed": false,
+     "words": 0.75,
+     "numbers": 0.5
+    },
+    {
+     "id": "byn-200/carta-12",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 1780.566009000002,
+     "failed": false,
+     "words": 0.984423676012461,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036429872495446266
+    },
+    {
+     "id": "limpio-300/extracto-01",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 2087.870326000004,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "limpio-300/factura-02",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 2003.416717,
+     "failed": false,
+     "words": 0.7918781725888325,
+     "numbers": 0.7297297297297297
+    },
+    {
+     "id": "limpio-300/carta-03",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 2425.419221999997,
+     "failed": false,
+     "words": 0.9869281045751634,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028846153846153848
+    },
+    {
+     "id": "limpio-300/extracto-04",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 2094.1500150000065,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "limpio-300/factura-05",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 2384.9505050000007,
+     "failed": false,
+     "words": 0.831578947368421,
+     "numbers": 0.8157894736842105
+    },
+    {
+     "id": "limpio-300/carta-06",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 2089.882813000004,
+     "failed": false,
+     "words": 0.9876543209876544,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036529680365296802
+    },
+    {
+     "id": "limpio-300/extracto-07",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 2024.8017199999958,
+     "failed": false,
+     "words": 0.9863013698630138,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "limpio-300/factura-08",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1943.6461619999973,
+     "failed": false,
+     "words": 0.9565217391304348,
+     "numbers": 0.9444444444444444
+    },
+    {
+     "id": "limpio-300/carta-09",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 2339.171712000003,
+     "failed": false,
+     "words": 0.990228013029316,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028517110266159697
+    },
+    {
+     "id": "limpio-300/extracto-10",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 1976.6241840000002,
+     "failed": false,
+     "words": 0.9864253393665158,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "limpio-300/factura-11",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1777.4935320000004,
+     "failed": false,
+     "words": 0.8092485549132948,
+     "numbers": 0.6764705882352942
+    },
+    {
+     "id": "limpio-300/carta-12",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 2226.974704,
+     "failed": false,
+     "words": 0.9874999999999999,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0018214936247723133
+    },
+    {
+     "id": "movil-200/extracto-01",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 1486.6967920000025,
+     "failed": false,
+     "words": 0.9769585253456222,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "movil-200/factura-02",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 1287.213641000002,
+     "failed": false,
+     "words": 0.7692307692307692,
+     "numbers": 0.5945945945945946
+    },
+    {
+     "id": "movil-200/carta-03",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 1571.8364490000022,
+     "failed": false,
+     "words": 0.9869281045751634,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028846153846153848
+    },
+    {
+     "id": "movil-200/extracto-04",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 1803.9255910000065,
+     "failed": false,
+     "words": 0.9769585253456222,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "movil-200/factura-05",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 1424.8481039999897,
+     "failed": false,
+     "words": 0.9195402298850575,
+     "numbers": 0.8421052631578947
+    },
+    {
+     "id": "movil-200/carta-06",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 1634.3982539999997,
+     "failed": false,
+     "words": 0.9846153846153846,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036529680365296802
+    },
+    {
+     "id": "movil-200/extracto-07",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 1395.6856939999998,
+     "failed": false,
+     "words": 0.9863013698630138,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "movil-200/factura-08",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 1422.7051509999874,
+     "failed": false,
+     "words": 0.978021978021978,
+     "numbers": 0.9722222222222222
+    },
+    {
+     "id": "movil-200/carta-09",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 1696.9695679999859,
+     "failed": false,
+     "words": 0.987012987012987,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0038022813688212928
+    },
+    {
+     "id": "movil-200/extracto-10",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 1380.539706999989,
+     "failed": false,
+     "words": 0.9819819819819819,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "movil-200/factura-11",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 1369.016791999995,
+     "failed": false,
+     "words": 0.7529411764705881,
+     "numbers": 0.5294117647058824
+    },
+    {
+     "id": "movil-200/carta-12",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 1726.7805440000084,
+     "failed": false,
+     "words": 0.9874999999999999,
+     "numbers": 0.8888888888888888,
+     "cer": 0.00273224043715847
+    },
+    {
+     "id": "torcido-200/extracto-01",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 1780.1524440000067,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "torcido-200/factura-02",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 1407.0081799999898,
+     "failed": false,
+     "words": 0.78125,
+     "numbers": 0.7027027027027027
+    },
+    {
+     "id": "torcido-200/carta-03",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 1680.7846180000051,
+     "failed": false,
+     "words": 0.9901639344262295,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0019230769230769232
+    },
+    {
+     "id": "torcido-200/extracto-04",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 1458.06323900001,
+     "failed": false,
+     "words": 0.9814814814814815,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "torcido-200/factura-05",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 1364.2932639999926,
+     "failed": false,
+     "words": 0.8850574712643678,
+     "numbers": 0.7368421052631579
+    },
+    {
+     "id": "torcido-200/carta-06",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 1603.8762080000015,
+     "failed": false,
+     "words": 0.9907120743034055,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0018264840182648401
+    },
+    {
+     "id": "torcido-200/extracto-07",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 1892.471021999998,
+     "failed": false,
+     "words": 0.981651376146789,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "torcido-200/factura-08",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 2695.746914999996,
+     "failed": false,
+     "words": 0.9456521739130435,
+     "numbers": 0.9444444444444444
+    },
+    {
+     "id": "torcido-200/carta-09",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 1923.849881000002,
+     "failed": false,
+     "words": 0.9740259740259739,
+     "numbers": 0.8888888888888888,
+     "cer": 0.004752851711026616
+    },
+    {
+     "id": "torcido-200/extracto-10",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 1691.7378029999963,
+     "failed": false,
+     "words": 0.9592760180995475,
+     "numbers": 0.918918918918919
+    },
+    {
+     "id": "torcido-200/factura-11",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 1498.8483670000132,
+     "failed": false,
+     "words": 0.768361581920904,
+     "numbers": 0.6470588235294118
+    },
+    {
+     "id": "torcido-200/carta-12",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 1847.5628760000109,
+     "failed": false,
+     "words": 0.9780564263322885,
+     "numbers": 0.8888888888888888,
+     "cer": 0.004553734061930784
+    }
+   ]
+  },
+  "tesseract": {
+   "version": "tesseract 5.3.4 (system language data)",
+   "settings": {
+    "psm": 3,
+    "oem": "default (LSTM)",
+    "lang": "per corpus"
+   },
+   "loadMs": 698.6232140000066,
+   "all": {
+    "pages": 60,
+    "failed": 0,
+    "words": 0.9504958772125478,
+    "numbers": 0.8803500481906054,
+    "cer": 0.003171152222524435,
+    "msMedian": 1029.906867500009
+   },
+   "byCond": {
+    "baja-150": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9540742497484249,
+     "numbers": 0.8765801405120291,
+     "cer": 0.0035077871229792566,
+     "msMedian": 675.2395689999985
+    },
+    "byn-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9457685348585508,
+     "numbers": 0.8661846831351475,
+     "cer": 0.0027899991058452605,
+     "msMedian": 986.0544135000018
+    },
+    "limpio-300": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9605922499448535,
+     "numbers": 0.8988897953681237,
+     "cer": 0.00302975992204331,
+     "msMedian": 1174.6977205000003
+    },
+    "movil-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9412151265064558,
+     "numbers": 0.866490910415059,
+     "cer": 0.0028147711312348474,
+     "msMedian": 862.4354819999862
+    },
+    "torcido-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9508292250044549,
+     "numbers": 0.8936047115226682,
+     "cer": 0.0037134438305194938,
+     "msMedian": 6352.352819499996
+    }
+   },
+   "costUsd": 0,
+   "rows": [
+    {
+     "id": "baja-150/extracto-01",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 644.4601769999999,
+     "failed": false,
+     "words": 0.9769585253456222,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "baja-150/factura-02",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 565.2009339999995,
+     "failed": false,
+     "words": 0.9111111111111111,
+     "numbers": 0.8648648648648649
+    },
+    {
+     "id": "baja-150/carta-03",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 691.308196,
+     "failed": false,
+     "words": 0.9901639344262295,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0038461538461538464
+    },
+    {
+     "id": "baja-150/extracto-04",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 765.2927749999944,
+     "failed": false,
+     "words": 0.9814814814814815,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "baja-150/factura-05",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 767.8851370000048,
+     "failed": false,
+     "words": 0.8571428571428572,
+     "numbers": 0.6578947368421053
+    },
+    {
+     "id": "baja-150/carta-06",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 659.170941999997,
+     "failed": false,
+     "words": 0.9907120743034055,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0027397260273972603
+    },
+    {
+     "id": "baja-150/extracto-07",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 734.6212749999977,
+     "failed": false,
+     "words": 0.981651376146789,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "baja-150/factura-08",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 732.7909149999905,
+     "failed": false,
+     "words": 0.8924731182795699,
+     "numbers": 0.8333333333333334
+    },
+    {
+     "id": "baja-150/carta-09",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 657.2836300000054,
+     "failed": false,
+     "words": 0.9934640522875817,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0038022813688212928
+    },
+    {
+     "id": "baja-150/extracto-10",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 626.8616159999947,
+     "failed": false,
+     "words": 0.9818181818181818,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "baja-150/factura-11",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 606.3727740000031,
+     "failed": false,
+     "words": 0.8982035928143713,
+     "numbers": 0.8235294117647058
+    },
+    {
+     "id": "baja-150/carta-12",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 699.4698669999925,
+     "failed": false,
+     "words": 0.9937106918238994,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036429872495446266
+    },
+    {
+     "id": "byn-200/extracto-01",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 925.0371210000012,
+     "failed": false,
+     "words": 0.9907407407407407,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "byn-200/factura-02",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 1150.60949599999,
+     "failed": false,
+     "words": 0.8108108108108107,
+     "numbers": 0.7027027027027027
+    },
+    {
+     "id": "byn-200/carta-03",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 983.8389759999991,
+     "failed": false,
+     "words": 0.9901639344262295,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0019230769230769232
+    },
+    {
+     "id": "byn-200/extracto-04",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 867.9674629999936,
+     "failed": false,
+     "words": 0.9907407407407407,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "byn-200/factura-05",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 885.8461229999957,
+     "failed": false,
+     "words": 0.9060773480662982,
+     "numbers": 0.8421052631578947
+    },
+    {
+     "id": "byn-200/carta-06",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 1080.5956189999997,
+     "failed": false,
+     "words": 0.9875776397515528,
+     "numbers": 0.7777777777777778,
+     "cer": 0.0036529680365296802
+    },
+    {
+     "id": "byn-200/extracto-07",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 839.1076499999908,
+     "failed": false,
+     "words": 0.9908256880733946,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "byn-200/factura-08",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 988.2698510000046,
+     "failed": false,
+     "words": 0.8571428571428572,
+     "numbers": 0.7777777777777778
+    },
+    {
+     "id": "byn-200/carta-09",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 1059.652866000004,
+     "failed": false,
+     "words": 0.9934640522875817,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028517110266159697
+    },
+    {
+     "id": "byn-200/extracto-10",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 1109.5468849999888,
+     "failed": false,
+     "words": 0.990909090909091,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "byn-200/factura-11",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 972.1178409999993,
+     "failed": false,
+     "words": 0.8470588235294118,
+     "numbers": 0.7352941176470589
+    },
+    {
+     "id": "byn-200/carta-12",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 1093.590366000004,
+     "failed": false,
+     "words": 0.9937106918238994,
+     "numbers": 0.8888888888888888,
+     "cer": 0.00273224043715847
+    },
+    {
+     "id": "limpio-300/extracto-01",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 1114.3229379999975,
+     "failed": false,
+     "words": 0.9814814814814815,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "limpio-300/factura-02",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1280.6612079999904,
+     "failed": false,
+     "words": 0.8729281767955801,
+     "numbers": 0.8108108108108109
+    },
+    {
+     "id": "limpio-300/carta-03",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 1161.3889059999929,
+     "failed": false,
+     "words": 0.9901639344262295,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028846153846153848
+    },
+    {
+     "id": "limpio-300/extracto-04",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 1032.5078270000085,
+     "failed": false,
+     "words": 0.9814814814814815,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "limpio-300/factura-05",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1027.3059080000094,
+     "failed": false,
+     "words": 0.9222222222222224,
+     "numbers": 0.868421052631579
+    },
+    {
+     "id": "limpio-300/carta-06",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 1234.6769769999955,
+     "failed": false,
+     "words": 0.9937888198757764,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0027397260273972603
+    },
+    {
+     "id": "limpio-300/extracto-07",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 1017.4155590000009,
+     "failed": false,
+     "words": 0.9863013698630138,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "limpio-300/factura-08",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1188.0065350000077,
+     "failed": false,
+     "words": 0.908108108108108,
+     "numbers": 0.8611111111111112
+    },
+    {
+     "id": "limpio-300/carta-09",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 1427.7024200000014,
+     "failed": false,
+     "words": 0.9934640522875817,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028517110266159697
+    },
+    {
+     "id": "limpio-300/extracto-10",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 1064.2676150000043,
+     "failed": false,
+     "words": 0.990909090909091,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "limpio-300/factura-11",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1236.331441000002,
+     "failed": false,
+     "words": 0.9156626506024096,
+     "numbers": 0.8529411764705882
+    },
+    {
+     "id": "limpio-300/carta-12",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 1222.7868969999836,
+     "failed": false,
+     "words": 0.9905956112852665,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036429872495446266
+    },
+    {
+     "id": "movil-200/extracto-01",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 767.5719799999788,
+     "failed": false,
+     "words": 0.9907407407407407,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "movil-200/factura-02",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 709.5439900000056,
+     "failed": false,
+     "words": 0.7914438502673797,
+     "numbers": 0.6756756756756757
+    },
+    {
+     "id": "movil-200/carta-03",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 1026.2082930000033,
+     "failed": false,
+     "words": 0.993421052631579,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0038461538461538464
+    },
+    {
+     "id": "movil-200/extracto-04",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 834.8907059999765,
+     "failed": false,
+     "words": 0.9907407407407407,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "movil-200/factura-05",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 732.8567010000115,
+     "failed": false,
+     "words": 0.8791208791208791,
+     "numbers": 0.7894736842105263
+    },
+    {
+     "id": "movil-200/carta-06",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 889.980257999996,
+     "failed": false,
+     "words": 0.9937888198757764,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0027397260273972603
+    },
+    {
+     "id": "movil-200/extracto-07",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 740.5587789999845,
+     "failed": false,
+     "words": 0.9863013698630138,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "movil-200/factura-08",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 753.1164709999866,
+     "failed": false,
+     "words": 0.8421052631578948,
+     "numbers": 0.75
+    },
+    {
+     "id": "movil-200/carta-09",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 1070.2079240000166,
+     "failed": false,
+     "words": 0.990228013029316,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028517110266159697
+    },
+    {
+     "id": "movil-200/extracto-10",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 1196.6991660000058,
+     "failed": false,
+     "words": 0.990909090909091,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "movil-200/factura-11",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 912.4084919999877,
+     "failed": false,
+     "words": 0.8520710059171598,
+     "numbers": 0.7352941176470589
+    },
+    {
+     "id": "movil-200/carta-12",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 1098.3731410000182,
+     "failed": false,
+     "words": 0.9937106918238994,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0018214936247723133
+    },
+    {
+     "id": "torcido-200/extracto-01",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 6396.084119999985,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "torcido-200/factura-02",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 6283.750284000009,
+     "failed": false,
+     "words": 0.8950276243093922,
+     "numbers": 0.8378378378378378
+    },
+    {
+     "id": "torcido-200/carta-03",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 6178.849052000005,
+     "failed": false,
+     "words": 0.9836065573770492,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028846153846153848
+    },
+    {
+     "id": "torcido-200/extracto-04",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 6326.231323999993,
+     "failed": false,
+     "words": 0.9907407407407407,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "torcido-200/factura-05",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 6288.323300000018,
+     "failed": false,
+     "words": 0.9060773480662982,
+     "numbers": 0.8947368421052632
+    },
+    {
+     "id": "torcido-200/carta-06",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 6879.190502000012,
+     "failed": false,
+     "words": 0.9813664596273292,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036529680365296802
+    },
+    {
+     "id": "torcido-200/extracto-07",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 6567.49841,
+     "failed": false,
+     "words": 0.9908256880733946,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "torcido-200/factura-08",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 6654.3295679999865,
+     "failed": false,
+     "words": 0.869109947643979,
+     "numbers": 0.8055555555555556
+    },
+    {
+     "id": "torcido-200/carta-09",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 6311.747712000011,
+     "failed": false,
+     "words": 0.9869281045751634,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028517110266159697
+    },
+    {
+     "id": "torcido-200/extracto-10",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 6378.4743149999995,
+     "failed": false,
+     "words": 0.9818181818181818,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "torcido-200/factura-11",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 6393.361884999991,
+     "failed": false,
+     "words": 0.8571428571428572,
+     "numbers": 0.7647058823529411
+    },
+    {
+     "id": "torcido-200/carta-12",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 6224.8970209999825,
+     "failed": false,
+     "words": 0.9811320754716981,
+     "numbers": 0.8888888888888888,
+     "cer": 0.00546448087431694
+    }
+   ]
+  },
+  "tesseract-best": {
+   "version": "tesseract 5.3.4 (4.0.0_best_int)",
+   "settings": {
+    "psm": 3,
+    "oem": "default (LSTM)",
+    "lang": "per corpus"
+   },
+   "loadMs": 865.3210700000054,
+   "all": {
+    "pages": 60,
+    "failed": 0,
+    "words": 0.9646670125834674,
+    "numbers": 0.9167309337200975,
+    "cer": 0.0034512724811917523,
+    "msMedian": 1077.4120859999966
+   },
+   "byCond": {
+    "baja-150": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9740956978354038,
+     "numbers": 0.9249468121372146,
+     "cer": 0.003280724219069283,
+     "msMedian": 821.4448859999975
+    },
+    "byn-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9665846271715385,
+     "numbers": 0.924068611955609,
+     "cer": 0.0034863809266095203,
+     "msMedian": 1085.6737505000056
+    },
+    "limpio-300": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9627939626360441,
+     "numbers": 0.9122737288371964,
+     "cer": 0.00372614174280757,
+     "msMedian": 1231.4877944999898
+    },
+    "movil-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9741673738022759,
+     "numbers": 0.9355944566857882,
+     "cer": 0.0037360976252623613,
+     "msMedian": 876.2712480000046
+    },
+    "torcido-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9456934014720745,
+     "numbers": 0.8867710589846812,
+     "cer": 0.003027017892210026,
+     "msMedian": 6477.512081499968
+    }
+   },
+   "costUsd": 0,
+   "rows": [
+    {
+     "id": "baja-150/extracto-01",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 663.000247,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "baja-150/factura-02",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 746.866469999999,
+     "failed": false,
+     "words": 0.96045197740113,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "baja-150/carta-03",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 835.3863820000006,
+     "failed": false,
+     "words": 0.9837133550488599,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0038461538461538464
+    },
+    {
+     "id": "baja-150/extracto-04",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 775.6466789999977,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "baja-150/factura-05",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 812.4562159999914,
+     "failed": false,
+     "words": 0.9017341040462428,
+     "numbers": 0.7631578947368421
+    },
+    {
+     "id": "baja-150/carta-06",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 831.6781039999914,
+     "failed": false,
+     "words": 0.9846153846153846,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036529680365296802
+    },
+    {
+     "id": "baja-150/extracto-07",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 938.0014019999944,
+     "failed": false,
+     "words": 0.9908256880733946,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "baja-150/factura-08",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 822.8369740000053,
+     "failed": false,
+     "words": 0.9617486338797815,
+     "numbers": 0.9722222222222222
+    },
+    {
+     "id": "baja-150/carta-09",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 927.6689079999924,
+     "failed": false,
+     "words": 0.987012987012987,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0038022813688212928
+    },
+    {
+     "id": "baja-150/extracto-10",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 848.2892670000147,
+     "failed": false,
+     "words": 0.9773755656108598,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "baja-150/factura-11",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 772.0173620000132,
+     "failed": false,
+     "words": 0.975609756097561,
+     "numbers": 0.9705882352941176
+    },
+    {
+     "id": "baja-150/carta-12",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 820.0527979999897,
+     "failed": false,
+     "words": 0.9937106918238994,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0018214936247723133
+    },
+    {
+     "id": "byn-200/extracto-01",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 954.1449779999966,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "byn-200/factura-02",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 992.318941000005,
+     "failed": false,
+     "words": 0.9204545454545455,
+     "numbers": 0.918918918918919
+    },
+    {
+     "id": "byn-200/carta-03",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 1099.4124430000084,
+     "failed": false,
+     "words": 0.9869281045751634,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028846153846153848
+    },
+    {
+     "id": "byn-200/extracto-04",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 1200.1514710000192,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "byn-200/factura-05",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 1068.3671749999921,
+     "failed": false,
+     "words": 0.9438202247191012,
+     "numbers": 0.9210526315789473
+    },
+    {
+     "id": "byn-200/carta-06",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 1088.2157320000115,
+     "failed": false,
+     "words": 0.9814814814814815,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0045662100456621
+    },
+    {
+     "id": "byn-200/extracto-07",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 1127.6141239999852,
+     "failed": false,
+     "words": 0.9863013698630138,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "byn-200/factura-08",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 1135.5311109999893,
+     "failed": false,
+     "words": 0.9289617486338797,
+     "numbers": 0.9166666666666666
+    },
+    {
+     "id": "byn-200/carta-09",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 1083.1317689999996,
+     "failed": false,
+     "words": 0.987012987012987,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028517110266159697
+    },
+    {
+     "id": "byn-200/extracto-10",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 919.2712259999826,
+     "failed": false,
+     "words": 0.9773755656108598,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "byn-200/factura-11",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 921.7099790000066,
+     "failed": false,
+     "words": 0.9268292682926829,
+     "numbers": 0.9117647058823529
+    },
+    {
+     "id": "byn-200/carta-12",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 1170.3582849999948,
+     "failed": false,
+     "words": 0.9874999999999999,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036429872495446266
+    },
+    {
+     "id": "limpio-300/extracto-01",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 1165.6599180000194,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "limpio-300/factura-02",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1071.6924029999936,
+     "failed": false,
+     "words": 0.8633879781420765,
+     "numbers": 0.8108108108108109
+    },
+    {
+     "id": "limpio-300/carta-03",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 1353.053791000013,
+     "failed": false,
+     "words": 0.9837133550488599,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0038461538461538464
+    },
+    {
+     "id": "limpio-300/extracto-04",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 1098.422470999998,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "limpio-300/factura-05",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1278.4849329999997,
+     "failed": false,
+     "words": 0.9497206703910613,
+     "numbers": 0.9210526315789473
+    },
+    {
+     "id": "limpio-300/carta-06",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 1266.3431209999835,
+     "failed": false,
+     "words": 0.9876543209876544,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036529680365296802
+    },
+    {
+     "id": "limpio-300/extracto-07",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 1184.7975699999952,
+     "failed": false,
+     "words": 0.9863013698630138,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "limpio-300/factura-08",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1118.338133000012,
+     "failed": false,
+     "words": 0.9617486338797815,
+     "numbers": 0.9444444444444444
+    },
+    {
+     "id": "limpio-300/carta-09",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 1611.2074449999782,
+     "failed": false,
+     "words": 0.990228013029316,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0028517110266159697
+    },
+    {
+     "id": "limpio-300/extracto-10",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 1295.475575999997,
+     "failed": false,
+     "words": 0.9864253393665158,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "limpio-300/factura-11",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1196.6324679999962,
+     "failed": false,
+     "words": 0.8875739644970415,
+     "numbers": 0.8235294117647058
+    },
+    {
+     "id": "limpio-300/carta-12",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 1298.8974489999819,
+     "failed": false,
+     "words": 0.984423676012461,
+     "numbers": 0.8888888888888888,
+     "cer": 0.004553734061930784
+    },
+    {
+     "id": "movil-200/extracto-01",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 953.626952999999,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "movil-200/factura-02",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 913.6226709999901,
+     "failed": false,
+     "words": 0.9325842696629215,
+     "numbers": 0.918918918918919
+    },
+    {
+     "id": "movil-200/carta-03",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 1061.648141999991,
+     "failed": false,
+     "words": 0.9837133550488599,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0038461538461538464
+    },
+    {
+     "id": "movil-200/extracto-04",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 856.1786919999868,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "movil-200/factura-05",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 862.4493800000055,
+     "failed": false,
+     "words": 0.9550561797752809,
+     "numbers": 0.9473684210526315
+    },
+    {
+     "id": "movil-200/carta-06",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 970.8178390000248,
+     "failed": false,
+     "words": 0.9846153846153846,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036529680365296802
+    },
+    {
+     "id": "movil-200/extracto-07",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 819.7164430000121,
+     "failed": false,
+     "words": 0.9863013698630138,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "movil-200/factura-08",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 876.2637509999913,
+     "failed": false,
+     "words": 0.9617486338797815,
+     "numbers": 0.9722222222222222
+    },
+    {
+     "id": "movil-200/carta-09",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 876.2787450000178,
+     "failed": false,
+     "words": 0.9838187702265372,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0038022813688212928
+    },
+    {
+     "id": "movil-200/extracto-10",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 822.8823520000442,
+     "failed": false,
+     "words": 0.9819819819819819,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "movil-200/factura-11",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 821.6353629999794,
+     "failed": false,
+     "words": 0.9634146341463414,
+     "numbers": 0.9411764705882353
+    },
+    {
+     "id": "movil-200/carta-12",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 943.4146079999628,
+     "failed": false,
+     "words": 0.984423676012461,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036429872495446266
+    },
+    {
+     "id": "torcido-200/extracto-01",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 6919.194599999988,
+     "failed": false,
+     "words": 0.9861751152073732,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "torcido-200/factura-02",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 6355.351809000014,
+     "failed": false,
+     "words": 0.8633879781420765,
+     "numbers": 0.7837837837837838
+    },
+    {
+     "id": "torcido-200/carta-03",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 6809.779304999975,
+     "failed": false,
+     "words": 0.9901639344262295,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0019230769230769232
+    },
+    {
+     "id": "torcido-200/extracto-04",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 6633.12843099999,
+     "failed": false,
+     "words": 0.9907407407407407,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "torcido-200/factura-05",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 6322.414403000032,
+     "failed": false,
+     "words": 0.8950276243093922,
+     "numbers": 0.868421052631579
+    },
+    {
+     "id": "torcido-200/carta-06",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 6062.479415000009,
+     "failed": false,
+     "words": 0.9876543209876544,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0027397260273972603
+    },
+    {
+     "id": "torcido-200/extracto-07",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 6342.836958999978,
+     "failed": false,
+     "words": 0.9908256880733946,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "torcido-200/factura-08",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 6634.771386000037,
+     "failed": false,
+     "words": 0.8704663212435233,
+     "numbers": 0.8333333333333334
+    },
+    {
+     "id": "torcido-200/carta-09",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 6619.005115999957,
+     "failed": false,
+     "words": 0.9805194805194806,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0038022813688212928
+    },
+    {
+     "id": "torcido-200/extracto-10",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 6500.305516999972,
+     "failed": false,
+     "words": 0.9818181818181818,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "torcido-200/factura-11",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 6454.718645999965,
+     "failed": false,
+     "words": 0.8304093567251462,
+     "numbers": 0.7352941176470589
+    },
+    {
+     "id": "torcido-200/carta-12",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 6444.914309999964,
+     "failed": false,
+     "words": 0.9811320754716981,
+     "numbers": 0.8888888888888888,
+     "cer": 0.0036429872495446266
+    }
+   ]
+  },
+  "docling-rs": {
+   "version": "2.100.1",
+   "settings": {
+    "do_ocr": true,
+    "force_full_page_ocr": true,
+    "do_table_structure": true,
+    "export": "markdown"
+   },
+   "loadMs": 436.32459900004505,
+   "all": {
+    "pages": 60,
+    "failed": 0,
+    "words": 0.992042117168451,
+    "numbers": 0.9967695636813283,
+    "cer": 0.0636444260882548,
+    "msMedian": 2182.4243449999017
+   },
+   "byCond": {
+    "baja-150": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9955882138226672,
+     "numbers": 0.9954329329329329,
+     "cer": 0,
+     "msMedian": 2119.9076915000887
+    },
+    "byn-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0,
+     "msMedian": 2250.7621015000154
+    },
+    "limpio-300": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9990842490842491,
+     "numbers": 0.9976851851851851,
+     "cer": 0,
+     "msMedian": 2264.001720499948
+    },
+    "movil-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9979426965728336,
+     "numbers": 0.9931806806806805,
+     "cer": 0,
+     "msMedian": 2225.241745499943
+    },
+    "torcido-200": {
+     "pages": 12,
+     "failed": 0,
+     "words": 0.9675954263625052,
+     "numbers": 0.9975490196078431,
+     "cer": 0.318222130441274,
+     "msMedian": 2128.868784500014
+    }
+   },
+   "costUsd": 0,
+   "rows": [
+    {
+     "id": "baja-150/extracto-01",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 2114.069880000102,
+     "failed": false,
+     "words": 0.986046511627907,
+     "numbers": 0.972972972972973
+    },
+    {
+     "id": "baja-150/factura-02",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 2007.479934999992,
+     "failed": false,
+     "words": 0.9886363636363636,
+     "numbers": 1
+    },
+    {
+     "id": "baja-150/carta-03",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 2144.366411000078,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "baja-150/extracto-04",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 2023.71645300002,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "baja-150/factura-05",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 1929.1642790000196,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "baja-150/carta-06",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 2237.4936639999987,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "baja-150/extracto-07",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 2013.326664000033,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "baja-150/factura-08",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 2210.9735489999593,
+     "failed": false,
+     "words": 0.9723756906077348,
+     "numbers": 0.9722222222222222
+    },
+    {
+     "id": "baja-150/carta-09",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 2293.659111000011,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "baja-150/extracto-10",
+     "cond": "baja-150",
+     "kind": "extracto",
+     "ms": 2065.8164600000646,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "baja-150/factura-11",
+     "cond": "baja-150",
+     "kind": "factura",
+     "ms": 2125.7455030000756,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "baja-150/carta-12",
+     "cond": "baja-150",
+     "kind": "carta",
+     "ms": 2389.254993999998,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "byn-200/extracto-01",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 2272.5960889999897,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "byn-200/factura-02",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 1786.0095409999985,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "byn-200/carta-03",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 2406.309845999999,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "byn-200/extracto-04",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 2682.4710590000223,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "byn-200/factura-05",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 2099.243518000094,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "byn-200/carta-06",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 2482.901380000044,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "byn-200/extracto-07",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 2019.267776000106,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "byn-200/factura-08",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 1910.9445789999882,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "byn-200/carta-09",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 2228.928114000041,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "byn-200/extracto-10",
+     "cond": "byn-200",
+     "kind": "extracto",
+     "ms": 2059.1709699999683,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "byn-200/factura-11",
+     "cond": "byn-200",
+     "kind": "factura",
+     "ms": 2272.922337000068,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "byn-200/carta-12",
+     "cond": "byn-200",
+     "kind": "carta",
+     "ms": 2448.6278880000327,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "limpio-300/extracto-01",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 2190.0769919999448,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "limpio-300/factura-02",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 2456.829231000029,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "limpio-300/carta-03",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 2512.0026380000127,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "limpio-300/extracto-04",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 2056.522885999925,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "limpio-300/factura-05",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 2069.969389000107,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "limpio-300/carta-06",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 2546.36140599996,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "limpio-300/extracto-07",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 2137.0249910000894,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "limpio-300/factura-08",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1942.5769869999385,
+     "failed": false,
+     "words": 0.989010989010989,
+     "numbers": 0.9722222222222222
+    },
+    {
+     "id": "limpio-300/carta-09",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 2337.9264489999514,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "limpio-300/extracto-10",
+     "cond": "limpio-300",
+     "kind": "extracto",
+     "ms": 2580.6436660000145,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "limpio-300/factura-11",
+     "cond": "limpio-300",
+     "kind": "factura",
+     "ms": 1912.8906270000243,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "limpio-300/carta-12",
+     "cond": "limpio-300",
+     "kind": "carta",
+     "ms": 2625.7204060000277,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "movil-200/extracto-01",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 2282.280498000091,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "movil-200/factura-02",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 2056.7870400000174,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "movil-200/carta-03",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 2684.771615000045,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "movil-200/extracto-04",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 1889.6187499999542,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "movil-200/factura-05",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 2174.193999999943,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "movil-200/carta-06",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 2174.7716979998586,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "movil-200/extracto-07",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 1731.5145270001722,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "movil-200/factura-08",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 2275.7117930000277,
+     "failed": false,
+     "words": 0.989010989010989,
+     "numbers": 0.9722222222222222
+    },
+    {
+     "id": "movil-200/carta-09",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 2363.2301499999357,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "movil-200/extracto-10",
+     "cond": "movil-200",
+     "kind": "extracto",
+     "ms": 2307.848591000038,
+     "failed": false,
+     "words": 0.9863013698630138,
+     "numbers": 0.9459459459459459
+    },
+    {
+     "id": "movil-200/factura-11",
+     "cond": "movil-200",
+     "kind": "factura",
+     "ms": 2150.5159759999515,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "movil-200/carta-12",
+     "cond": "movil-200",
+     "kind": "carta",
+     "ms": 2704.957207999996,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0
+    },
+    {
+     "id": "torcido-200/extracto-01",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 1829.1279620000296,
+     "failed": false,
+     "words": 0.9113924050632911,
+     "numbers": 1
+    },
+    {
+     "id": "torcido-200/factura-02",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 3448.685009999963,
+     "failed": false,
+     "words": 0.9513513513513514,
+     "numbers": 1
+    },
+    {
+     "id": "torcido-200/carta-03",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 2227.90597900007,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0.3663461538461538
+    },
+    {
+     "id": "torcido-200/extracto-04",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 1964.9932560000707,
+     "failed": false,
+     "words": 0.9515418502202644,
+     "numbers": 1
+    },
+    {
+     "id": "torcido-200/factura-05",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 3304.2021009998734,
+     "failed": false,
+     "words": 0.9617486338797814,
+     "numbers": 1
+    },
+    {
+     "id": "torcido-200/carta-06",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 2385.3842000000895,
+     "failed": false,
+     "words": 0.9938271604938271,
+     "numbers": 1,
+     "cer": 0.37625570776255707
+    },
+    {
+     "id": "torcido-200/extracto-07",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 1867.2341039998628,
+     "failed": false,
+     "words": 1,
+     "numbers": 1
+    },
+    {
+     "id": "torcido-200/factura-08",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 2763.8112710001224,
+     "failed": false,
+     "words": 0.9528795811518325,
+     "numbers": 1
+    },
+    {
+     "id": "torcido-200/carta-09",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 1955.0658389998716,
+     "failed": false,
+     "words": 1,
+     "numbers": 1,
+     "cer": 0.30988593155893535
+    },
+    {
+     "id": "torcido-200/extracto-10",
+     "cond": "torcido-200",
+     "kind": "extracto",
+     "ms": 1931.6809299998567,
+     "failed": false,
+     "words": 0.9734513274336283,
+     "numbers": 1
+    },
+    {
+     "id": "torcido-200/factura-11",
+     "cond": "torcido-200",
+     "kind": "factura",
+     "ms": 2514.6239790001346,
+     "failed": false,
+     "words": 0.9575757575757574,
+     "numbers": 0.9705882352941176
+    },
+    {
+     "id": "torcido-200/carta-12",
+     "cond": "torcido-200",
+     "kind": "carta",
+     "ms": 2029.831589999958,
+     "failed": false,
+     "words": 0.9573770491803278,
+     "numbers": 1,
+     "cer": 0.2204007285974499
+    }
+   ]
+  }
+ }
+}

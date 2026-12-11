@@ -9,3 +9,4 @@ bench/out/
 bench/results/agent/progress/
 dist-mcpb/
 dist-plugin/
+__pycache__/
