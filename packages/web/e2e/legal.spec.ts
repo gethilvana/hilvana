@@ -15,8 +15,8 @@ const PAGES = [
   { url: '/en/security/', lang: 'en', h1: 'Security', must: 'vulnerability', other: '../../seguridad/' },
   { url: '/reembolsos/', lang: 'es', h1: 'Reembolsos y cancelación', must: 'polar.sh/hilvana/portal', other: '../en/refund/' },
   { url: '/en/refund/', lang: 'en', h1: 'Refunds and cancellation', must: 'next billing date', other: '../../reembolsos/' },
-  { url: '/precios/', lang: 'es', h1: 'Precios', must: 'USD 36 al año', other: '../en/pricing/' },
-  { url: '/en/pricing/', lang: 'en', h1: 'Pricing', must: 'USD 36 a year', other: '../../precios/' },
+  { url: '/precios/', lang: 'es', h1: 'Precios', must: 'USD 5 al mes', other: '../en/pricing/' },
+  { url: '/en/pricing/', lang: 'en', h1: 'Pricing', must: 'USD 5 a month', other: '../../precios/' },
 ];
 
 for (const p of PAGES) {
@@ -59,7 +59,7 @@ test('the footer leads to the privacy and terms pages and shows the contact', as
   await page.goBack();
   await page.locator('.foot').getByRole('link', { name: 'Precios' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Precios');
-  await expect(page.locator('main')).toContainText('USD 36 al año');
+  await expect(page.locator('main')).toContainText('USD 5 al mes');
   await page.goBack();
   await page.locator('.foot').getByRole('link', { name: 'Reembolsos' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Reembolsos y cancelación');

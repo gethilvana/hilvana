@@ -58,12 +58,25 @@ describe('legal pages', () => {
     expect(refund).toContain('https://polar.sh/hilvana/portal');
     expect(refund).toContain('60 days');
     expect(refund).toContain('next billing date');
+    expect(refund).toContain('15 calendar days');
+    expect(refund).toContain('article 47');
+    expect(refund).toContain('do not lower the minimum rights');
+    expect(terms).toContain('reviewed with a lawyer');
+    expect(terms).toContain('Who offers Hilvana');
+    const termsEs = pages.find((p) => p.path === 'terminos/index.html')!.html;
+    expect(termsEs).toContain('se revisará con un abogado');
+    expect(termsEs).toContain('persona natural');
     const pricing = pages.find((p) => p.path === 'precios/index.html')!.html;
-    const env = readFileSync(new URL('../.env.production', import.meta.url), 'utf8');
-    for (const name of ['VITE_BUY_PRO', 'VITE_BUY_PRO_MONTHLY', 'VITE_BUY_PACK']) {
-      const link = env.match(new RegExp(`^${name}=(\\S+)`, 'm'))?.[1];
-      expect(link, name).toBeTruthy();
-      expect(pricing, name).toContain(link!);
+    expect(pricing).toContain('El servicio empieza apenas pagas');
+    // The pilot sells Hilvana Pro monthly only (11 December 2026): no yearly plan and no plan pack anywhere.
+    for (const p of pages.filter((p) => /^(en\/)?(terminos|terms|reembolsos|refund|precios|pricing)\//.test(p.path))) {
+      expect(p.html, p.path).not.toMatch(/USD 36|USD 10\b|200 plan/);
+      expect(p.html, p.path).not.toMatch(/a year|al año|anual|yearly|paquete|plan pack/i);
     }
+    const env = readFileSync(new URL('../.env.production', import.meta.url), 'utf8');
+    expect(env).not.toMatch(/^VITE_BUY_(PRO|PACK)=/m);
+    const monthly = env.match(/^VITE_BUY_PRO_MONTHLY=(\S+)/m)?.[1];
+    expect(monthly).toBeTruthy();
+    expect(pricing).toContain(monthly!);
   });
 });
