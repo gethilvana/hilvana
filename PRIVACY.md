@@ -50,8 +50,8 @@ El Worker cuenta los errores por tipo y por día (por ejemplo, «el modelo no re
 
 **Tus datos y cómo borrarlos**
 
-- **Los de este navegador:** en la web, abre «Cómo comprobarlo» (al pie) y usa «Borrar los datos de este navegador». Borra el idioma, las recetas, la cuenta de planes y la clave de licencia, y si guardaste una clave, también pide a Hilvana que olvide su huella. También puedes borrarlos desde la configuración de tu navegador («datos de sitios»).
-- **Los de tu licencia en Hilvana** (la huella SHA-256, su tipo y los planes del mes): el mismo botón los borra. Si ya no tienes la clave en el navegador, escribe al correo de abajo con la clave, y se borran.
+- **Los de este navegador:** en la web, abre «Cómo comprobarlo» (al pie) y usa «Borrar los datos de este navegador». Borra el idioma, las recetas, la cuenta de planes gratis y la clave de licencia. Si guardaste una clave, también pide a Hilvana que olvide la última comprobación de esa clave. El conteo de planes del mes no se borra: si no, la misma clave volvería a empezar el mes. También puedes borrar lo del navegador desde su configuración («datos de sitios»); eso no toca el conteo.
+- **Los de tu licencia en Hilvana:** la huella SHA-256, el tipo y cuántos planes van del mes se quedan hasta que el mes termina, porque son el cupo que compraste, no tu nombre ni tu correo. El botón de arriba no los borra. Para una pregunta sobre ese registro, escribe al correo de abajo.
 - **Los de tu compra en Polar:** los guarda Polar como comerciante; puedes pedirle a Polar que los borre según su propia política.
 
 **Responsable y contacto**
@@ -105,8 +105,8 @@ The Worker counts errors by kind and day (for example, "the model did not answer
 
 **Your data and how to delete it**
 
-- **In this browser:** on the web, open "How to check" (at the bottom) and use "Delete this browser's data". It deletes the language, recipes, plan count and license key and, if a key was saved, also asks Hilvana to forget its fingerprint. Your browser's settings ("site data") delete them too.
-- **Your license's data in Hilvana** (the SHA-256 fingerprint, its kind and this month's plans): the same button deletes it. If the key is no longer in your browser, write to the address below with the key and it is deleted.
+- **In this browser:** on the web, open "How to check" (at the bottom) and use "Delete this browser's data". It deletes the language, recipes, the free-plan count and the license key. If a key was saved, it also asks Hilvana to forget the last check of that key. This month's plan count is not deleted: otherwise the same key would start the month over. Your browser's settings ("site data") delete what is on the device; they do not touch the count.
+- **Your license in Hilvana:** the SHA-256 fingerprint, the kind and how many plans this month has used stay until the month ends, because they are the quota you bought, not your name or e-mail. The button above does not delete them. For a question about that record, write to the address below.
 - **Your purchase in Polar:** Polar keeps it as merchant of record; you can ask Polar to delete it under its own policy.
 
 **Who is responsible, and contact**

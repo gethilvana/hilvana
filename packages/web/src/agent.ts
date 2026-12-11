@@ -6,7 +6,7 @@
  * The answer is a recipe, a question or "unsupported"; recipes are checked with plan() on the real
  * files before anything is shown, and run in the browser like any other tool.
  */
-import { PROMPT_VERSION, aliasInputs, parseAnswer, readAnswer, unwrap, type PlannerInput } from '@hilvana/recipes/planner';
+import { PROMPT_VERSION, aliasInputs, assistantHistoryText, engineRejection, readAnswer, type PlannerInput } from '@hilvana/recipes/planner';
 
 export { PROMPT_VERSION };
 
@@ -98,8 +98,7 @@ const clip = (text: string) => (text.length <= HISTORY_CHARS ? text : `${text.sl
 
 /** The model's last answer, compact, so the next turn knows what it said. Left out if it would not fit whole. */
 function assistantTurn(raw: string): Turn[] {
-  const parsed = parseAnswer(raw);
-  const text = parsed.value ? JSON.stringify(unwrap(parsed.value)) : raw.trim();
+  const text = assistantHistoryText(raw);
   return text && text.length <= HISTORY_CHARS ? [{ role: 'assistant', content: text }] : [];
 }
 
@@ -113,7 +112,7 @@ export function withReply(c: Conversation, raw: string, reply: string): Conversa
  * steps and page numbers; they carry nothing from inside the documents). Used once per request.
  */
 export function withIssues(c: Conversation, raw: string, issues: readonly string[]): Conversation {
-  const content = clip(`The app checked that recipe against the real files and rejected it:\n${issues.map((i) => `- ${i}`).join('\n')}\nAnswer again with the same JSON format, fixing these problems.`);
+  const content = clip(engineRejection(issues));
   return { ...c, history: [...c.history, ...assistantTurn(raw), { role: 'user' as const, content }].slice(-4) };
 }
 

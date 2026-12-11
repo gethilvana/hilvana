@@ -22,7 +22,7 @@ Detalle completo en el PRD del producto (versión 0.4). · Full detail in the pr
 - [x] Web bilingüe con procesamiento en el navegador, PWA sin conexión y política de seguridad que solo permite el propio dominio (`docs/web.md`)
 - [x] QA por riesgos de la web y del motor: 7 defectos corregidos, 88 pruebas por navegador (`docs/qa/fase-1-web.md`)
 - [x] Publicación en pdf.jorgegrajales.dev (Cloudflare) y `v0.1.1` en npm
-- [ ] Agente integrado con enrutador de modelos (interfaz «Pídelo en palabras» en 0.24.0, probada en vivo con 12 planes reales en 0.25.1; falta encenderlo para todos) (solo instrucción y metadatos; proveedores con retención cero o mínima). Decisión D9b: gpt-oss-120b en Workers AI como principal, gpt-oss-20b al acercarse al tope de gasto y Groq de respaldo (`docs/agent-benchmark.md`). Diseño aprobado en `docs/agente-integrado.md` (decisiones D19 a D22)
+- [x] Agente integrado «Pídelo en palabras», abierto para todos desde el 7 de diciembre de 2026 (interfaz en 0.24.0; solo instrucción y metadatos). gpt-oss-120b en Workers AI, y gpt-oss-20b a los 15 s si el principal se vence o al 80 % del tope. Groq queda como respaldo posterior (D22), sin conectar. Diseño en `docs/agente-integrado.md`
 - [x] Imágenes → PDF en la web (PNG, JPEG y HEIC desde 0.23.0)
 - [x] PDF → imágenes (web, 0.19.0) y PDF → Word (web, CLI y MCP, 0.26.0; `docs/pdf-a-word.md`)
 - [x] Word → PDF: notas al pie y al final, columnas, encabezado de primera página y de páginas pares, texto de los cuadros de texto (0.29.15)

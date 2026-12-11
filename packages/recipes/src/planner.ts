@@ -162,6 +162,22 @@ export function unwrap(answer: Record<string, any>): Record<string, any> {
   return answer;
 }
 
+/**
+ * The page sends this when the engine rejects a recipe, then asks once more. That correction is not
+ * a new plan. A follow-up question the model asks the person is a different turn, and it is a plan.
+ */
+export const ENGINE_REJECTION_PREFIX = 'The app checked that recipe against the real files and rejected it:\n';
+
+export function engineRejection(issues: readonly string[]): string {
+  return `${ENGINE_REJECTION_PREFIX}${issues.map((i) => `- ${i}`).join('\n')}\nAnswer again with the same JSON format, fixing these problems.`;
+}
+
+/** The assistant turn as the page stores it in history: the envelope, compacted, not the model's raw text. */
+export function assistantHistoryText(raw: string): string {
+  const parsed = parseAnswer(raw);
+  return parsed.value ? JSON.stringify(unwrap(parsed.value)) : raw.trim();
+}
+
 export type PlannerOutcome = 'recipe' | 'question' | 'unsupported';
 
 /** recipe | question | unsupported, or an error when the envelope is not exactly one of them. */

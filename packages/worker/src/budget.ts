@@ -66,8 +66,12 @@ interface DurableState {
   };
 }
 
-/** What the counter keeps about a license: its SHA-256 (never the key), its kind, and plans this month. */
-export interface LicenseRecord { kind: 'pro' | 'pack'; checkedAt: number; month?: string; used?: number }
+/**
+ * What the counter keeps about a license: its SHA-256 (never the key), its kind, and plans this month.
+ * `checkedAt` is the cached Polar check. Deleting this browser's data drops it and keeps `used`,
+ * so the same key cannot start the month over. `retryOf` is the one free correction of a recipe.
+ */
+export interface LicenseRecord { kind: 'pro' | 'pack'; checkedAt?: number; month?: string; used?: number; retryOf?: string }
 
 /**
  * One Durable Object holds, per month, the total spent in each pool, per day what the free pool
@@ -85,7 +89,9 @@ export interface LicenseRecord { kind: 'pro' | 'pack'; checkedAt: number; month?
  *   PUT  /license/<hash> { kind }         → records a successful check
  *   POST /use/<hash> { limit }            → { month, used } after counting one plan this month, 429 at the limit
  *   POST /unuse/<hash> { month }          → { used } after giving back a plan counted in that month (the answer failed)
- *   DELETE /license/<hash>                → forgets a license (the person asked, from the web)
+ *   POST /arm/<hash> { retryOf }          → remembers one recipe the engine may correct for free
+ *   POST /retry/<hash> { retryOf }        → { ok } and forgets that recipe, once
+ *   DELETE /license/<hash>                → drops the cached Polar check; keeps the month's count
  *   POST /error { code }                  → counts one error of that kind today (no request, no person)
  *   GET  /stats                           → plans per day and pool, and errors per day and kind, last 31 days
  */
@@ -146,14 +152,41 @@ export class Budget {
       await store.put(dayKey, ((await store.get<number>(dayKey)) ?? 0) + 1);
       return Response.json({ month: inMonth, spent });
     }
-    const lic = url.pathname.match(/^\/(license|use|unuse)\/([0-9a-f]{64})$/);
+    const lic = url.pathname.match(/^\/(license|use|unuse|arm|retry)\/([0-9a-f]{64})$/);
     if (lic) {
       const key = `license:${lic[2]}`;
       const rec = await store.get<LicenseRecord>(key);
+      const retryOf = async () => {
+        const { retryOf: token } = (await request.json()) as { retryOf?: unknown };
+        return typeof token === 'string' && /^[0-9a-f]{64}$/.test(token) ? token : null;
+      };
       if (lic[1] === 'license' && request.method === 'GET') return rec ? Response.json(rec) : new Response('unknown', { status: 404 });
       if (lic[1] === 'license' && request.method === 'DELETE') {
-        await store.delete(key);
+        // The hash is the key the count is stored under. Dropping it would let the same key start
+        // the month over. What can go is the cached check, not the plans already used.
+        if (!rec) return new Response(null, { status: 204 });
+        const kept: LicenseRecord = { kind: rec.kind };
+        if (rec.month !== undefined) kept.month = rec.month;
+        if (rec.used !== undefined) kept.used = rec.used;
+        if (rec.retryOf) kept.retryOf = rec.retryOf;
+        await store.put(key, kept);
         return new Response(null, { status: 204 });
+      }
+      if (lic[1] === 'arm' && request.method === 'POST') {
+        const token = await retryOf();
+        if (!token) return new Response('bad retry', { status: 400 });
+        if (!rec) return new Response('unknown', { status: 404 });
+        await store.put(key, { ...rec, retryOf: token });
+        return new Response(null, { status: 204 });
+      }
+      if (lic[1] === 'retry' && request.method === 'POST') {
+        const token = await retryOf();
+        if (!token) return new Response('bad retry', { status: 400 });
+        if (!rec || rec.retryOf !== token) return Response.json({ ok: false });
+        const next: LicenseRecord = { ...rec };
+        delete next.retryOf;
+        await store.put(key, next);
+        return Response.json({ ok: true });
       }
       if (lic[1] === 'license' && request.method === 'PUT') {
         const { kind } = (await request.json()) as { kind?: unknown };

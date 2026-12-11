@@ -1,9 +1,9 @@
 // POST /api/plan: turns a request into a recipe plan with Workers AI (docs/agente-integrado.md).
 // The body carries the request and, per input, name (or alias), kind, pages, size, scanned and
 // protected. Never document bytes. Nothing here is logged or stored except totals spent and counts.
-import { PROMPT_VERSION, readAnswer, systemPrompt, userMessage, type PlannerInput } from '@hilvana/recipes/planner';
+import { ENGINE_REJECTION_PREFIX, PROMPT_VERSION, assistantHistoryText, readAnswer, systemPrompt, userMessage, type PlannerInput } from '@hilvana/recipes/planner';
 import { MODELS, chooseModel, costOf, type ModelKey, type LicenseRecord, type Pool } from './budget.js';
-import { KEY_PATTERN, LicenseError, fairUse, hashKey, polarValidate, type LicenseCheck, type LicenseEnv } from './license.js';
+import { KEY_PATTERN, LicenseError, fairUse, hashKey, polarValidate, sha256Hex, type LicenseCheck, type LicenseEnv } from './license.js';
 
 export interface Env extends LicenseEnv {
   AI: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
@@ -18,7 +18,7 @@ export interface Env extends LicenseEnv {
   AGENT_TEST_KEY?: string;
   /** Monthly cap in USD for free plans (default 10). Each day may spend what is left over the days left. */
   BUDGET_USD?: string;
-  /** Monthly cap in USD for plans paid with a license (default 20). Raise it with last month's net income. */
+  /** Monthly cap in USD for plans paid with a license (default 10, the floor in docs/cobro.md). Raise it with last month's net income. */
   PAID_BUDGET_USD?: string;
   /** Fraction of the cap where the router moves to the cheaper model (default 0.8). */
   SWITCH_AT?: string;
@@ -185,13 +185,14 @@ async function checkLicense(env: Env, budget: BudgetStub, key: string, fetcher: 
   const rec = await record(budget, hash);
   const now = Date.now();
   let check: LicenseCheck;
-  if (rec?.kind === 'pro' && now - rec.checkedAt < LICENSE_FRESH_MS) {
+  const checkedAgo = typeof rec?.checkedAt === 'number' ? now - rec.checkedAt : Number.POSITIVE_INFINITY;
+  if (rec?.kind === 'pro' && checkedAgo < LICENSE_FRESH_MS) {
     check = { kind: 'pro' };
   } else {
     try {
       check = await polarValidate(env, key, 0, fetcher);
     } catch (err) {
-      if (err instanceof LicenseError && err.problem === 'LICENSE_CHECK' && rec?.kind === 'pro' && now - rec.checkedAt < LICENSE_GRACE_MS) check = { kind: 'pro' };
+      if (err instanceof LicenseError && err.problem === 'LICENSE_CHECK' && rec?.kind === 'pro' && checkedAgo < LICENSE_GRACE_MS) check = { kind: 'pro' };
       else throw err;
     }
     if (check.kind !== rec?.kind || check.kind === 'pro') {
@@ -255,6 +256,31 @@ const licenseFail = (err: unknown) => {
   return fail(LICENSE_STATUS[problem] ?? 503, problem);
 };
 
+/**
+ * The assistant turn of an engine rejection, when this call is the page's one automatic correction.
+ * A follow-up question does not use that prefix, so it stays a plan. Anything that is not a recipe
+ * (a garbled answer the page asks about again) stays a plan too: the first call was not one.
+ */
+function retrySource(body: PlanBody): string | null {
+  const h = body.history;
+  if (h.length < 2) return null;
+  const asst = h[h.length - 2]!;
+  const user = h[h.length - 1]!;
+  if (asst.role !== 'assistant' || user.role !== 'user') return null;
+  if (!user.content.startsWith(ENGINE_REJECTION_PREFIX)) return null;
+  if (asst.content.length > LIMITS.historyChars) return null;
+  if (readAnswer(asst.content).kind !== 'recipe') return null;
+  return asst.content;
+}
+
+/** Takes the one free correction armed for this recipe. A forged history does not match, and a second try does not either. */
+async function claimRetry(budget: BudgetStub, hash: string, retryOf: string): Promise<boolean> {
+  try {
+    const res = await budget.fetch(`https://budget/retry/${hash}`, { method: 'POST', body: JSON.stringify({ retryOf }) });
+    return res.ok && ((await res.json()) as { ok?: boolean }).ok === true;
+  } catch { return false; }
+}
+
 /** POST /api/license: checks a key the person pasted, without spending a plan. */
 export async function handleLicense(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
   const closed = gate(request, env, 'POST');
@@ -271,9 +297,9 @@ export async function handleLicense(request: Request, env: Env, fetcher: typeof 
 }
 
 /**
- * DELETE /api/license: forgets the license whose key comes in the header (its fingerprint, kind and
- * this month's count), when the person deletes this browser's data. Works whether or not the
- * assistant is open, since it only removes. Holding the key is the proof it is theirs.
+ * DELETE /api/license: drops the cached Polar check for the key in the header, when the person
+ * deletes this browser's data. The month's plan count stays, so the same key cannot start over.
+ * Works whether or not the assistant is open. Holding the key is the proof it is theirs.
  */
 export async function handleForget(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'DELETE') return fail(405, 'METHOD');
@@ -316,7 +342,7 @@ export async function handlePlan(request: Request, env: Env, fetcher: typeof fet
   const budget = env.BUDGET.get(env.BUDGET.idFromName('global'));
   const key = request.headers.get('x-hilvana-license');
   const pool: Pool = key ? 'paid' : 'free';
-  const cap = Number((pool === 'paid' ? env.PAID_BUDGET_USD : env.BUDGET_USD) ?? (pool === 'paid' ? '20' : '10'));
+  const cap = Number((pool === 'paid' ? env.PAID_BUDGET_USD : env.BUDGET_USD) ?? '10');
   const switchAt = Number(env.SWITCH_AT ?? '0.8');
   let spent: number;
   try {
@@ -360,14 +386,31 @@ export async function handlePlan(request: Request, env: Env, fetcher: typeof fet
   if (reservation instanceof Response) return reservation;
 
   // A license is checked (and a plan held) only once the agent can answer.
+  // The page's one correction of a rejected recipe is not a plan: Pro does not count it, and a pack
+  // does not spend it, including when that plan was the last one of the month.
   let hold: Hold | undefined;
+  let freeRetry = false;
+  let retryLicense: LicenseCheck | undefined;
+  const source = retrySource(body);
   if (key) {
     try {
-      hold = await holdPlan(env, budget, key, fetcher);
+      // The usual call checks the license once, inside holdPlan. A correction checks first, and
+      // only holds a plan when this is not the one free retry of the recipe just counted.
+      if (source) {
+        const check = await checkLicense(env, budget, key, fetcher);
+        if (await claimRetry(budget, check.hash, await sha256Hex(source))) {
+          freeRetry = true;
+          retryLicense = { kind: check.kind, ...(check.left !== undefined ? { left: check.left } : {}) };
+        }
+      }
+      if (!freeRetry) hold = await holdPlan(env, budget, key, fetcher);
     } catch (err) {
       await settle(reservation, 0, { plan: false });
       return licenseFail(err);
     }
+  } else if (source) {
+    // No license to bind the correction to. The browser guide is the free meter; stats follow the same shape.
+    freeRetry = true;
   }
 
   let out: unknown;
@@ -395,17 +438,34 @@ export async function handlePlan(request: Request, env: Env, fetcher: typeof fet
   const answer = answerText(out);
   // An empty or malformed answer still goes to the page, which asks again with what was wrong,
   // but it is not a plan: only an answer the page can read is charged to the license.
-  const usable = readAnswer(answer).kind !== 'error';
-  // Every answer that came back cost money and goes to the pool; only a usable one counts as a plan.
+  const parsed = readAnswer(answer);
+  const usable = parsed.kind !== 'error';
+  // A pack's plan is counted only after Polar accepts it. If another tab took the last one, the
+  // cost stays in the pool and /api/stats does not call it a delivered plan.
+  const countNow = usable && !freeRetry && hold?.kind !== 'pack';
   const usage = usageOf(out);
-  await settle(reservation, Math.min(1, costOf(model, usage.input, usage.output)), usable ? {} : { plan: false });
-  let license: LicenseCheck | undefined;
-  if (key && hold) {
+  await settle(reservation, Math.min(1, costOf(model, usage.input, usage.output)), countNow ? {} : { plan: false });
+  let license: LicenseCheck | undefined = retryLicense;
+  if (key && hold && !freeRetry) {
     try {
       license = await settlePlan(env, budget, key, hold, usable, fetcher);
     } catch (err) {
       // A pack whose last plan another tab took meanwhile, or Polar unreachable: the answer is not given.
       return licenseFail(err);
+    }
+    if (usable && hold.kind === 'pack') {
+      try {
+        await budget.fetch('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: 0, pool, month: reservation.month, day: reservation.day }) });
+      } catch { /* Polar already counted the plan; the daily stat is the smaller loss */ }
+    }
+  }
+  // One free correction, armed only for a recipe that itself counted. The correction does not arm another.
+  if (usable && !freeRetry && hold && parsed.kind === 'recipe') {
+    const text = assistantHistoryText(answer);
+    if (text.length <= LIMITS.historyChars) {
+      try {
+        await budget.fetch(`https://budget/arm/${hold.hash}`, { method: 'POST', body: JSON.stringify({ retryOf: await sha256Hex(text) }) });
+      } catch { /* a missed arm means the correction counts; it never makes an extra free plan */ }
     }
   }
   return json({ answer, model: MODELS[model].name, promptVersion: PROMPT_VERSION, ...(license ? { license: { kind: license.kind, ...(license.left !== undefined ? { left: license.left } : {}) } } : {}) });
