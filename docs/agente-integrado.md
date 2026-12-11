@@ -73,20 +73,20 @@ En **Workers AI**, Cloudflare no retiene el contenido ni entrena con él (PRD, s
 - **Llamadas vencidas.** Una llamada que pasa su tiempo de espera sigue corriendo en Workers AI y se cobra, así que su reserva se queda completa. Una que falla de inmediato se devuelve.
 - **Corte automático.** Si Workers AI falla 5 llamadas seguidas (vencidas o con error), el Worker deja de llamarlo por 60 segundos y responde `503 UNAVAILABLE`. Pasado ese minuto, una falla más lo vuelve a cortar; una respuesta, buena o no, reinicia la cuenta.
 - **Si el contador falla**, el Worker no llama al modelo. Ante la duda, se pausa; nunca gasta sin poder contar.
-- **Tiempo de espera:** 20 s con 120b; si se vence, un intento con 20b. Groq (escenario B) se activa solo si Workers AI falla en la práctica, con retención cero (D22).
+- **Tiempo de espera:** 20 s con 120b; si se vence, un intento de 15 s con 20b (los dos juntos quedan por debajo de los 45 s que espera el navegador). Groq (escenario B) se activa solo si Workers AI falla en la práctica, con retención cero (D22). No está conectado.
 - **Capacidad con el tope de USD 10:** unos 8.300 planes al mes con 120b, sumando la capa gratis de unos 68 planes diarios. Supuesto: unos 3.800 tokens de entrada y 350 de salida por plan, como midió el arnés.
 
 ## 5. Cuota por persona sin rastrear a nadie
 
-El PRD fija 30 planes gratis al mes por persona (sección 12), pero la web no tiene cuentas, y D13 dice que no envía nada que identifique a nadie. Hay tres mecanismos posibles:
+El PRD fijaba 30 planes gratis al mes por persona (sección 12). La web, desde que el asistente está abierto (7 de diciembre de 2026), muestra 20. No hay cuentas, y D13 dice que no se envía nada que identifique a nadie. Hay tres mecanismos posibles:
 
 | Mecanismo | Qué protege | Costo para la privacidad |
 |---|---|---|
 | **Tope global** (sección 4) | El bolsillo de Hilvana, sin importar quién gaste | Ninguno |
 | **Límite por IP** (Rate Limiting de Cloudflare: 5 planes por minuto; el binding solo admite ventanas de 10 o 60 segundos) | Un abuso concentrado desde una conexión | Cloudflare ve la IP en cualquier caso; no se guarda nada |
-| **Contador en el navegador** (30 al mes, en el almacenamiento local) | Muestra a cada persona su cupo | Ninguno; es fácil de saltar, pero el tope global sigue mandando |
+| **Contador en el navegador** (20 al mes, en el almacenamiento local) | Muestra a cada persona su cupo | Ninguno; es fácil de saltar, pero el tope global sigue mandando |
 
-Decisión (D20): usar las tres. El cupo de 30 es una guía honesta, no un candado; el candado real es el tope global. Una alternativa más fuerte sería Turnstile, el reto anti-bots de Cloudflare, pero exige cargar un script de terceros y rompe la política de seguridad de la web. Queda descartada mientras exista otra opción.
+Decisión (D20): usar las tres. El cupo de 20 es una guía honesta, no un candado; el candado real es el tope global. Una alternativa más fuerte sería Turnstile, el reto anti-bots de Cloudflare, pero exige cargar un script de terceros y rompe la política de seguridad de la web. Queda descartada mientras exista otra opción.
 
 ## 6. Un solo contrato para el arnés y el producto
 
@@ -106,7 +106,7 @@ Reglas:
    - El plan legible con `plan().steps`. Los pasos destructivos van marcados y piden confirmación antes de ejecutar.
    - «Guardar como receta» la deja en Mis recetas, para ajustarla y repetirla.
    - La pregunta del modelo con su respuesta. El caso «no soportado». Los errores del Worker: apagado, límite por IP, tope del mes, versión vieja, sin conexión.
-   - El cupo de 30 planes al mes por navegador (D20). Los reintentos automáticos no lo gastan.
+   - El cupo de 20 planes al mes por navegador (D20). Una pregunta de vuelta gasta uno. La corrección automática, cuando el motor rechaza la receta, no.
    - `passwordOnDevice` muestra los campos de contraseña en la página. La contraseña entra en la receta solo al ejecutar, y la receta que se ve o se guarda no la lleva.
    - Cada receta se revisa con `plan()` contra los archivos reales en el Web Worker. Si el motor la rechaza, se hace **un** reintento con sus mensajes en inglés.
    - El código del agente, con el esquema de recetas que trae, se carga solo al abrir la herramienta: 34 KB comprimidos aparte del bundle principal.
@@ -116,7 +116,7 @@ Reglas:
    - La revisión de accesibilidad (axe) del panel.
    - La guarda de red de todas las pruebas ahora admite `/api/plan`, y nada más.
 5. ✅ **Privacidad:** `PRIVACY.md` y el diálogo «Cómo comprobarlo» de la web, este último solo cuando el agente está visible.
-6. **Lanzamiento detrás de un interruptor:** la herramienta solo aparece si el build trae `VITE_AGENT=true`, o si el navegador guarda la clave del modo de prueba (sección 10, paso 3). Así se prueba en producción sin que nadie más la vea.
+6. ✅ **Abierto para todos desde el 7 de diciembre de 2026.** `AGENT_ENABLED` es `"true"` y el build de la web trae `VITE_AGENT=true`. Para cerrarlo otra vez, volver a `"test"` y quitar `VITE_AGENT`. El modo de prueba sigue funcionando con la clave (sección 10, paso 3).
 
 **Supuesto por medir.** El arnés midió una sola vuelta (pedido → respuesta). La segunda vuelta, tras una pregunta o un rechazo del motor, usa el historial que el Worker ya admite:
 - el turno `assistant` lleva la respuesta anterior del modelo en JSON compacto;
@@ -179,5 +179,5 @@ Conviene sumar al arnés casos de dos vueltas antes de cambiar `PROMPT_VERSION`.
 **Supuestos y límites conocidos:**
 
 - **Vistas previas.** Cloudflare no genera URLs de vista previa para Workers con Durable Objects, así que las ramas no tienen una vista previa con el agente. Por eso existe el modo `"test"` en producción.
-- **Llamadas vencidas.** Si gpt-oss-120b supera los 20 s, se intenta una vez con 20b, que tiene 15 s; si tampoco responde, no se descuenta ningún plan. La llamada vencida puede terminar y cobrarse sin pasar por el contador. La alerta de facturación de Cloudflare cubre esa diferencia.
+- **Llamadas vencidas.** Si gpt-oss-120b supera los 20 s, se intenta una vez con 20b, que tiene 15 s; si tampoco responde, no se descuenta ningún plan. La reserva del peor caso se queda, porque la llamada vencida sigue corriendo en Workers AI y se cobra.
 - **Costo conservador.** El contador no resta los Neurons gratis del día: cuenta de más, nunca de menos.

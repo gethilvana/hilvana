@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PROMPT_VERSION } from '@hilvana/recipes/planner';
+import { PROMPT_VERSION, assistantHistoryText, engineRejection } from '@hilvana/recipes/planner';
 import worker from '../src/index.js';
 import { BREAKER, Budget, chooseModel, costOf, dailyAllowance, daysLeft, monthOf } from '../src/budget.js';
 import { LIMITS, answerText, readBody, usageOf, worstCase, type Env, type PlanBody } from '../src/plan.js';
@@ -397,6 +397,18 @@ function fakePolar(opts: { packLimit?: number; down?: boolean } = {}) {
 
 const licensed = (vars: Partial<Env> = {}, spent?: number) => makeEnv({ spent, clock: () => new Date(), vars: { POLAR_ORG_ID: 'org-1', POLAR_API: 'https://sandbox-api.polar.sh', ...vars } });
 
+/**
+ * Polls on real timers. `vi.waitFor` reads `Date.now()`, and this file freezes Date, so a condition
+ * that is not true on the first look waits until the 30s test timeout (Windows, Node 24).
+ */
+async function until(assert: () => void) {
+  for (let i = 0; i < 100; i++) {
+    try { assert(); return; } catch { /* not yet */ }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  assert();
+}
+
 describe('licenses', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-28T12:00:00Z')); });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -506,15 +518,15 @@ describe('licenses', () => {
     env.AI.run = vi.fn(() => new Promise((resolve, reject) => { gates.push({ resolve, reject }); }));
     const plan = () => worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env);
     const first = plan();
-    await vi.waitFor(() => expect(gates).toHaveLength(1));
+    await until(() => expect(gates).toHaveLength(1));
     const second = await plan();
     expect(second.status).toBe(429); // the plan is held while the first tab waits for the model
     gates[0]!.reject(new Error('capacity'));
-    await vi.waitFor(() => expect(gates).toHaveLength(2)); // 20b, once
+    await until(() => expect(gates).toHaveLength(2)); // 20b, once
     gates[1]!.reject(new Error('capacity'));
     expect((await first).status).toBe(503);
     const third = plan();
-    await vi.waitFor(() => expect(gates).toHaveLength(3));
+    await until(() => expect(gates).toHaveLength(3));
     gates[2]!.resolve({ response: RECIPE });
     expect(await (await third).json()).toMatchObject({ license: { kind: 'pro', left: 0 } });
     expect((await plan()).status).toBe(429);
@@ -525,7 +537,7 @@ describe('licenses', () => {
     vi.stubGlobal('fetch', polar.fetcher);
     let mode: 'down' | 'garbage' | 'ok' = 'down';
     const gates: (() => void)[] = [];
-    const { env } = licensed();
+    const { env, storage } = licensed();
     env.AI.run = vi.fn(async () => {
       if (mode === 'down') throw new Error('capacity');
       if (mode === 'garbage') return { response: '' };
@@ -542,7 +554,7 @@ describe('licenses', () => {
     mode = 'ok';
     // Either tab can reach the model first, so follow whichever the first gate lets through.
     const tabs = [plan(), plan()].map((p, i) => p.then((res) => ({ res, i })));
-    await vi.waitFor(() => expect(gates).toHaveLength(2));
+    await until(() => expect(gates).toHaveLength(2));
     gates[0]!();
     const first = await Promise.race(tabs);
     expect(await first.res.json()).toMatchObject({ answer: RECIPE, license: { kind: 'pack', left: 0 } });
@@ -551,6 +563,9 @@ describe('licenses', () => {
     expect(late.status).toBe(402);
     expect(await late.json()).toEqual({ error: 'LICENSE_EMPTY' });
     expect(polar.calls.filter((c) => c.increment_usage === 1)).toHaveLength(2); // the second was refused by Polar
+    // The call that lost the race still cost money, and it is not a delivered plan.
+    expect(storage.data.get('plans:2026-11-28:paid')).toBe(1);
+    expect(storage.data.get('spent:paid:2026-11')).toBeGreaterThan(0);
   });
 
   it('refuses unknown or malformed keys without calling the model', async () => {
@@ -598,7 +613,92 @@ describe('licenses', () => {
     expect(Object.keys(stats.days)).toHaveLength(31);
   });
 
-  it('DELETE /api/license forgets a license the person holds, from this site only (privacy checklist)', async () => {
+  it('corrects a rejected recipe once for free, and counts a follow-up question', async () => {
+    vi.stubGlobal('fetch', fakePolar().fetcher);
+    let answer = RECIPE;
+    const { env, storage } = licensed({ FAIR_USE_PLANS: '10' });
+    env.AI.run = vi.fn(async () => ({ response: answer }));
+    const plan = (payload: unknown) => worker.fetch(post(payload, { 'x-hilvana-license': PRO }), env);
+    const used = () => ([...storage.data.entries()].find(([k]) => k.startsWith('license:'))?.[1] as { used?: number } | undefined)?.used;
+    const rejection = (recipe: string) => body({
+      history: [
+        { role: 'assistant', content: assistantHistoryText(recipe) },
+        { role: 'user', content: engineRejection(['Step 1: page 20 does not exist']) },
+      ],
+    });
+
+    // A rejection of a recipe this key was not given still counts.
+    expect(await (await plan(rejection('{"recipe":{"version":1,"steps":[{"op":"rotate"}]}}'))).json()).toMatchObject({ license: { left: 9 } });
+    expect(used()).toBe(1);
+
+    expect(await (await plan(body())).json()).toMatchObject({ license: { left: 8 } });
+    expect(storage.data.get('plans:2026-11-28:paid')).toBe(2);
+
+    const corrected = await plan(rejection(RECIPE));
+    expect(await corrected.json()).toMatchObject({ answer: RECIPE, license: { kind: 'pro', left: 8 } });
+    expect(used()).toBe(2);
+    expect(storage.data.get('plans:2026-11-28:paid')).toBe(2);
+
+    // One correction. The same shape again is a new plan, and so is a question back to the person.
+    expect(await (await plan(rejection(RECIPE))).json()).toMatchObject({ license: { left: 7 } });
+    answer = '{"question":"¿Cuáles páginas?"}';
+    const asked = body({
+      history: [
+        { role: 'assistant', content: assistantHistoryText(answer) },
+        { role: 'user', content: 'la 2' },
+      ],
+    });
+    expect(await (await plan(asked)).json()).toMatchObject({ answer, license: { left: 6 } });
+    expect(used()).toBe(4);
+
+    // Fixing an unreadable answer counts: that first call was not a plan.
+    answer = RECIPE;
+    const garbled = body({ history: [{ role: 'assistant', content: 'not json' }, { role: 'user', content: engineRejection(['empty answer']) }] });
+    expect(await (await plan(garbled)).json()).toMatchObject({ license: { left: 5 } });
+    expect(used()).toBe(5);
+  });
+
+  it('free plans: the engine correction is not a plan, a follow-up question is', async () => {
+    const { env, storage } = makeEnv();
+    const go = (payload: unknown) => worker.fetch(post(payload), env);
+    await go(body());
+    expect(storage.data.get('plans:2026-11-28:free')).toBe(1);
+    const spent = storage.data.get('spent:2026-11') as number;
+    await go(body({
+      history: [
+        { role: 'assistant', content: assistantHistoryText(RECIPE) },
+        { role: 'user', content: engineRejection(['Step 1: page 20 does not exist']) },
+      ],
+    }));
+    expect(storage.data.get('plans:2026-11-28:free')).toBe(1);
+    expect(storage.data.get('spent:2026-11')).toBeGreaterThan(spent);
+    await go(body({
+      history: [
+        { role: 'assistant', content: assistantHistoryText('{"question":"¿Cuáles páginas?"}') },
+        { role: 'user', content: 'la 2' },
+      ],
+    }));
+    expect(storage.data.get('plans:2026-11-28:free')).toBe(2);
+  });
+
+  it('pack: the engine correction does not spend the last plan', async () => {
+    const polar = fakePolar({ packLimit: 1 });
+    vi.stubGlobal('fetch', polar.fetcher);
+    const { env } = licensed();
+    env.AI.run = vi.fn(async () => ({ response: RECIPE }));
+    const go = (payload: unknown) => worker.fetch(post(payload, { 'x-hilvana-license': PACK }), env);
+    expect(await (await go(body())).json()).toMatchObject({ license: { kind: 'pack', left: 0 } });
+    const corrected = await go(body({
+      history: [
+        { role: 'assistant', content: assistantHistoryText(RECIPE) },
+        { role: 'user', content: engineRejection(['Step 1: page 20 does not exist']) },
+      ],
+    }));
+    expect(await corrected.json()).toMatchObject({ answer: RECIPE, license: { kind: 'pack', left: 0 } });
+    expect(polar.calls.filter((c) => c.increment_usage === 1)).toHaveLength(1);
+  });
+
+  it('DELETE /api/license drops the cached check and keeps the month\'s count (privacy checklist)', async () => {
     const polar = fakePolar();
     vi.stubGlobal('fetch', polar.fetcher);
     const { env, storage } = licensed();
@@ -608,9 +708,18 @@ describe('licenses', () => {
     expect((await worker.fetch(del(PRO, { origin: 'https://evil.example' }), env)).status).toBe(403);
     expect((await worker.fetch(del('no'), env)).status).toBe(400);
     expect([...storage.data.keys()].some((k) => k.startsWith('license:'))).toBe(true);
+    const kept = () => [...storage.data.entries()].find(([k]) => k.startsWith('license:'))?.[1] as { used?: number; checkedAt?: number };
+    expect(kept()).toMatchObject({ used: 1 });
+    expect(kept().checkedAt).toEqual(expect.any(Number));
+    const callsBefore = polar.calls.length;
     const res = await worker.fetch(del(PRO), env);
     expect(res.status).toBe(204);
-    expect([...storage.data.keys()].some((k) => k.startsWith('license:'))).toBe(false);
+    // The cached check goes. The month's count stays, so the same key does not start over.
+    expect(kept()).toMatchObject({ used: 1 });
+    expect(kept().checkedAt).toBeUndefined();
+    expect(await (await worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env)).json()).toMatchObject({ license: { kind: 'pro', left: 498 } });
+    expect(kept().used).toBe(2);
+    expect(polar.calls.length).toBeGreaterThan(callsBefore);
     // It works with the assistant closed too: deleting never needs it open.
     const closed = licensed({ AGENT_ENABLED: 'false' });
     expect((await worker.fetch(del(PRO), closed.env)).status).toBe(204);

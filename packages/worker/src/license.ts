@@ -29,9 +29,13 @@ export class LicenseError extends Error {
 /** Polar keys are UUID-like; anything else is refused before reaching Polar. */
 export const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{7,99}$/;
 
-export async function hashKey(key: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`hilvana-license:${key}`));
+export async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function hashKey(key: string): Promise<string> {
+  return sha256Hex(`hilvana-license:${key}`);
 }
 
 const POLAR_TIMEOUT_MS = 8_000;
