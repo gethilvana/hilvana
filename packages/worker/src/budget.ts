@@ -47,10 +47,11 @@ export interface LicenseRecord { kind: 'pro' | 'pack'; checkedAt: number; month?
  * One Durable Object holds, per month, the total spent in each pool, and per day how many plans
  * were made (only counts: no request, person or address). Licenses are kept by hash.
  *   GET  /spent?pool=free|paid            → { month, spent }
- *   POST /charge { usd, pool }           → { month, spent }   (also counts one plan for the day)
+ *   POST /charge { usd, pool, plan? }    → { month, spent }   (also counts one plan for the day, unless plan is false)
  *   GET  /license/<hash>                  → LicenseRecord | 404
  *   PUT  /license/<hash> { kind }         → records a successful check
- *   POST /use/<hash> { limit }            → { used } after counting one plan this month, 429 at the limit
+ *   POST /use/<hash> { limit }            → { month, used } after counting one plan this month, 429 at the limit
+ *   POST /unuse/<hash> { month }          → { used } after giving back a plan counted in that month (the answer failed)
  *   DELETE /license/<hash>                → forgets a license (the person asked, from the web)
  *   POST /error { code }                  → counts one error of that kind today (no request, no person)
  *   GET  /stats                           → plans per day and pool, and errors per day and kind, last 31 days
@@ -68,17 +69,19 @@ export class Budget {
       return Response.json({ month, spent: (await store.get<number>(spentKey(pool, month))) ?? 0 });
     }
     if (request.method === 'POST' && url.pathname === '/charge') {
-      const { usd, pool: p } = (await request.json()) as { usd?: unknown; pool?: unknown };
+      const { usd, pool: p, plan } = (await request.json()) as { usd?: unknown; pool?: unknown; plan?: unknown };
       if (typeof usd !== 'number' || !Number.isFinite(usd) || usd < 0 || usd > 1) return new Response('bad charge', { status: 400 });
       const into: Pool = p === 'paid' ? 'paid' : 'free';
       // The object's input and output gates keep these reads and writes from interleaving with another charge.
       const spent = ((await store.get<number>(spentKey(into, month))) ?? 0) + usd;
       await store.put(spentKey(into, month), spent);
+      // A call whose answer was unusable still cost money, but it is not a plan.
+      if (plan === false) return Response.json({ month, spent });
       const dayKey = `plans:${dayOf(now)}:${into}`;
       await store.put(dayKey, ((await store.get<number>(dayKey)) ?? 0) + 1);
       return Response.json({ month, spent });
     }
-    const lic = url.pathname.match(/^\/(license|use)\/([0-9a-f]{64})$/);
+    const lic = url.pathname.match(/^\/(license|use|unuse)\/([0-9a-f]{64})$/);
     if (lic) {
       const key = `license:${lic[2]}`;
       const rec = await store.get<LicenseRecord>(key);
@@ -99,7 +102,16 @@ export class Budget {
         const used = rec?.month === month ? rec.used ?? 0 : 0;
         if (used >= limit) return Response.json({ used }, { status: 429 });
         await store.put(key, { kind: rec?.kind ?? 'pro', checkedAt: rec?.checkedAt ?? 0, month, used: used + 1 });
-        return Response.json({ used: used + 1 });
+        return Response.json({ month, used: used + 1 });
+      }
+      if (lic[1] === 'unuse' && request.method === 'POST') {
+        // Only a plan counted this same month is given back: a reservation from last month already
+        // ended with the month, and a count never goes below zero.
+        const { month: reserved } = (await request.json()) as { month?: unknown };
+        if (typeof reserved !== 'string') return new Response('bad month', { status: 400 });
+        if (!rec || rec.month !== month || reserved !== month || !(rec.used! > 0)) return Response.json({ used: rec?.month === month ? rec.used ?? 0 : 0 });
+        await store.put(key, { ...rec, used: rec.used! - 1 });
+        return Response.json({ used: rec.used! - 1 });
       }
     }
     if (request.method === 'POST' && url.pathname === '/error') {

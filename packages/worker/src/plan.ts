@@ -1,7 +1,7 @@
 // POST /api/plan: turns a request into a recipe plan with Workers AI (docs/agente-integrado.md).
 // The body carries the request and, per input, name (or alias), kind, pages, size, scanned and
 // protected. Never document bytes. Nothing here is logged or stored except the monthly total spent.
-import { PROMPT_VERSION, systemPrompt, userMessage, type PlannerInput } from '@hilvana/recipes/planner';
+import { PROMPT_VERSION, readAnswer, systemPrompt, userMessage, type PlannerInput } from '@hilvana/recipes/planner';
 import { MODELS, chooseModel, costOf, type ModelKey, type LicenseRecord, type Pool } from './budget.js';
 import { KEY_PATTERN, LicenseError, fairUse, hashKey, polarValidate, type LicenseCheck, type LicenseEnv } from './license.js';
 
@@ -34,6 +34,11 @@ export const LIMITS = {
   historyChars: 2_000,
   /** The main model gets this long before the cheaper one is tried once. */
   mainTimeoutMs: 20_000,
+  /**
+   * The cheaper model gets this long. Both together stay under the browser's 45 s, so the person
+   * never gives up on a plan that the Worker then counts.
+   */
+  saverTimeoutMs: 15_000,
   maxTokens: 4_000,
 };
 
@@ -155,11 +160,11 @@ async function record(budget: BudgetStub, hash: string): Promise<LicenseRecord |
 }
 
 /**
- * Checks a license before a plan. Pro keys are asked to Polar at most once an hour (and still work
- * for a week if Polar cannot be reached); a pack spends one of its plans in Polar right here, so two
- * tabs can never use more than was bought.
+ * Looks a license up without spending a plan. Pro keys are asked to Polar at most once an hour (and
+ * still work for a week if Polar cannot be reached); a pack is asked to Polar each time, for what
+ * it has left.
  */
-async function checkLicense(env: Env, budget: BudgetStub, key: string, spend: boolean, fetcher: typeof fetch): Promise<LicenseCheck & { hash: string }> {
+async function checkLicense(env: Env, budget: BudgetStub, key: string, fetcher: typeof fetch): Promise<LicenseCheck & { hash: string }> {
   if (!KEY_PATTERN.test(key)) throw new LicenseError('LICENSE_INVALID');
   const hash = await hashKey(key);
   const rec = await record(budget, hash);
@@ -169,9 +174,7 @@ async function checkLicense(env: Env, budget: BudgetStub, key: string, spend: bo
     check = { kind: 'pro' };
   } else {
     try {
-      check = await polarValidate(env, key, spend && rec?.kind === 'pack' ? 1 : 0, fetcher);
-      // A key seen for the first time that turns out to be a pack: spend its plan now.
-      if (spend && check.kind === 'pack' && rec?.kind !== 'pack') check = await polarValidate(env, key, 1, fetcher);
+      check = await polarValidate(env, key, 0, fetcher);
     } catch (err) {
       if (err instanceof LicenseError && err.problem === 'LICENSE_CHECK' && rec?.kind === 'pro' && now - rec.checkedAt < LICENSE_GRACE_MS) check = { kind: 'pro' };
       else throw err;
@@ -181,18 +184,55 @@ async function checkLicense(env: Env, budget: BudgetStub, key: string, spend: bo
     }
   }
   if (check.kind === 'pro') {
-    const limit = fairUse(env);
-    if (spend) {
-      const res = await budget.fetch(`https://budget/use/${hash}`, { method: 'POST', body: JSON.stringify({ limit }) });
-      if (res.status === 429) throw new LicenseError('FAIR_USE');
-      if (!res.ok) throw new LicenseError('LICENSE_CHECK');
-      check = { kind: 'pro', left: limit - ((await res.json()) as { used: number }).used };
-    } else {
-      const used = rec?.month === new Date().toISOString().slice(0, 7) ? rec.used ?? 0 : 0;
-      check = { kind: 'pro', left: Math.max(0, limit - used) };
-    }
+    const used = rec?.month === new Date().toISOString().slice(0, 7) ? rec.used ?? 0 : 0;
+    check = { kind: 'pro', left: Math.max(0, fairUse(env) - used) };
   }
   return { ...check, hash };
+}
+
+/** A plan held for a license while the model answers: settled only when the answer is usable. */
+interface Hold { kind: LicenseCheck['kind']; hash: string; left?: number; month?: string }
+
+/**
+ * Before the model is called. Pro counts the plan here, so two tabs cannot both take the last one
+ * of the month, and gives it back if the answer fails (settlePlan). A pack only checks that it has a
+ * plan left: Polar cannot give a plan back, so its plan is spent after a usable answer.
+ */
+async function holdPlan(env: Env, budget: BudgetStub, key: string, fetcher: typeof fetch): Promise<Hold> {
+  const check = await checkLicense(env, budget, key, fetcher);
+  if (check.kind === 'pack') {
+    if (check.left === 0) throw new LicenseError('LICENSE_EMPTY');
+    return { kind: 'pack', hash: check.hash };
+  }
+  const limit = fairUse(env);
+  const res = await budget.fetch(`https://budget/use/${check.hash}`, { method: 'POST', body: JSON.stringify({ limit }) });
+  if (res.status === 429) throw new LicenseError('FAIR_USE');
+  if (!res.ok) throw new LicenseError('LICENSE_CHECK');
+  const { month, used } = (await res.json()) as { month: string; used: number };
+  return { kind: 'pro', hash: check.hash, month, left: limit - used };
+}
+
+/**
+ * After the model. With a usable answer a pack spends its plan in Polar now (Polar refuses past
+ * what was bought, so a pack never gives more than it holds). Without one, a Pro plan is given back.
+ */
+async function settlePlan(env: Env, budget: BudgetStub, key: string, hold: Hold, usable: boolean, fetcher: typeof fetch): Promise<LicenseCheck> {
+  if (hold.kind === 'pack') {
+    if (!usable) return { kind: 'pack' };
+    const spent = await polarValidate(env, key, 1, fetcher);
+    return { kind: 'pack', ...(spent.left !== undefined ? { left: spent.left } : {}) };
+  }
+  if (usable) return { kind: 'pro', left: hold.left };
+  return { kind: 'pro', left: await giveBack(env, budget, hold) };
+}
+
+/** Gives back a Pro plan held for an answer that failed. Returns the plans left after it. */
+async function giveBack(env: Env, budget: BudgetStub, hold: Hold): Promise<number | undefined> {
+  try {
+    const res = await budget.fetch(`https://budget/unuse/${hold.hash}`, { method: 'POST', body: JSON.stringify({ month: hold.month }) });
+    if (res.ok) return Math.max(0, fairUse(env) - ((await res.json()) as { used: number }).used);
+  } catch { /* the plan stays counted: rare, and it never charges money */ }
+  return hold.left;
 }
 
 const licenseFail = (err: unknown) => {
@@ -208,7 +248,7 @@ export async function handleLicense(request: Request, env: Env, fetcher: typeof 
   if (env.PLAN_LIMIT && !(await env.PLAN_LIMIT.limit({ key: ip })).success) return fail(429, 'RATE_LIMITED');
   const key = request.headers.get('x-hilvana-license') ?? '';
   try {
-    const { kind, left } = await checkLicense(env, env.BUDGET.get(env.BUDGET.idFromName('global')), key, false, fetcher);
+    const { kind, left } = await checkLicense(env, env.BUDGET.get(env.BUDGET.idFromName('global')), key, fetcher);
     return json({ kind, left });
   } catch (err) {
     return licenseFail(err);
@@ -274,31 +314,54 @@ export async function handlePlan(request: Request, env: Env, fetcher: typeof fet
   let model = chooseModel(spent, cap, switchAt);
   if (model === 'paused') return fail(503, 'BUDGET');
 
-  // A license is checked (and a plan counted) only once the agent can answer.
-  let license: LicenseCheck | undefined;
+  // A license is checked (and a plan held) only once the agent can answer.
+  let hold: Hold | undefined;
   if (key) {
     try {
-      const { kind, left } = await checkLicense(env, budget, key, true, fetcher);
-      license = { kind, ...(left !== undefined ? { left } : {}) };
+      hold = await holdPlan(env, budget, key, fetcher);
     } catch (err) {
       return licenseFail(err);
     }
   }
 
+  /** Every answer that came back cost money and goes to the pool; only a usable one counts as a plan. */
+  const charge = async (m: ModelKey, o: unknown, plan: boolean) => {
+    const usage = usageOf(o);
+    try {
+      await budget.fetch('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: costOf(m, usage.input, usage.output), pool, ...(plan ? {} : { plan: false }) }) });
+    } catch {
+      // The answer was already paid for; a lost charge is caught by the Cloudflare billing alert.
+    }
+  };
+
   let out: unknown;
   try {
-    out = await ask(env, model, body, model === 'main' ? LIMITS.mainTimeoutMs : undefined);
+    out = await ask(env, model, body, model === 'main' ? LIMITS.mainTimeoutMs : LIMITS.saverTimeoutMs);
   } catch {
-    if (model !== 'main') return fail(503, 'UNAVAILABLE');
-    model = 'saver';
-    try { out = await ask(env, model, body); } catch { return fail(503, 'UNAVAILABLE'); }
+    if (model === 'main') {
+      model = 'saver';
+      try { out = await ask(env, model, body, LIMITS.saverTimeoutMs); } catch { out = undefined; }
+    }
+    if (out === undefined) {
+      // No answer, no plan: the one held for the license goes back.
+      if (hold?.kind === 'pro') await giveBack(env, budget, hold);
+      return fail(503, 'UNAVAILABLE');
+    }
   }
 
-  const usage = usageOf(out);
-  try {
-    await budget.fetch('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: costOf(model, usage.input, usage.output), pool }) });
-  } catch {
-    // The answer was already paid for; a lost charge is caught by the Cloudflare billing alert.
+  const answer = answerText(out);
+  // An empty or malformed answer still goes to the page, which asks again with what was wrong,
+  // but it is not a plan: only an answer the page can read is charged to the license.
+  const usable = readAnswer(answer).kind !== 'error';
+  await charge(model, out, usable);
+  let license: LicenseCheck | undefined;
+  if (key && hold) {
+    try {
+      license = await settlePlan(env, budget, key, hold, usable, fetcher);
+    } catch (err) {
+      // A pack whose last plan another tab took meanwhile, or Polar unreachable: the answer is not given.
+      return licenseFail(err);
+    }
   }
-  return json({ answer: answerText(out), model: MODELS[model].name, promptVersion: PROMPT_VERSION, ...(license ? { license } : {}) });
+  return json({ answer, model: MODELS[model].name, promptVersion: PROMPT_VERSION, ...(license ? { license: { kind: license.kind, ...(license.left !== undefined ? { left: license.left } : {}) } } : {}) });
 }

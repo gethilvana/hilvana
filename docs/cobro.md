@@ -12,7 +12,9 @@ Decisión tomada con el documento de monetización v1.0 (3 de diciembre de 2026)
 | Hilvana Pro mensual | USD 5 al mes | Hasta 500 planes al mes (uso justo), mientras la suscripción esté activa | El Worker cuenta planes por mes con la huella de la clave |
 | Apoyar a Hilvana | Libre | Nada a cambio | Un enlace a GitHub Sponsors (Polar no permite donaciones) |
 
-Un **plan** es cada llamada a `/api/plan`. Con licencia cuentan también las preguntas de vuelta y el reintento automático. Sin licencia, el reintento no gasta la guía del navegador.
+Un **plan** es cada llamada a `/api/plan` que trae una respuesta que la página puede leer: una receta, una pregunta o un «no se puede». Con licencia cuentan también las preguntas de vuelta y el reintento automático cuando el motor rechaza la receta. Sin licencia, el reintento no gasta la guía del navegador.
+
+**Lo que no es un plan:** si el modelo falla, se vence (20 s con gpt-oss-120b y luego 15 s con gpt-oss-20b, por debajo de los 45 s que espera el navegador) o responde algo vacío o que no es JSON, no se descuenta nada, ni de la licencia ni de la guía del navegador. El costo de esa llamada sí se suma a la bolsa de gasto, porque Cloudflare la cobra igual, pero no se cuenta como plan en `/api/stats`. Una respuesta ilegible igual llega a la página, que pregunta otra vez con lo que estaba mal; esa segunda llamada cuenta solo si sale bien.
 
 ## Cómo funciona, sin cuentas
 
@@ -20,9 +22,9 @@ Un **plan** es cada llamada a `/api/plan`. Con licencia cuentan también las pre
 2. La pega en «¿Tienes una licencia?» del asistente. El navegador la comprueba con `POST /api/license` (no gasta planes) y la guarda en `localStorage` (`hilvana.license`).
 3. Cada plan lleva la clave en la cabecera `x-hilvana-license`. Nunca va en el cuerpo, así que nunca llega al modelo.
 4. El Worker la valida con el endpoint público de Polar (`/v1/customer-portal/license-keys/validate`, sin token):
-   - **Pro** (sin `limit_usage`): se pregunta a Polar como mucho una vez por hora. Si Polar no responde, la clave sigue sirviendo una semana. El conteo mensual vive en el Durable Object, con la huella SHA-256 de la clave.
-   - **Paquete** (con `limit_usage`): cada plan pide `increment_usage: 1` antes de llamar al modelo. Polar responde 400 al pasarse, así que dos pestañas nunca gastan más de lo comprado.
-5. Respuestas: `402 LICENSE_INVALID` (clave desconocida, vencida o revocada), `402 LICENSE_EMPTY` (paquete agotado), `429 FAIR_USE` (Pro pasó los 500 del mes) y `503 LICENSE_CHECK` (no se pudo comprobar).
+   - **Pro** (sin `limit_usage`): se pregunta a Polar como mucho una vez por hora. Si Polar no responde, la clave sigue sirviendo una semana. El conteo mensual vive en el Durable Object, con la huella SHA-256 de la clave. El plan se aparta antes de llamar al modelo (así dos pestañas no toman a la vez el último del mes) y se devuelve si no hay respuesta legible (`/unuse`), solo dentro del mismo mes.
+   - **Paquete** (con `limit_usage`): antes de llamar al modelo se pregunta a Polar si le queda algún plan, sin gastarlo. Después de una respuesta legible se pide `increment_usage: 1`, porque Polar no permite devolver un plan. Polar responde 400 al pasarse: si otra pestaña gastó el último plan mientras tanto, esa respuesta no se entrega (`402 LICENSE_EMPTY`), así que dos pestañas nunca gastan más de lo comprado.
+5. Respuestas: `402 LICENSE_INVALID` (clave desconocida, vencida o revocada), `402 LICENSE_EMPTY` (paquete agotado), `429 FAIR_USE` (Pro pasó los 500 del mes) `503 LICENSE_CHECK` (no se pudo comprobar) y `503 UNAVAILABLE` (el modelo no respondió; no se descontó nada).
 
 Lo que guarda Hilvana de una licencia: la huella, el tipo, la última comprobación y los planes del mes. Nunca la clave, el nombre ni el correo (Polar sí los tiene: es el comerciante).
 
@@ -96,5 +98,5 @@ El checkout de Polar está en inglés. Conviene pegar el texto en inglés en la 
 4. Confirma que «Hilvana Pro» no tiene límite de uso en Polar (Hilvana cuenta los 500 al mes).
 5. En «Hilvana Pro Month», agrega un campo de checkout tipo casilla, obligatorio, que enlace los términos y avise que el servicio empieza al pagar. Texto sugerido para la etiqueta: `I agree to the [Terms of use](https://pdf.jorgegrajales.dev/en/terms/) and the [refund policy](https://pdf.jorgegrajales.dev/en/refund/). I understand that the service starts as soon as I pay, which limits the right of withdrawal where it applies.` La versión en español de las páginas es `https://pdf.jorgegrajales.dev/terminos/` y `https://pdf.jorgegrajales.dev/reembolsos/`. En español: `Acepto los [Términos de uso](https://pdf.jorgegrajales.dev/terminos/) y la [política de reembolsos](https://pdf.jorgegrajales.dev/reembolsos/). Entiendo que el servicio empieza apenas pago, lo que limita el derecho de retracto cuando proceda.`
 6. Agrega tú mismo tu NIT en `TERMS.md`, punto 10 «Quién ofrece Hilvana» (español) y «Who offers Hilvana» (inglés), debajo del correo. El teléfono y la «Dirección de notificaciones» («Address for notices») ya están, con la aclaración de que no es un punto de atención al público.
-7. Antes de abrir el cobro real, que el asistente deje de descontar planes cuando el modelo falla (el «PR2» del plan del 9 de diciembre).
+7. ✅ El asistente ya no descuenta planes cuando el modelo falla (el «PR2» del plan del 9 de diciembre; ver «Lo que no es un plan» arriba).
 8. Cuando Polar permita cobrar, compra una clave real, pégala en el asistente, pide un plan, reembolsa ese pedido en el panel y comprueba que la clave deja de servir.

@@ -174,5 +174,5 @@ Conviene sumar al arnés casos de dos vueltas antes de cambiar `PROMPT_VERSION`.
 **Supuestos y límites conocidos:**
 
 - **Vistas previas.** Cloudflare no genera URLs de vista previa para Workers con Durable Objects, así que las ramas no tienen una vista previa con el agente. Por eso existe el modo `"test"` en producción.
-- **Llamadas vencidas.** Si gpt-oss-120b supera los 20 s, se intenta una vez con 20b. La llamada vencida puede terminar y cobrarse sin pasar por el contador. La alerta de facturación de Cloudflare cubre esa diferencia.
+- **Llamadas vencidas.** Si gpt-oss-120b supera los 20 s, se intenta una vez con 20b, que tiene 15 s; si tampoco responde, no se descuenta ningún plan. La llamada vencida puede terminar y cobrarse sin pasar por el contador. La alerta de facturación de Cloudflare cubre esa diferencia.
 - **Costo conservador.** El contador no resta los Neurons gratis del día: cuenta de más, nunca de menos.
