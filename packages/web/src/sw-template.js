@@ -31,6 +31,12 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // The browser fetches this file to install and update the worker. Handling that request here
+  // makes WebKit abort it ("access control checks") when a navigation starts mid-registration.
+  if (url.pathname.endsWith('/sw.js')) return;
+  // cache.addAll uses cache mode "reload" so the new version stores what the server has now,
+  // not the copy this worker already cached.
+  if (req.cache === 'reload') return;
   const lazy = /\/(fonts|pdfjs|ocr)\//.test(url.pathname);
   event.respondWith((async () => {
     // ignoreVary: some servers send "Vary: Origin" for module scripts, which would make every lookup miss.

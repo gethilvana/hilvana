@@ -88,6 +88,6 @@ Detalle y verificación en [`docs/qa/auditoria-2026-11-24.md`](qa/auditoria-2026
 
 ## Fase 3 · Uso pagado (semanas 15–18)
 
-- [x] Cobro del asistente (0.27.0, `docs/cobro.md`): licencias de Polar sin cuentas (Pro y paquetes de planes), cupo gratis de 20 planes, dos bolsas de gasto, conteo diario anónimo. Falta que Jorge cree los productos en Polar y abra el asistente
+- [x] Cobro del asistente (0.27.0, `docs/cobro.md`): licencias de Polar sin cuentas (Pro y paquetes de planes), cupo gratis de 20 planes, dos bolsas de gasto, conteo diario anónimo. El asistente está abierto desde el 7 de diciembre de 2026. El piloto vende solo Hilvana Pro mensual (11 de diciembre de 2026); el anual y el paquete se archivan en Polar. Los pagos reales siguen parados hasta que la cuenta de Polar pase la revisión: los enlaces de pago dicen que la organización está en modo de prueba
 - [ ] MCP remoto con medición (F-19)
 - [x] Términos (`TERMS.md`) y privacidad del cobro (`PRIVACY.md`), pendientes de revisión con un abogado

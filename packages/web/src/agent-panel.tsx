@@ -188,6 +188,7 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
       </div>
 
       {!license && left <= 0 && hasOffers() && <Offers s={s} />}
+      {hasOffers() && (license || left > 0) && <p class="hint"><a class="link" href={s.pricingHref}>{s.priceLine}</a></p>}
 
       <LicenseBox s={s} license={license} status={status}
         onSaved={(key, st) => { saveLicense(key); setLicense(key); setStatus(st); }}
@@ -290,10 +291,9 @@ function Offers({ s }: { s: Strings }) {
       <p>{l.offersBody}</p>
       <ul class="agent-offer-list">
         {OFFERS.pro && <li><a class="btn btn-thread btn-small" href={OFFERS.pro} rel="noopener" target="_blank">{l.buyPro}</a> <span class="hint">{l.proWhat}</span></li>}
-        {OFFERS.proMonthly && <li><a class="btn btn-quiet btn-small" href={OFFERS.proMonthly} rel="noopener" target="_blank">{l.buyProMonthly}</a></li>}
-        {OFFERS.pack && <li><a class="btn btn-quiet btn-small" href={OFFERS.pack} rel="noopener" target="_blank">{l.buyPack}</a> <span class="hint">{l.packWhat}</span></li>}
       </ul>
       <p class="hint">{l.offersFoot}</p>
+      <p class="hint"><a class="link" href={s.pricingHref}>{l.allPrices}</a></p>
     </div>
   );
 }
@@ -344,8 +344,6 @@ function LicenseBox({ s, license, status, onSaved, onForget }: {
           {hasOffers() && (
             <p class="hint">{l.noKey}{' '}
               {OFFERS.pro && <a class="link" href={OFFERS.pro} rel="noopener" target="_blank">{l.buyPro}</a>}
-              {OFFERS.pro && OFFERS.pack && ' · '}
-              {OFFERS.pack && <a class="link" href={OFFERS.pack} rel="noopener" target="_blank">{l.buyPack}</a>}
             </p>
           )}
         </form>

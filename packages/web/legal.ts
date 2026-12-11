@@ -1,7 +1,8 @@
 /**
- * The privacy policy and terms as pages of the site itself (/privacidad/, /terminos/, /en/privacy/,
- * /en/terms/), built from PRIVACY.md, TERMS.md and SECURITY.md at the repository root so there is one
- * text to keep up to date. App stores and reviewers ask for a page on the product's own domain.
+ * The privacy policy, terms, refund policy, pricing and security pages of the site itself
+ * (/privacidad/, /terminos/, /reembolsos/, /precios/, /en/privacy/, /en/terms/, /en/refund/,
+ * /en/pricing/), built from the Markdown files at the repository root so there is one text to keep
+ * up to date. App stores and reviewers ask for a page on the product's own domain.
  *
  * The Markdown in those files is simple (headings, paragraphs, lists, tables, bold, italic, code and
  * links), so a small converter covers it without a dependency. Everything is escaped first.
@@ -9,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 
 export type LegalLang = 'es' | 'en';
-export type LegalDoc = 'privacy' | 'terms' | 'security';
+export type LegalDoc = 'privacy' | 'terms' | 'refund' | 'pricing' | 'security';
 
 export interface LegalPage {
   /** Where the page is written, relative to the build folder. */
@@ -17,24 +18,45 @@ export interface LegalPage {
   html: string;
 }
 
-const FILES: Record<LegalDoc, string> = { privacy: 'PRIVACY.md', terms: 'TERMS.md', security: 'SECURITY.md' };
+const FILES: Record<LegalDoc, string> = {
+  privacy: 'PRIVACY.md', terms: 'TERMS.md', refund: 'REFUND.md', pricing: 'PRICING.md', security: 'SECURITY.md',
+};
 
 /** Each page's address, and how the others refer to it. */
 export const LEGAL_PATHS: Record<LegalDoc, Record<LegalLang, string>> = {
   privacy: { es: 'privacidad/', en: 'en/privacy/' },
   terms: { es: 'terminos/', en: 'en/terms/' },
+  refund: { es: 'reembolsos/', en: 'en/refund/' },
+  pricing: { es: 'precios/', en: 'en/pricing/' },
   security: { es: 'seguridad/', en: 'en/security/' },
 };
 
+/** Order of the links in the page header. */
+const NAV: readonly LegalDoc[] = ['pricing', 'refund', 'privacy', 'terms', 'security'];
+
 const TEXT = {
   es: {
-    back: 'Volver a Hilvana', app: '../', other: 'English', heading: { privacy: 'Privacidad', terms: 'Términos de uso', security: 'Seguridad' },
-    description: { privacy: 'Qué datos usa Hilvana, con quién se comparten y cómo borrarlos.', terms: 'Condiciones de uso de Hilvana y de sus licencias.', security: 'Cómo reportar una vulnerabilidad en Hilvana.' },
+    back: 'Volver a Hilvana', app: '../', other: 'English',
+    heading: { privacy: 'Privacidad', terms: 'Términos de uso', refund: 'Reembolsos y cancelación', pricing: 'Precios', security: 'Seguridad' },
+    description: {
+      privacy: 'Qué datos usa Hilvana, con quién se comparten y cómo borrarlos.',
+      terms: 'Condiciones de uso de Hilvana y de sus licencias.',
+      refund: 'Cómo cancelar Hilvana Pro y cuándo hay reembolso.',
+      pricing: 'Qué es gratis en Hilvana y qué cuesta el asistente.',
+      security: 'Cómo reportar una vulnerabilidad en Hilvana.',
+    },
     nav: 'Documentos legales', contact: 'Contacto',
   },
   en: {
-    back: 'Back to Hilvana', app: '../../?lang=en', other: 'Español', heading: { privacy: 'Privacy', terms: 'Terms of use', security: 'Security' },
-    description: { privacy: 'What data Hilvana uses, who it is shared with and how to delete it.', terms: 'Terms of use for Hilvana and its licenses.', security: 'How to report a vulnerability in Hilvana.' },
+    back: 'Back to Hilvana', app: '../../?lang=en', other: 'Español',
+    heading: { privacy: 'Privacy', terms: 'Terms of use', refund: 'Refunds and cancellation', pricing: 'Pricing', security: 'Security' },
+    description: {
+      privacy: 'What data Hilvana uses, who it is shared with and how to delete it.',
+      terms: 'Terms of use for Hilvana and its licenses.',
+      refund: 'How to cancel Hilvana Pro and when a refund is due.',
+      pricing: 'What is free in Hilvana and what the assistant costs.',
+      security: 'How to report a vulnerability in Hilvana.',
+    },
     nav: 'Legal documents', contact: 'Contact',
   },
 } as const;
@@ -150,7 +172,7 @@ export function legalPages(root: string, csp: string): LegalPage[] {
       const up = '../'.repeat(depth);
       const t = TEXT[lang];
       const other = LEGAL_PATHS[doc][lang === 'es' ? 'en' : 'es'];
-      const links = (['privacy', 'terms', 'security'] as const)
+      const links = NAV
         .map((d) => (d === doc ? `<a aria-current="page" href="${up}${LEGAL_PATHS[d][lang]}">${t.heading[d]}</a>` : `<a href="${up}${LEGAL_PATHS[d][lang]}">${t.heading[d]}</a>`))
         .join('');
       const body = markdown(section(md, lang), lang, depth);
