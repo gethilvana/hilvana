@@ -27,6 +27,7 @@ El precio vigente está en [la página de precios](PRICING.md) y en el pago. Un 
 **10. Quién ofrece Hilvana.** Hilvana la ofrece Jorge Grajales, persona natural.
 
 - Correo: [jorge@jorgegrajales.dev](mailto:jorge@jorgegrajales.dev)
+- NIT: 1075235553-4
 - Teléfono: +57 301 416 8437
 - Dirección de notificaciones: Carrera 47 # 106A-60, apto. 405, Bogotá D.C., Colombia (código postal 111111). Es solo para notificaciones; no es un punto de atención al público.
 
@@ -59,6 +60,7 @@ The current price is on [the pricing page](PRICING.md) and at checkout. A "plan"
 **10. Who offers Hilvana.** Hilvana is offered by Jorge Grajales, an individual (persona natural).
 
 - E-mail: [jorge@jorgegrajales.dev](mailto:jorge@jorgegrajales.dev)
+- NIT(Tax ID): 1075235553-4
 - Phone: +57 301 416 8437
 - Address for notices: Carrera 47 # 106A-60, apto. 405, Bogotá D.C., Colombia (postal code 111111). It is for notices only; it is not a public service point.
 
