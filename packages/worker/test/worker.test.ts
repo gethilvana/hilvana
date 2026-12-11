@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROMPT_VERSION } from '@hilvana/recipes/planner';
 import worker from '../src/index.js';
-import { Budget, chooseModel, costOf, monthOf } from '../src/budget.js';
-import { LIMITS, answerText, readBody, usageOf, type Env } from '../src/plan.js';
+import { BREAKER, Budget, chooseModel, costOf, dailyAllowance, daysLeft, monthOf } from '../src/budget.js';
+import { LIMITS, answerText, readBody, usageOf, worstCase, type Env, type PlanBody } from '../src/plan.js';
 
 const ORIGIN = 'https://pdf.jorgegrajales.dev';
 const RECIPE = '{"recipe":{"version":1,"steps":[{"op":"numberPages"}]}}';
@@ -75,7 +75,7 @@ describe('budget and router (D21)', () => {
     expect(await (await b.fetch(new Request('https://budget/spent'))).json()).toEqual({ month: '2026-11', spent: 0.75 });
     now = new Date('2026-12-01T00:01:00Z');
     expect(await (await b.fetch(new Request('https://budget/spent'))).json()).toEqual({ month: '2026-12', spent: 0 });
-    expect([...storage.data.keys()]).toEqual(['spent:2026-11', 'plans:2026-11-30:free']);
+    expect([...storage.data.keys()]).toEqual(['spent:2026-11', 'spent:day:2026-11-30', 'plans:2026-11-30:free']);
     expect((await b.fetch(new Request('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: -1 }) }))).status).toBe(400);
     expect((await b.fetch(new Request('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: 5 }) }))).status).toBe(400);
   });
@@ -103,6 +103,71 @@ describe('budget and router (D21)', () => {
     await b.fetch(new Request('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: 0.5, plan: false }) }));
     expect(storage.data.get('spent:2026-11')).toBe(0.5);
     expect(storage.data.get('plans:2026-11-28:free')).toBeUndefined();
+  });
+});
+
+const planBody = (over: Record<string, unknown> = {}) => readBody(body(over)) as PlanBody;
+const reserveAt = (b: Budget, usd: number, pool = 'free', cap = 10) => b.fetch(new Request('https://budget/reserve', { method: 'POST', body: JSON.stringify({ usd, pool, cap }) }));
+
+describe('daily share of the free pool (acumulable)', () => {
+  it('splits what was left when the day began over the days left, today included', () => {
+    expect(daysLeft(new Date('2026-11-28T12:00:00Z'))).toBe(3);
+    expect(daysLeft(new Date('2026-12-01T00:00:00Z'))).toBe(31);
+    expect(daysLeft(new Date('2026-12-31T23:59:00Z'))).toBe(1);
+    const dec1 = new Date('2026-12-01T12:00:00Z');
+    expect(dailyAllowance(10, 0, 0, dec1)).toBeCloseTo(10 / 31, 9);
+    // Spending today does not shrink today's share.
+    expect(dailyAllowance(10, 0.2, 0.2, dec1)).toBeCloseTo(10 / 31, 9);
+    // A quiet first day leaves more for each day after it.
+    expect(dailyAllowance(10, 0.1, 0, new Date('2026-12-02T12:00:00Z'))).toBeCloseTo(9.9 / 30, 9);
+    // The last day may spend all that is left.
+    expect(dailyAllowance(10, 7, 0, new Date('2026-12-31T12:00:00Z'))).toBeCloseTo(3, 9);
+    expect(dailyAllowance(10, 12, 0, dec1)).toBe(0);
+    expect(dailyAllowance(0, 0, 0, dec1)).toBe(0);
+  });
+
+  it('refuses a free reservation past today\'s share, and the share comes back tomorrow', async () => {
+    const storage = memoryStorage();
+    let now = new Date('2026-12-01T10:00:00Z');
+    const b = new Budget({ storage }, undefined, () => now);
+    const share = 10 / 31;
+    expect((await reserveAt(b, share - 0.001)).status).toBe(200);
+    expect((await reserveAt(b, 0.0005)).status).toBe(200);
+    const refused = await reserveAt(b, 0.001);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ limit: 'day' });
+    // Licenses draw on the paid pool, which has only the monthly cap.
+    expect((await reserveAt(b, 0.9, 'paid')).status).toBe(200);
+    now = new Date('2026-12-02T00:00:01Z');
+    expect((await reserveAt(b, 0.001)).status).toBe(200);
+    expect(storage.data.get('spent:day:2026-12-01')).toBeCloseTo(share - 0.0005, 9);
+  });
+
+  it('refuses a reservation past the monthly cap, in either pool', async () => {
+    const storage = memoryStorage();
+    storage.data.set('spent:2026-12', 9.999);
+    storage.data.set('spent:paid:2026-12', 9.999);
+    const b = new Budget({ storage }, undefined, () => new Date('2026-12-31T10:00:00Z'));
+    expect(await (await reserveAt(b, 0.005)).json()).toEqual({ limit: 'month' });
+    expect(await (await reserveAt(b, 0.005, 'paid')).json()).toEqual({ limit: 'month' });
+    expect((await reserveAt(b, 0.0005)).status).toBe(200);
+    expect((await reserveAt(b, 2)).status).toBe(400);
+  });
+
+  it('settles a reservation in the month and day it was made, never below zero', async () => {
+    const storage = memoryStorage();
+    let now = new Date('2026-11-30T23:59:50Z');
+    const b = new Budget({ storage }, undefined, () => now);
+    const r = (await (await reserveAt(b, 0.005)).json()) as { month: string; day: string };
+    expect(r).toEqual({ month: '2026-11', day: '2026-11-30' });
+    now = new Date('2026-12-01T00:00:10Z');
+    await b.fetch(new Request('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: 0.002, reserved: 0.005, pool: 'free', ...r }) }));
+    expect(storage.data.get('spent:2026-11')).toBeCloseTo(0.002, 9);
+    expect(storage.data.get('spent:day:2026-11-30')).toBeCloseTo(0.002, 9);
+    expect(storage.data.get('spent:2026-12')).toBeUndefined();
+    expect(storage.data.get('plans:2026-12-01:free')).toBe(1);
+    await b.fetch(new Request('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: 0, reserved: 0.5, pool: 'free', ...r }) }));
+    expect(storage.data.get('spent:2026-11')).toBe(0);
   });
 });
 
@@ -159,6 +224,79 @@ describe('/api/plan', () => {
 
     const down = makeEnv({ ai: async () => { throw new Error('down'); } });
     expect((await worker.fetch(post(body()), down.env)).status).toBe(503);
+  });
+
+  it('reserves the worst case before calling, so a call in flight counts against the cap', async () => {
+    let answer!: (v: unknown) => void;
+    const { env, run, storage } = makeEnv({ ai: () => new Promise((resolve) => { answer = resolve; }) });
+    const worst = worstCase('main', planBody());
+    // 3800 input tokens at most are measured; the reservation assumes more, and every output token.
+    expect(worst).toBeGreaterThan(costOf('main', 3800, LIMITS.maxTokens));
+    const first = worker.fetch(post(body()), env);
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+    expect(storage.data.get('spent:2026-11')).toBeCloseTo(worst, 9);
+    expect(storage.data.get('spent:day:2026-11-28')).toBeCloseTo(worst, 9);
+    answer({ choices: [{ message: { content: RECIPE } }], usage: { prompt_tokens: 3800, completion_tokens: 350 } });
+    expect((await first).status).toBe(200);
+    expect(storage.data.get('spent:2026-11')).toBeCloseTo(0.0015925, 9);
+    expect(storage.data.get('spent:day:2026-11-28')).toBeCloseTo(0.0015925, 9);
+  });
+
+  it('answers BUDGET_DAY once today\'s free share is spent, without calling the model, and keeps licenses going', async () => {
+    let now = new Date('2026-11-28T12:00:00Z');
+    const { env, run, storage } = makeEnv({ clock: () => now });
+    storage.data.set('spent:2026-11', 4);
+    storage.data.set('spent:day:2026-11-28', 2); // the day began with 8 left over 3 days: a share of 2.67
+    expect((await worker.fetch(post(body()), env)).status).toBe(200);
+    storage.data.set('spent:day:2026-11-28', 2.666);
+    storage.data.set('spent:2026-11', 4.666);
+    const res = await worker.fetch(post(body()), env);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'BUDGET_DAY' });
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(storage.data.get('errors:2026-11-28')).toEqual({ BUDGET_DAY: 1 });
+    now = new Date('2026-11-29T00:00:05Z');
+    expect((await worker.fetch(post(body()), env)).status).toBe(200);
+  });
+
+  it('keeps a timed-out call\'s reservation, since Workers AI still bills it, and releases one that failed at once', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const slow = makeEnv({ ai: (model) => (model.includes('120b') ? new Promise(() => {}) : Promise.resolve({ response: RECIPE, usage: { input_tokens: 3800, output_tokens: 350 } })) });
+      const pending = worker.fetch(post(body()), slow.env);
+      await vi.advanceTimersByTimeAsync(LIMITS.mainTimeoutMs + 1);
+      expect((await pending).status).toBe(200);
+      expect(slow.storage.data.get('spent:2026-11')).toBeCloseTo(worstCase('main', planBody()) + costOf('saver', 3800, 350), 9);
+    } finally {
+      vi.useRealTimers();
+    }
+    const quick = makeEnv({ ai: async (model) => { if (model.includes('120b')) throw new Error('capacity'); return { response: RECIPE, usage: { input_tokens: 3800, output_tokens: 350 } }; } });
+    expect((await worker.fetch(post(body()), quick.env)).status).toBe(200);
+    expect(quick.storage.data.get('spent:2026-11')).toBeCloseTo(costOf('saver', 3800, 350), 9);
+  });
+
+  it('stops calling Workers AI for a minute after it fails five times in a row', async () => {
+    let now = new Date('2026-11-28T12:00:00Z');
+    let failing = true;
+    const { env, run, storage } = makeEnv({ clock: () => now, ai: async () => { if (failing) throw new Error('down'); return { response: RECIPE }; } });
+    // Each request tries 120b and then 20b: two failed calls.
+    for (let i = 0; i < 3; i++) expect((await worker.fetch(post(body()), env)).status).toBe(503);
+    expect(run).toHaveBeenCalledTimes(BREAKER.failures);
+    const res = await worker.fetch(post(body()), env);
+    expect(await res.json()).toEqual({ error: 'UNAVAILABLE' });
+    expect(run).toHaveBeenCalledTimes(BREAKER.failures);
+    expect(storage.data.get('spent:2026-11') ?? 0).toBe(0); // failed calls were released
+    // After the pause one failure closes it again at once.
+    now = new Date(now.getTime() + BREAKER.coolMs + 1);
+    await worker.fetch(post(body()), env);
+    expect(run).toHaveBeenCalledTimes(BREAKER.failures + 1);
+    expect((await worker.fetch(post(body()), env)).status).toBe(503);
+    expect(run).toHaveBeenCalledTimes(BREAKER.failures + 1);
+    // Once it answers again, the count starts over.
+    now = new Date(now.getTime() + BREAKER.coolMs + 1);
+    failing = false;
+    expect((await worker.fetch(post(body()), env)).status).toBe(200);
+    expect(storage.data.get('breaker')).toEqual({ failures: 0, openUntil: 0 });
   });
 
   it('is off unless AGENT_ENABLED is "true", or "test" with the test key', async () => {
@@ -455,7 +593,7 @@ describe('licenses', () => {
     await worker.fetch(post(body()), env);
     expect((await worker.fetch(new Request(`${ORIGIN}/api/stats`), env)).status).toBe(404);
     const stats = await (await worker.fetch(new Request(`${ORIGIN}/api/stats`, { headers: { 'x-hilvana-test-key': 'k3y' } }), env)).json() as { days: Record<string, { free: number; paid: number }> };
-    expect(stats.days['2026-11-28']).toEqual({ free: 1, paid: 0 });
+    expect(stats.days['2026-11-28']).toEqual({ free: 1, paid: 0, spentFree: expect.closeTo(0.0015925, 7) });
     expect(Object.keys(stats.days)).toHaveLength(31);
   });
 

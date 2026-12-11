@@ -68,6 +68,10 @@ En **Workers AI**, Cloudflare no retiene el contenido ni entrena con él (PRD, s
 | Tope alcanzado | Ninguno: el agente se pausa hasta el mes siguiente | Las herramientas manuales siguen funcionando |
 
 - **El presupuesto** vive en un Durable Object con un contador por mes. Cada respuesta de Workers AI trae los tokens usados; el Worker los convierte a dólares con los precios de `models.json` y los suma. El tope inicial es USD 10 (D9b). Cloudflare no ofrece un tope duro de gasto para Workers AI, solo alertas, así que este contador es la única protección real.
+- **Tope diario de la bolsa gratis (acumulable; decisión de Jorge, 11 de diciembre de 2026).** Cada día UTC puede gastar lo que quedaba del tope mensual al empezar el día, repartido entre los días que faltan, hoy incluido. Con USD 10 el 1.º de diciembre son unos USD 0,32 (unos 200 planes con 120b); un día que gasta menos deja más para los siguientes, y el último día puede gastar todo lo que queda. Así, un script que gaste a toda velocidad solo cierra el asistente gratis hasta el día siguiente, no hasta fin de mes. Al llegar, `/api/plan` responde `503 BUDGET_DAY` y la web dice que vuelva mañana. La bolsa pagada no tiene tope diario: un cliente nunca se queda sin asistente por lo que gasten otros.
+- **Reserva antes de llamar.** Antes de cada llamada, el Worker reserva en el Durable Object el peor caso: toda la conversación como entrada (unos 3 caracteres por token, más de lo real) y los 4.000 tokens de salida permitidos, unos USD 0,005 con 120b. Si la reserva no cabe en el tope del mes o en el del día, no llama al modelo. Al volver la respuesta, se cobra lo real y se devuelve la diferencia, en el mes y el día de la reserva. Así, muchas llamadas a la vez no pueden pasar el tope entre todas.
+- **Llamadas vencidas.** Una llamada que pasa su tiempo de espera sigue corriendo en Workers AI y se cobra, así que su reserva se queda completa. Una que falla de inmediato se devuelve.
+- **Corte automático.** Si Workers AI falla 5 llamadas seguidas (vencidas o con error), el Worker deja de llamarlo por 60 segundos y responde `503 UNAVAILABLE`. Pasado ese minuto, una falla más lo vuelve a cortar; una respuesta, buena o no, reinicia la cuenta.
 - **Si el contador falla**, el Worker no llama al modelo. Ante la duda, se pausa; nunca gasta sin poder contar.
 - **Tiempo de espera:** 20 s con 120b; si se vence, un intento con 20b. Groq (escenario B) se activa solo si Workers AI falla en la práctica, con retención cero (D22).
 - **Capacidad con el tope de USD 10:** unos 8.300 planes al mes con 120b, sumando la capa gratis de unos 68 planes diarios. Supuesto: unos 3.800 tokens de entrada y 350 de salida por plan, como midió el arnés.
@@ -156,7 +160,8 @@ Conviene sumar al arnés casos de dos vueltas antes de cambiar `PROMPT_VERSION`.
 | 409 | `PROMPT_VERSION` | Pestaña vieja: hay que recargar |
 | 429 | `RATE_LIMITED` | Límite por IP |
 | 503 | `BUDGET` | Tope del mes alcanzado |
-| 503 | `UNAVAILABLE` | Falló el modelo o el contador |
+| 503 | `BUDGET_DAY` | Bolsa gratis: se gastó la parte de hoy; vuelve al día siguiente (UTC) |
+| 503 | `UNAVAILABLE` | Falló el modelo o el contador, o el corte automático está activo |
 
 **Activación paso a paso:**
 
