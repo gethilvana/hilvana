@@ -79,6 +79,31 @@ describe('budget and router (D21)', () => {
     expect((await b.fetch(new Request('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: -1 }) }))).status).toBe(400);
     expect((await b.fetch(new Request('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: 5 }) }))).status).toBe(400);
   });
+  it('gives back a held plan only in the month it was held, and never below zero', async () => {
+    const storage = memoryStorage();
+    let now = new Date('2026-11-30T23:59:00Z');
+    const b = new Budget({ storage }, undefined, () => now);
+    const hash = 'a'.repeat(64);
+    const call = (path: string, payload: unknown) => b.fetch(new Request(`https://budget/${path}/${hash}`, { method: 'POST', body: JSON.stringify(payload) }));
+    expect(await (await call('use', { limit: 5 })).json()).toEqual({ month: '2026-11', used: 1 });
+    expect(await (await call('use', { limit: 5 })).json()).toEqual({ month: '2026-11', used: 2 });
+    expect(await (await call('unuse', { month: '2026-11' })).json()).toEqual({ used: 1 });
+    now = new Date('2026-12-01T00:00:30Z');
+    // Held in November, failed in December: December starts at zero and stays there.
+    expect(await (await call('unuse', { month: '2026-11' })).json()).toEqual({ used: 0 });
+    expect(await (await call('use', { limit: 5 })).json()).toEqual({ month: '2026-12', used: 1 });
+    expect(await (await call('unuse', { month: '2026-12' })).json()).toEqual({ used: 0 });
+    expect(await (await call('unuse', { month: '2026-12' })).json()).toEqual({ used: 0 });
+    expect((await call('unuse', {})).status).toBe(400);
+  });
+
+  it('counts the cost of an unusable answer but not a plan', async () => {
+    const storage = memoryStorage();
+    const b = new Budget({ storage }, undefined, () => new Date('2026-11-28T12:00:00Z'));
+    await b.fetch(new Request('https://budget/charge', { method: 'POST', body: JSON.stringify({ usd: 0.5, plan: false }) }));
+    expect(storage.data.get('spent:2026-11')).toBe(0.5);
+    expect(storage.data.get('plans:2026-11-28:free')).toBeUndefined();
+  });
 });
 
 describe('/api/plan', () => {
@@ -285,7 +310,108 @@ describe('licenses', () => {
     expect(empty.status).toBe(402);
     expect(await empty.json()).toEqual({ error: 'LICENSE_EMPTY' });
     expect(run).toHaveBeenCalledTimes(2);
-    expect(polar.calls.map((c) => c.increment_usage ?? 0)).toEqual([0, 1, 1, 1]);
+    // Each plan: a look (0) before the model, then the plan spent (1) once the answer is usable.
+    expect(polar.calls.map((c) => c.increment_usage ?? 0)).toEqual([0, 1, 0, 1, 0]);
+  });
+
+  it('Pro: a plan whose model fails, times out or answers nothing usable is not counted', async () => {
+    vi.stubGlobal('fetch', fakePolar().fetcher);
+    let mode: 'down' | 'garbage' | 'ok' = 'down';
+    const ai = async () => {
+      if (mode === 'down') throw new Error('capacity');
+      return { response: mode === 'garbage' ? 'Lo siento, no puedo' : RECIPE, usage: { input_tokens: 1000, output_tokens: 100 } };
+    };
+    const { env, storage } = licensed({ FAIR_USE_PLANS: '3' });
+    const run = vi.fn(ai);
+    env.AI.run = run;
+    const plan = () => worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env);
+    const used = () => [...storage.data.entries()].find(([k]) => k.startsWith('license:'))?.[1] as { used?: number } | undefined;
+
+    const failed = await plan();
+    expect(failed.status).toBe(503);
+    expect(await failed.json()).toEqual({ error: 'UNAVAILABLE' });
+    expect(run).toHaveBeenCalledTimes(2); // 120b, then 20b once
+    expect(used()?.used).toBe(0);
+    expect(storage.data.get('plans:2026-11-28:paid')).toBeUndefined();
+
+    mode = 'garbage';
+    const garbage = await plan();
+    expect(garbage.status).toBe(200);
+    // The page still gets the answer, to ask again with what was wrong, and nothing is spent.
+    expect(await garbage.json()).toMatchObject({ answer: 'Lo siento, no puedo', license: { kind: 'pro', left: 3 } });
+    expect(used()?.used).toBe(0);
+    expect(storage.data.get('plans:2026-11-28:paid')).toBeUndefined();
+    expect(storage.data.get('spent:paid:2026-11')).toBeGreaterThan(0); // the call still cost money
+
+    mode = 'ok';
+    expect(await (await plan()).json()).toMatchObject({ answer: RECIPE, license: { kind: 'pro', left: 2 } });
+    expect(used()?.used).toBe(1);
+    expect(storage.data.get('plans:2026-11-28:paid')).toBe(1);
+
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date('2026-11-28T12:05:00Z'));
+    const slow = licensed({ FAIR_USE_PLANS: '3' });
+    slow.env.AI.run = vi.fn(() => new Promise(() => {}));
+    const pending = worker.fetch(post(body(), { 'x-hilvana-license': PRO }), slow.env);
+    await vi.waitFor(() => expect(slow.env.AI.run).toHaveBeenCalledTimes(1));
+    await vi.advanceTimersByTimeAsync(LIMITS.mainTimeoutMs + 1);
+    await vi.waitFor(() => expect(slow.env.AI.run).toHaveBeenCalledTimes(2));
+    await vi.advanceTimersByTimeAsync(LIMITS.saverTimeoutMs + 1);
+    expect((await pending).status).toBe(503);
+    expect([...slow.storage.data.entries()].find(([k]) => k.startsWith('license:'))?.[1]).toMatchObject({ used: 0 });
+  });
+
+  it('Pro: two tabs cannot both take the last plan of the month, and a failed one gives it back', async () => {
+    vi.stubGlobal('fetch', fakePolar().fetcher);
+    const gates: { resolve: (v: unknown) => void; reject: (e: unknown) => void }[] = [];
+    const { env } = licensed({ FAIR_USE_PLANS: '1' });
+    env.AI.run = vi.fn(() => new Promise((resolve, reject) => { gates.push({ resolve, reject }); }));
+    const plan = () => worker.fetch(post(body(), { 'x-hilvana-license': PRO }), env);
+    const first = plan();
+    await vi.waitFor(() => expect(gates).toHaveLength(1));
+    const second = await plan();
+    expect(second.status).toBe(429); // the plan is held while the first tab waits for the model
+    gates[0]!.reject(new Error('capacity'));
+    await vi.waitFor(() => expect(gates).toHaveLength(2)); // 20b, once
+    gates[1]!.reject(new Error('capacity'));
+    expect((await first).status).toBe(503);
+    const third = plan();
+    await vi.waitFor(() => expect(gates).toHaveLength(3));
+    gates[2]!.resolve({ response: RECIPE });
+    expect(await (await third).json()).toMatchObject({ license: { kind: 'pro', left: 0 } });
+    expect((await plan()).status).toBe(429);
+  });
+
+  it('pack: Polar spends a plan only after a usable answer, and never past what was bought', async () => {
+    const polar = fakePolar({ packLimit: 1 });
+    vi.stubGlobal('fetch', polar.fetcher);
+    let mode: 'down' | 'garbage' | 'ok' = 'down';
+    const gates: (() => void)[] = [];
+    const { env } = licensed();
+    env.AI.run = vi.fn(async () => {
+      if (mode === 'down') throw new Error('capacity');
+      if (mode === 'garbage') return { response: '' };
+      await new Promise<void>((resolve) => gates.push(resolve));
+      return { response: RECIPE };
+    });
+    const plan = () => worker.fetch(post(body(), { 'x-hilvana-license': PACK }), env);
+    expect((await plan()).status).toBe(503);
+    mode = 'garbage';
+    expect(await (await plan()).json()).toMatchObject({ answer: '', license: { kind: 'pack' } });
+    expect(polar.calls.some((c) => c.increment_usage)).toBe(false);
+
+    // Two tabs with one plan left: both are let through to the model, only one gets an answer.
+    mode = 'ok';
+    const a = plan();
+    const b = plan();
+    await vi.waitFor(() => expect(gates).toHaveLength(2));
+    gates[0]!();
+    expect(await (await a).json()).toMatchObject({ answer: RECIPE, license: { kind: 'pack', left: 0 } });
+    gates[1]!();
+    const late = await b;
+    expect(late.status).toBe(402);
+    expect(await late.json()).toEqual({ error: 'LICENSE_EMPTY' });
+    expect(polar.calls.filter((c) => c.increment_usage === 1)).toHaveLength(2); // the second was refused by Polar
   });
 
   it('refuses unknown or malformed keys without calling the model', async () => {

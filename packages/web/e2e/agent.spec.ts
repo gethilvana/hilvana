@@ -183,6 +183,27 @@ test('hides file names behind aliases when asked, and still runs on the real fil
   expect((await download(page)).pdf.getPageCount()).toBe(5);
 });
 
+test('a plan that fails or comes back unreadable does not use up a free plan', async ({ page }) => {
+  await withAgent(page,
+    { status: 503, body: { error: 'UNAVAILABLE' } },
+    { body: { answer: 'Lo siento, no puedo', model: 'gpt-oss-120b', promptVersion: 2 } },
+    { body: { answer: '', model: 'gpt-oss-120b', promptVersion: 2 } },
+    recipe({ version: 1, steps: [{ op: 'numberPages' }] }));
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  const guide = page.getByRole('status').filter({ hasText: 'planes gratis' });
+  await askFor(page, 'Numera las páginas');
+  await expect(page.locator('.agent .error')).toHaveText('El asistente no respondió. Intenta de nuevo en un momento.');
+  await expect(guide).toHaveText('Te quedan 20 de 20 planes gratis este mes en este navegador.');
+  // Two unreadable answers in a row: the page gives up, and the guide stays where it was.
+  await page.getByRole('button', { name: 'Armar el plan' }).click();
+  await expect(page.locator('.agent-box[role=alert]')).toContainText('no logró armar un plan válido');
+  await expect(guide).toHaveText('Te quedan 20 de 20 planes gratis este mes en este navegador.');
+  await page.getByRole('button', { name: 'Armar el plan' }).click();
+  await expect(page.locator('.agent-steps li')).toHaveCount(1);
+  await expect(guide).toHaveText('Te quedan 19 de 20 planes gratis este mes en este navegador.');
+});
+
 test('explains what the model cannot do, and when the agent is paused', async ({ page }) => {
   await withAgent(page,
     said('unsupported', 'No puedo traducir documentos.'),

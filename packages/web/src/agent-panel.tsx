@@ -106,7 +106,9 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
     setPhase({ kind: 'asking' });
     setConfirmed(false);
     setSaved(null);
-    if (!license) setUsed(countPlan());
+    // The free guide counts one plan per exchange, once the planner gives an answer the page can
+    // read: a failure, a timeout or an unreadable answer leaves it as it was (docs/cobro.md).
+    let counted = !!license;
     const files = docs.map((d) => ({ id: d.id, name: d.name }));
     try {
       let current = conversation;
@@ -117,6 +119,7 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
         if (mine !== asking.current) return;
         if (res.license) setStatus(res.license);
         const answer = res.answer;
+        if (!counted && answer.kind !== 'error') { setUsed(countPlan()); counted = true; }
         if (answer.kind === 'question') return setPhase({ kind: 'question', text: answer.text, conversation: current, raw: res.raw });
         if (answer.kind === 'unsupported') return setPhase({ kind: 'unsupported', text: answer.text });
         let issuesEn: string[];
