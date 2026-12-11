@@ -143,19 +143,18 @@ test('a new deployment replaces the cached app, keeps the previous one for open 
 
     await deploy('Hilvana v2', 'v2', '29990101000000');
     await page.reload(); // the browser notices the new service worker, which takes over at once
+    // The cache name exists as soon as it is opened, before every file is stored and before the
+    // new worker takes over. Wait until it is the one answering.
+    const served = () => page.evaluate(async () => (await (await fetch('./')).text()).match(/<title>([^<]*)<\/title>/)?.[1]);
     await expect.poll(shells, { timeout: 15_000 }).toEqual([first, 'hilvana-shell-29990101000000-v2']);
     await expect.poll(settled, { timeout: 15_000 }).toBe(true);
-    await page.reload();
-    // The new version wins, even with the previous one still cached.
-    const served = () => page.evaluate(async () => (await (await fetch('./')).text()).match(/<title>([^<]*)<\/title>/)?.[1]);
-    expect(await served()).toBe('Hilvana v2');
+    await expect.poll(served, { timeout: 15_000 }).toBe('Hilvana v2');
 
     await deploy('Hilvana v3', 'v3', '29990102000000');
     await page.reload();
     await expect.poll(shells, { timeout: 15_000 }).toEqual(['hilvana-shell-29990101000000-v2', 'hilvana-shell-29990102000000-v3']);
     await expect.poll(settled, { timeout: 15_000 }).toBe(true);
-    await page.reload();
-    expect(await served()).toBe('Hilvana v3');
+    await expect.poll(served, { timeout: 15_000 }).toBe('Hilvana v3');
   } finally {
     site.server.close();
     await rm(site.root, { recursive: true, force: true });
