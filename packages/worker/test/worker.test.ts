@@ -540,13 +540,14 @@ describe('licenses', () => {
 
     // Two tabs with one plan left: both are let through to the model, only one gets an answer.
     mode = 'ok';
-    const a = plan();
-    const b = plan();
+    // Either tab can reach the model first, so follow whichever the first gate lets through.
+    const tabs = [plan(), plan()].map((p, i) => p.then((res) => ({ res, i })));
     await vi.waitFor(() => expect(gates).toHaveLength(2));
     gates[0]!();
-    expect(await (await a).json()).toMatchObject({ answer: RECIPE, license: { kind: 'pack', left: 0 } });
+    const first = await Promise.race(tabs);
+    expect(await first.res.json()).toMatchObject({ answer: RECIPE, license: { kind: 'pack', left: 0 } });
     gates[1]!();
-    const late = await b;
+    const late = (await tabs[1 - first.i]!).res;
     expect(late.status).toBe(402);
     expect(await late.json()).toEqual({ error: 'LICENSE_EMPTY' });
     expect(polar.calls.filter((c) => c.increment_usage === 1)).toHaveLength(2); // the second was refused by Polar
