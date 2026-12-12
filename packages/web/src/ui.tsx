@@ -22,7 +22,8 @@ export function Wordmark() {
   );
 }
 
-export function Dialog({ open, onClose, title, children, closeLabel }: { open: boolean; onClose: () => void; title: string; children: ComponentChildren; closeLabel: string }) {
+/** `titleId` must be unique on the page: dialogs stay in the page while closed. */
+export function Dialog({ open, onClose, title, children, closeLabel, titleId = 'dialog-title' }: { open: boolean; onClose: () => void; title: string; children: ComponentChildren; closeLabel: string; titleId?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -31,14 +32,14 @@ export function Dialog({ open, onClose, title, children, closeLabel }: { open: b
       d.showModal();
       // The browser focuses the first link or button, which may be far down: on a short screen the
       // dialog then opens scrolled, its title out of view (QA, 7 December 2026, EX-02). Start at the title.
-      d.querySelector<HTMLElement>('#dialog-title')?.focus();
+      d.querySelector<HTMLElement>(`#${titleId}`)?.focus();
       d.scrollTop = 0;
     }
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} class="dialog" onClose={onClose} aria-labelledby="dialog-title">
-      <h2 id="dialog-title" tabIndex={-1}>{title}</h2>
+    <dialog ref={ref} class="dialog" onClose={onClose} aria-labelledby={titleId}>
+      <h2 id={titleId} tabIndex={-1}>{title}</h2>
       {children}
       <form method="dialog">
         <button class="btn btn-quiet">{closeLabel}</button>
