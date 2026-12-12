@@ -1,6 +1,6 @@
 import { test, expect } from './test';
 import type { Page } from '@playwright/test';
-import { addFiles, pageTexts, runTool } from './helpers';
+import { addFiles, open, pageTexts, runTool } from './helpers';
 import { readFile } from 'node:fs/promises';
 
 const KEY = 'hilvana.recipes.v1';
@@ -14,46 +14,70 @@ async function seed(page: Page, recipes: unknown[]) {
 
 const stored = (page: Page) => page.evaluate((key) => localStorage.getItem(key) ?? '[]', KEY);
 
-test('shares a saved recipe as a link that carries no file names, and opens it elsewhere', async ({ page }) => {
-  await seed(page, [{ id: 'r1', name: 'Marcar pagado', savedAt: '', recipe: { version: 1, steps: [{ op: 'merge', files: ['factura-octubre.pdf'] }, { op: 'stampText', text: 'Pagado' }], output: { filename: '{name}-pagado' } } }]);
+test('shares a recipe saved through the UI and applies it only after recipient consent', async ({ page, browser }) => {
+  const title = 'Marcar pagado';
+  const stamp = 'Sello sintético QA';
+  await open(page, 'stamp', 'es');
+  await addFiles(page, 'factura-octubre.pdf');
+  await page.getByLabel('Texto').fill(stamp);
+  await runTool(page);
+  await page.getByRole('button', { name: 'Guardar receta' }).click();
+  await page.getByLabel('Nombre de la receta').fill(title);
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.locator('.result')).toContainText('Guardada como "Marcar pagado"');
+  await page.goto('./?lang=es#/recipes');
   await page.getByRole('button', { name: 'Compartir la receta Marcar pagado con un enlace' }).click();
   const dialog = page.getByRole('dialog', { name: 'Compartir «Marcar pagado»' });
-  await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('No lleva tus archivos ni sus nombres');
-  await expect(dialog.locator('.share-steps li').filter({ hasText: 'Escribir "Pagado"' })).toHaveCount(1);
-  await expect(dialog.locator('.share-steps')).not.toContainText('factura-octubre'); // the steps of the copy that travels
+  await expect(dialog).toContainText('el texto de sellos y marcas de agua');
+  await expect(dialog.locator('.share-steps')).toContainText(stamp);
   const link = await dialog.getByLabel('Enlace de la receta').inputValue();
   expect(link).toMatch(/^http:\/\/localhost:4173\/\?r=1#\/recipes\/[\w-]+$/);
-  const carried = Buffer.from(link.split('#/recipes/')[1]!, 'base64url').toString('utf8');
-  expect(carried).not.toContain('factura-octubre');
-  await dialog.getByRole('button', { name: 'Cerrar' }).click();
-  await expect(dialog).toBeHidden();
+  const payload = Buffer.from(link.split('#/recipes/')[1]!, 'base64url').toString('utf8');
+  expect(payload).toContain(stamp);
+  expect(payload).not.toContain('factura-octubre');
+  const receiver = await browser.newContext({ locale: 'es-CO', acceptDownloads: true });
+  try {
+    const p = await receiver.newPage();
+    await p.goto(link);
+    const got = p.getByRole('dialog', { name: 'Te compartieron una receta' });
+    await expect(got).toContainText('Receta: Marcar pagado');
+    await expect(got).toContainText(stamp);
+    await expect(got).toContainText('Nada se ejecuta al abrir el enlace');
+    await expect(p).toHaveURL('http://localhost:4173/#/recipes');
+    expect(await stored(p)).toBe('[]');
+    await expect(p.locator('.result')).toHaveCount(0);
+    await got.getByRole('button', { name: 'Guardar en Mis recetas' }).click();
+    await expect(got).toBeHidden();
+    await expect(p.locator('.saved-item')).toHaveCount(1);
+    await expect(p.locator('.saved-item')).toContainText(title);
+    await addFiles(p, 'factura-noviembre.pdf');
+    await runTool(p);
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.result .output .btn-download').first().click()]);
+    const output = await pageTexts(new Uint8Array(await readFile((await dl.path())!)));
+    expect(output[0]).toContain(stamp);
+    expect(dl.suggestedFilename()).toBe('factura-noviembre-sellado.pdf');
+  } finally {
+    await receiver.close();
+  }
+});
 
-  // Someone else opens it: a browser with no recipes.
-  await page.evaluate((key) => localStorage.removeItem(key), KEY);
+test('a saved merge recipe without an inner name opens under the generic label, without source file names', async ({ page }) => {
+  await seed(page, [{
+    id: 'r1', name: 'Nombre exterior', savedAt: '',
+    recipe: { version: 1, steps: [{ op: 'merge', files: ['factura-octubre.pdf'] }] },
+  }]);
+  await page.getByRole('button', { name: 'Compartir la receta Nombre exterior con un enlace' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Compartir «Nombre exterior»' });
+  await expect(dialog.locator('.share-steps')).not.toContainText('factura-octubre');
+  const link = await dialog.getByLabel('Enlace de la receta').inputValue();
+  expect(JSON.parse(Buffer.from(link.split('#/recipes/')[1]!, 'base64url').toString('utf8')).steps)
+    .toEqual([{ op: 'merge' }]);
   await page.goto('about:blank');
   await page.goto(link);
   const got = page.getByRole('dialog', { name: 'Te compartieron una receta' });
-  await expect(got).toBeVisible();
-  await expect(got).toContainText('Receta: Marcar pagado');
-  await expect(got.locator('.share-steps li').nth(1)).toContainText('Escribir "Pagado"');
-  await expect(got).toContainText('Nada se ejecuta al abrir el enlace');
-  // The recipe and the marker left the address, and nothing was saved before the person chose to.
-  await expect(page).toHaveURL('http://localhost:4173/#/recipes');
-  expect(await stored(page)).toBe('[]');
-  await got.getByRole('button', { name: 'Guardar en Mis recetas' }).click();
-  await expect(got).toBeHidden();
-  await expect(page.locator('h1')).toHaveText('Mis recetas');
-  await expect(page.locator('.saved-item')).toHaveCount(1);
-  await expect(page.locator('.saved-item')).toContainText('Marcar pagado');
-  await expect(page.getByRole('status').filter({ hasText: 'Receta "Marcar pagado" guardada' })).toBeVisible();
-
-  // It runs only on files the person adds, like any saved recipe.
-  await addFiles(page, 'factura-noviembre.pdf');
-  await runTool(page);
-  await expect(page.locator('.result .file-name')).toHaveText(['factura-noviembre-pagado.pdf']);
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn-download').first().click()]);
-  expect((await pageTexts(new Uint8Array(await readFile((await dl.path())!))))[0]).toContain('Pagado');
+  await expect(got).toContainText('Receta compartida');
+  await expect(got).not.toContainText('Nombre exterior');
 });
 
 test('a shared recipe is not saved unless the person asks', async ({ page }) => {
