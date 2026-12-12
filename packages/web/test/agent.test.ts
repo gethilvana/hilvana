@@ -55,6 +55,19 @@ describe('what the agent sends', () => {
     const recipe = c.restore({ version: 1, steps: [{ op: 'merge', files: ['file-1.pdf'] }, { op: 'sign', image: 'file-3.png' }] });
     expect(recipe).toEqual({ version: 1, steps: [{ op: 'merge', files: ['contrato Juan Pérez.pdf'] }, { op: 'sign', image: 'firma.png' }] });
   });
+
+  it('sends the engine\'s objections back with aliases, never the real names', () => {
+    const c = withIssues(startConversation('pon la firma', files, true), '{"recipe":{"version":1,"steps":[{"op":"sign","image":"file-1.pdf"}]}}',
+      ['"contrato Juan Pérez.pdf" must be a PNG or JPEG image.']);
+    const sent = JSON.stringify(requestBody(c));
+    expect(sent).not.toContain('Juan');
+    expect(c.history.at(-1)!.content).toContain('"file-1.pdf" must be a PNG or JPEG image.');
+  });
+
+  it('with names shown, sends the engine\'s objections as they are', () => {
+    const c = withIssues(startConversation('pon la firma', files, false), '{}', ['"contrato Juan Pérez.pdf" must be a PNG or JPEG image.']);
+    expect(c.history.at(-1)!.content).toContain('contrato Juan Pérez.pdf');
+  });
 });
 
 describe('the conversation', () => {

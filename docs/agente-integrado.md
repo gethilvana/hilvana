@@ -8,7 +8,7 @@ Estado: **aprobado**, 28 de noviembre de 2026 (propuesta del 26). Implementa la 
 
 La persona carga sus archivos en la web, escribe lo que quiere ("une estos tres, quita la página 2 y ponle número a las páginas") y recibe un **plan**: los pasos en lenguaje simple, con los destructivos marcados. Al confirmar, el plan corre en el navegador, igual que cualquier herramienta de hoy. Si el plan no le sirve, la persona puede abrirlo en la herramienta de recetas y ajustarlo a mano.
 
-El agente **planea, no ejecuta**. El documento nunca sale del equipo: el modelo solo recibe el pedido y, por cada archivo, su nombre, tipo, número de páginas, tamaño y si es escaneado o está protegido.
+El agente **planea, no ejecuta**. El documento nunca sale del equipo: el modelo solo recibe el pedido y, por cada archivo, un alias en vez de su nombre (salvo que la persona lo desactive), tipo, número de páginas, tamaño y si es escaneado o está protegido.
 
 ## 2. Flujo
 
@@ -53,7 +53,7 @@ sequenceDiagram
 | Idioma y versión del prompt | Contraseñas (las de entrada y las del resultado se escriben en el equipo) |
 | En el reintento: los mensajes de error de `plan()` | Identificadores de persona, cookies, analítica |
 
-Los **nombres de archivo** pueden traer datos personales ("extracto Juan Pérez.pdf"). El modelo los necesita para pedidos como "en orden cronológico" o "primero el anexo". Por eso viajan por defecto, con un interruptor "ocultar nombres" que los cambia por alias (`archivo-1.pdf`), y así lo dice la página de privacidad (D19).
+Los **nombres de archivo** pueden traer datos personales ("extracto Juan Pérez.pdf"). Por eso viajan como alias por defecto (`file-1.pdf`, `file-2.docx`, que conservan solo la extensión), y así lo dice la página de privacidad (D19, cambiada el 11 de diciembre de 2026). El modelo planea sobre los alias; la página los cambia por los nombres reales antes de que el motor revise la receta, y cambia los nombres reales por los alias en los mensajes del motor que vuelven al modelo en el reintento. Pedidos como "en orden cronológico" o "primero el anexo" pueden salir peor: para ellos la persona puede apagar el interruptor «Ocultar los nombres de archivo» y enviar los nombres reales. El interruptor no se recuerda: cada vez que se abre la página vuelve a estar activado. Lo que la persona escriba en el pedido o en su respuesta viaja tal cual.
 
 En el **Worker**, la observabilidad queda apagada, como hoy (`observability.enabled: false`). El código no registra cuerpos de petición, y el presupuesto solo guarda totales del mes (sección 4).
 
@@ -102,7 +102,7 @@ Reglas:
 1. ✅ **Contrato en el paquete:** mover el planificador a `@hilvana/recipes`, con sus pruebas. El arnés pasa a importarlo de ahí. No cambia ningún resultado.
 2. ✅ **Worker `/api/plan`** (`packages/worker`, sección 10): script del Worker junto a los archivos estáticos, binding `AI`, Durable Object del presupuesto, límite por IP y tamaño máximo del pedido. Pruebas con un Workers AI simulado. Ojo: hoy el Worker solo sirve archivos (`wrangler.jsonc`) y esto le agrega código de servidor por primera vez.
 3. ✅ **Interfaz** (0.24.0): la herramienta «Pídelo en palabras», en Automatizar (`packages/web/src/agent.ts` y `agent-panel.tsx`).
-   - Una caja con el pedido, de máximo 500 caracteres, y tres ideas en cada idioma, más el interruptor «Ocultar los nombres de archivo» (D19).
+   - Una caja con el pedido, de máximo 500 caracteres, y tres ideas en cada idioma, más el interruptor «Ocultar los nombres de archivo», activado por defecto (D19).
    - El plan legible con `plan().steps`. Los pasos destructivos van marcados y piden confirmación antes de ejecutar.
    - «Guardar como receta» la deja en Mis recetas, para ajustarla y repetirla.
    - La pregunta del modelo con su respuesta. El caso «no soportado». Los errores del Worker: apagado, límite por IP, tope del mes, versión vieja, sin conexión.
@@ -128,7 +128,7 @@ Conviene sumar al arnés casos de dos vueltas antes de cambiar `PROMPT_VERSION`.
 
 | # | Decisión | Opciones consideradas | Decidido |
 |---|---|---|---|
-| D19 | Nombres de archivo | Enviar los nombres reales · enviar alias (`archivo-1.pdf`) y perder pedidos como "en orden cronológico" · nombres reales con un interruptor "ocultar nombres" | Nombres reales por defecto, con el interruptor "ocultar nombres", y dicho en la página de privacidad |
+| D19 | Nombres de archivo | Enviar los nombres reales · enviar alias (`file-1.pdf`) y perder pedidos como "en orden cronológico" · nombres reales con un interruptor "ocultar nombres" · alias por defecto con un interruptor para enviar los nombres reales | Alias por defecto, con el interruptor "ocultar nombres" activado, que la persona puede apagar, y dicho en la página de privacidad (cambiada el 11 dic 2026; antes: nombres reales por defecto) |
 | D20 | Cuota por persona | Las tres capas de la sección 5 · agregar Turnstile (script de terceros) · cuentas | Las tres capas, sin Turnstile |
 | D21 | Umbral del enrutador | Pasar a 20b al 80 % del tope · solo 120b, pausa al tope · solo 20b | 80 % |
 | D22 | Groq como respaldo | Activarlo desde el inicio, con retención cero · después, si Workers AI falla en la práctica | Después: un proveedor menos al lanzar |

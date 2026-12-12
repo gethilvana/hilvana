@@ -6,7 +6,7 @@ Qué tan bien convierte cada modelo una instrucción en una receta correcta. Es 
 
 ## Qué ve el modelo · What the model sees
 
-El pedido de la persona y, por cada archivo, su nombre, tipo, número de páginas, tamaño y si es escaneado o está protegido. **Nunca el contenido de las páginas.** Responde con un único objeto JSON. El contrato vive en `@hilvana/recipes` (`packages/recipes/src/planner.ts`), el mismo código que usa el agente de la web; una prueba impide cambiar el prompt sin subir `PROMPT_VERSION`:
+El pedido de la persona y, por cada archivo, su nombre (en la web, un alias como `file-1.pdf` por defecto), tipo, número de páginas, tamaño y si es escaneado o está protegido. **Nunca el contenido de las páginas.** Responde con un único objeto JSON. El contrato vive en `@hilvana/recipes` (`packages/recipes/src/planner.ts`), el mismo código que usa el agente de la web; una prueba impide cambiar el prompt sin subir `PROMPT_VERSION`:
 
 | Respuesta | Cuándo |
 |---|---|
