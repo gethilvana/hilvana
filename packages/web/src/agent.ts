@@ -1,8 +1,8 @@
 /**
  * The integrated agent, page side (docs/agente-integrado.md, PRD F-12).
  *
- * The page sends /api/plan the person's request and, per file, its name (or an alias), kind,
- * page count, size and whether it is scanned or protected. Never document bytes, text or passwords.
+ * The page sends /api/plan the person's request and, per file, an alias (or its real name, if the
+ * person turns off "hide names"), kind, page count, size and whether it is scanned or protected. Never document bytes, text or passwords.
  * The answer is a recipe, a question or "unsupported"; recipes are checked with plan() on the real
  * files before anything is shown, and run in the browser like any other tool.
  */
@@ -83,15 +83,17 @@ export interface Conversation {
   request: string;
   inputs: PlannerInput[];
   history: Turn[];
-  /** Maps aliases back to real names when "hide names" is on. */
+  /** Maps aliases back to real names when "hide names" is on (the default, D19). */
   restore: (recipe: unknown) => unknown;
+  /** Swaps real names for their aliases in text sent back to the model, such as the engine's objections. */
+  conceal: (text: string) => string;
 }
 
 export function startConversation(request: string, files: readonly FileFacts[], hideNames: boolean): Conversation {
   const inputs = plannerInputs(files);
-  if (!hideNames) return { request: request.trim().slice(0, REQUEST_CHARS), inputs, history: [], restore: (r) => r };
+  if (!hideNames) return { request: request.trim().slice(0, REQUEST_CHARS), inputs, history: [], restore: (r) => r, conceal: (t) => t };
   const aliased = aliasInputs(inputs);
-  return { request: request.trim().slice(0, REQUEST_CHARS), inputs: aliased.inputs, history: [], restore: aliased.restore };
+  return { request: request.trim().slice(0, REQUEST_CHARS), inputs: aliased.inputs, history: [], restore: aliased.restore, conceal: aliased.conceal };
 }
 
 const clip = (text: string) => (text.length <= HISTORY_CHARS ? text : `${text.slice(0, HISTORY_CHARS - 1)}…`);
@@ -109,10 +111,12 @@ export function withReply(c: Conversation, raw: string, reply: string): Conversa
 
 /**
  * After the engine rejects a recipe: the recipe and the engine's messages (in English, about names,
- * steps and page numbers; they carry nothing from inside the documents). Used once per request.
+ * steps and page numbers; they carry nothing from inside the documents). The engine checked the real
+ * files, so its messages name them: with hidden names they go back with the aliases instead.
+ * Used once per request.
  */
 export function withIssues(c: Conversation, raw: string, issues: readonly string[]): Conversation {
-  const content = clip(engineRejection(issues));
+  const content = clip(engineRejection(issues.map((i) => c.conceal(i))));
   return { ...c, history: [...c.history, ...assistantTurn(raw), { role: 'user' as const, content }].slice(-4) };
 }
 

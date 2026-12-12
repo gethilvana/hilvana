@@ -77,6 +77,24 @@ describe('hidden names (D19)', () => {
     expect(checked.issues).toEqual([]);
   });
 
+  it('swaps the real names in the engine\'s messages for their aliases, so the retry does not leak them', async () => {
+    const { restore, conceal } = aliasInputs(inputs);
+    // The model picks a PDF as the signature image; the engine checks the real files and names one.
+    const recipe = restore({ version: 1, steps: [{ op: 'sign', image: 'file-1.pdf', pages: 'last' }] });
+    const checked = await plan(recipe, [{ name: 'extracto Juan Pérez.pdf', bytes: await pdf(2) }], 'en');
+    const messages = checked.issues.map((i) => i.message);
+    expect(messages.join('\n')).toContain('extracto Juan Pérez.pdf');
+    const sent = messages.map(conceal).join('\n');
+    expect(sent).not.toContain('Juan');
+    expect(sent).toContain('file-1.pdf');
+  });
+
+  it('conceals longer names first and leaves other text alone', () => {
+    const { conceal } = aliasInputs([{ name: 'a.pdf', kind: 'pdf', sizeKB: 1 }, { name: 'factura a.pdf', kind: 'pdf', sizeKB: 1 }, { name: 'x(1).pdf', kind: 'pdf', sizeKB: 1 }]);
+    expect(conceal('"factura a.pdf" and "a.pdf" and "x(1).pdf": step 2')).toBe('"file-2.pdf" and "file-1.pdf" and "file-3.pdf": step 2');
+    expect(conceal('nothing to hide')).toBe('nothing to hide');
+  });
+
   it('leaves unknown names and non-recipes alone', () => {
     const { restore } = aliasInputs(inputs);
     expect(restore({ version: 1, steps: [{ op: 'merge', files: ['otro.pdf'] }] })).toEqual({ version: 1, steps: [{ op: 'merge', files: ['otro.pdf'] }] });

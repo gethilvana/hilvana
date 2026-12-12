@@ -21,9 +21,10 @@ Es la única parte de Hilvana que usa internet, y solo cuando tú pides un plan.
 
 - **Qué se envía** a `pdf.jorgegrajales.dev/api/plan`, el mismo sitio de la web:
   - tu pedido escrito, de máximo 500 caracteres;
-  - de cada archivo: su nombre, tipo, número de páginas, tamaño y si es escaneado o está protegido. Con «Ocultar los nombres de archivo», el nombre se cambia por un alias (`file-1.pdf`).
+  - de cada archivo: un alias en vez de su nombre (`file-1.pdf`, `file-2.docx`), su tipo, número de páginas, tamaño y si es escaneado o está protegido. «Ocultar los nombres de archivo» viene activado; si lo desactivas, se envía el nombre real, que ayuda en pedidos como «en orden por fecha».
+  - lo que escribas en el pedido, tal cual: si escribes un nombre ahí, ese nombre viaja.
   - si el asistente te hizo una pregunta, tu respuesta;
-  - si el motor rechazó el plan, sus mensajes de error, que hablan de pasos y números de página.
+  - si el motor rechazó el plan, sus mensajes de error, que hablan de pasos y números de página y nombran los archivos con el mismo alias.
 - **Qué no se envía nunca:** el contenido de los archivos (ni bytes, ni texto, ni imágenes, ni metadatos internos) ni las contraseñas. La contraseña para el resultado se escribe en la página y se usa en tu equipo.
 - **Quién lo procesa:** el Worker de Hilvana en Cloudflare pasa el pedido a un modelo gpt-oss (120b; 20b cerca del tope de gasto mensual) en Cloudflare Workers AI. Según su [política de uso de datos](https://developers.cloudflare.com/workers-ai/platform/data-usage/), Workers AI no retiene el contenido más allá de lo necesario para responder y no lo usa para entrenar modelos.
 - **Qué se guarda:** nada del pedido ni de la respuesta. El Worker no los escribe en registros (la observabilidad está apagada). Solo lleva el total gastado en el mes y en cada día, y cuántos planes se hicieron cada día, sin saber quién los pidió. En tu navegador quedan las recetas que guardes, la cuenta de planes gratis del mes y, si la pegas, tu clave de licencia, y en ningún otro lugar.
@@ -76,9 +77,10 @@ Hilvana is designed so your documents never leave your machine.
 
 - **It sends** to `pdf.jorgegrajales.dev/api/plan` (the web's own site):
   - your request, up to 500 characters;
-  - for each file: its name (or an alias such as `file-1.pdf` with "Hide file names"), kind, page count, size, and whether it is scanned or protected;
+  - for each file: an alias instead of its name (`file-1.pdf`, `file-2.docx`), its kind, page count, size, and whether it is scanned or protected. "Hide file names" is on by default; if you turn it off, the real name is sent, which helps requests such as "in date order";
+  - whatever you type in the request, as is: a name you type there travels;
   - your answer, if the assistant asked a question;
-  - the engine's error messages (about steps and page numbers), if it rejected a plan.
+  - the engine's error messages (about steps and page numbers, naming files by the same alias), if it rejected a plan.
 - **It never sends** file content (no bytes, text, images or internal metadata) or passwords. The result's password is typed on the page and used on your device.
 - **Who processes it:** Hilvana's Worker on Cloudflare passes the request to a gpt-oss model (120b; 20b near the monthly spending cap) on Cloudflare Workers AI. Its [data usage policy](https://developers.cloudflare.com/workers-ai/platform/data-usage/) says it keeps content only as long as needed to answer and does not use it to train models.
 - **Nothing is stored:** neither the request nor the answer. The Worker logs neither (observability is off). It keeps only the total spent each month and each day, and how many plans were made each day, without knowing who asked. Your browser keeps your saved recipes, this month's free plan count and, if you paste it, your license key.

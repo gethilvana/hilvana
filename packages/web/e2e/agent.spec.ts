@@ -44,7 +44,7 @@ test('is listed and opens from its address', async ({ page }) => {
 });
 
 test('plans from structure only, checks the plan, and runs it in the browser', async ({ page }) => {
-  const bodies = await withAgent(page, recipe({ version: 1, steps: [{ op: 'merge', files: ['factura-octubre.pdf', 'factura-noviembre.pdf'] }, { op: 'numberPages', format: '{n}/{total}' }] }));
+  const bodies = await withAgent(page, recipe({ version: 1, steps: [{ op: 'merge', files: ['file-2.pdf', 'file-1.pdf'] }, { op: 'numberPages', format: '{n}/{total}' }] }));
   const net = await open(page, 'agent');
   await addFiles(page, 'factura-noviembre.pdf', 'factura-octubre.pdf');
   await expect(page.locator('.blocker')).toHaveText('Describe lo que quieres hacer y arma el plan.');
@@ -55,15 +55,17 @@ test('plans from structure only, checks the plan, and runs it in the browser', a
   await expect(plan).toContainText('Resultado: 5 páginas');
   await expect(plan).toContainText('gpt-oss-120b');
 
-  // What travelled: the request, and per file its name, kind, pages and size. Nothing else.
+  // What travelled: the request, and per file an alias, kind, pages and size. Nothing else (D19).
+  await expect(page.getByLabel('Ocultar los nombres de archivo')).toBeChecked();
   expect(bodies).toHaveLength(1);
   const sent = bodies[0]!;
   expect(sent.headers['x-hilvana-test-key']).toBe('test-key');
   expect(Object.keys(sent.json).sort()).toEqual(['inputs', 'promptVersion', 'request']);
   expect(sent.json.inputs).toEqual([
-    { name: 'factura-noviembre.pdf', kind: 'pdf', pages: 3, sizeKB: expect.any(Number) },
-    { name: 'factura-octubre.pdf', kind: 'pdf', pages: 2, sizeKB: expect.any(Number) },
+    { name: 'file-1.pdf', kind: 'pdf', pages: 3, sizeKB: expect.any(Number) },
+    { name: 'file-2.pdf', kind: 'pdf', pages: 2, sizeKB: expect.any(Number) },
   ]);
+  expect(sent.raw).not.toContain('factura');
   for (const input of sent.json.inputs) expect(Object.keys(input).sort()).toEqual(['kind', 'name', 'pages', 'sizeKB']);
   expect(sent.raw.length).toBeLessThan(1_000);
   expect(sent.raw).not.toContain('%PDF');
@@ -170,17 +172,30 @@ test('asks for the result\'s password on the device; it never travels', async ({
   await expect(page.locator('.recipe pre')).not.toContainText('Gato2026!');
 });
 
-test('hides file names behind aliases when asked, and still runs on the real files', async ({ page }) => {
-  const bodies = await withAgent(page, recipe({ version: 1, steps: [{ op: 'merge', files: ['file-2.pdf', 'file-1.pdf'] }] }));
+test('sends the real file names only when the person turns off hiding them', async ({ page }) => {
+  const bodies = await withAgent(page, recipe({ version: 1, steps: [{ op: 'merge', files: ['factura-octubre.pdf', 'factura-noviembre.pdf'] }] }));
   await open(page, 'agent');
   await addFiles(page, 'factura-noviembre.pdf', 'factura-octubre.pdf');
-  await page.getByLabel('Ocultar los nombres de archivo').check();
-  await askFor(page, 'Une el segundo antes del primero');
+  await page.getByLabel('Ocultar los nombres de archivo').uncheck();
+  await askFor(page, 'Une las facturas en orden por fecha');
   await expect(page.locator('.agent-steps li')).toHaveCount(1);
-  expect(bodies[0]!.raw).not.toContain('factura');
-  expect(bodies[0]!.json.inputs.map((i: { name: string }) => i.name)).toEqual(['file-1.pdf', 'file-2.pdf']);
+  expect(bodies[0]!.json.inputs.map((i: { name: string }) => i.name)).toEqual(['factura-noviembre.pdf', 'factura-octubre.pdf']);
   await runTool(page);
   expect((await download(page)).pdf.getPageCount()).toBe(5);
+});
+
+test('the engine\'s objections go back to the model with the aliases, not the real names', async ({ page }) => {
+  const bodies = await withAgent(page,
+    // A PDF as the signature image: the engine checks the real file and names it.
+    recipe({ version: 1, steps: [{ op: 'sign', image: 'file-1.pdf', pages: 'last' }] }),
+    recipe({ version: 1, steps: [{ op: 'numberPages' }] }));
+  await open(page, 'agent');
+  await addFiles(page, 'factura-noviembre.pdf');
+  await askFor(page, 'Numera las páginas');
+  await expect(page.locator('.agent-steps li')).toHaveCount(1);
+  expect(bodies).toHaveLength(2);
+  expect(bodies[1]!.raw).not.toContain('factura');
+  expect(bodies[1]!.json.history[1].content).toMatch(/rejected it:\n- .*file-1\.pdf/);
 });
 
 test('a plan that fails or comes back unreadable does not use up a free plan', async ({ page }) => {

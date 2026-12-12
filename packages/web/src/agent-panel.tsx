@@ -59,7 +59,8 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
   const a = s.agent;
   const l = s.license;
   const [request, setRequest] = useState('');
-  const [hideNames, setHideNames] = useState(false);
+  // Names are hidden by default (D19): the model sees "file-1.pdf" unless the person turns this off.
+  const [hideNames, setHideNames] = useState(true);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [reply, setReply] = useState('');
   const [confirmed, setConfirmed] = useState(false);
