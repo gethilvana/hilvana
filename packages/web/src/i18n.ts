@@ -44,6 +44,15 @@ const es = {
   privacyPolicyRead: 'Leer la política de privacidad completa',
   privacyHref: './privacidad/',
   contact: 'Contacto',
+  guides: 'Guías',
+  guideLinks: [
+    ['./unir-pdf/', 'Unir PDF'],
+    ['./comprimir-pdf/', 'Comprimir'],
+    ['./pdf-a-word/', 'PDF a Word'],
+    ['./firmar-pdf/', 'Firmar'],
+    ['./interior-libro-kdp/', 'Libro para KDP'],
+    ['./comprobar-que-no-se-suben/', 'Cómo comprobarlo'],
+  ] as [string, string][],
   browserData: {
     title: 'Tus datos en este navegador',
     body: 'Hilvana guarda aquí, y solo aquí, el idioma, las recetas que guardes, la cuenta de planes gratis del mes y, si la pegaste, tu clave de licencia. No usa cookies.',
@@ -522,6 +531,15 @@ const en: Strings = {
   privacyPolicyRead: 'Read the full privacy policy',
   privacyHref: './en/privacy/',
   contact: 'Contact',
+  guides: 'Guides',
+  guideLinks: [
+    ['./en/merge-pdf/', 'Merge PDF'],
+    ['./en/compress-pdf/', 'Compress'],
+    ['./en/pdf-to-word/', 'PDF to Word'],
+    ['./en/sign-pdf/', 'Sign'],
+    ['./en/kdp-book-interior/', 'KDP book'],
+    ['./en/check-files-stay-local/', 'How to check'],
+  ],
   browserData: {
     title: 'Your data in this browser',
     body: 'Hilvana keeps here, and only here, your language, the recipes you save, this month\'s free plan count and, if you pasted it, your license key. It uses no cookies.',

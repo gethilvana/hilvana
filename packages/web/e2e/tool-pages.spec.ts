@@ -1,6 +1,7 @@
 // The pages for search engines, one per tool (tool-pages.ts): served, in their language, with the
 // site's policy, and with a button that opens the tool in the app.
 import { test, expect } from './test';
+import { open } from './helpers';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -63,4 +64,19 @@ test('the tool pages carry the app\'s Content-Security-Policy and nothing inline
     expect(/http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1], p.url).toBe(csp);
     expect(html, p.url).not.toMatch(/<script|<style[\s>]|\sstyle="/);
   }
+});
+
+test('the app\'s footer and the product page lead to the guides, in their language', async ({ page }) => {
+  await open(page, 'merge');
+  // Leaving before the service worker script finishes makes WebKit report that the load was blocked.
+  await page.evaluate(async () => { if ('serviceWorker' in navigator) await navigator.serviceWorker.ready; });
+  await page.locator('.foot-guides').getByRole('link', { name: 'Unir PDF' }).click();
+  await expect(page).toHaveURL(/\/unir-pdf\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unir PDF sin subir los archivos');
+  await page.goto('/en/about/');
+  await page.locator('#guias').getByRole('link', { name: 'Sign a PDF for free without uploading it' }).click();
+  await expect(page).toHaveURL(/\/en\/sign-pdf\/$/);
+  await page.goto('/acerca/');
+  await page.locator('#privacidad').getByRole('link', { name: 'Cómo comprobar que una web no sube tus archivos' }).click();
+  await expect(page).toHaveURL(/\/comprobar-que-no-se-suben\/$/);
 });
