@@ -93,7 +93,7 @@ test('the service worker never stores documents or results', async ({ page }) =>
     return urls;
   });
   expect(cached.length).toBeGreaterThan(5);
-  for (const u of cached) expect(u).toMatch(/^\/($|index\.html|manifest\.webmanifest|icon[\w-]*\.(svg|png)|assets\/|fonts\/|pdfjs\/|legal\/legal\.css$|(privacidad|terminos|reembolsos|precios|seguridad|en\/(privacy|terms|refund|pricing|security))\/$)/);
+  for (const u of cached) expect(u).toMatch(/^\/($|index\.html|manifest\.webmanifest|icon[\w-]*\.(svg|png)|favicon\.ico$|assets\/|fonts\/|pdfjs\/|legal\/legal\.css$|(privacidad|terminos|reembolsos|precios|seguridad|en\/(privacy|terms|refund|pricing|security))\/$)/);
 });
 
 /** Serves a copy of the build from a temp folder, so a test can "deploy" a new version. */
@@ -226,7 +226,8 @@ test.describe('the build that gets deployed', () => {
     for (const f of [...files.map((x) => path.join(dist, 'assets', x))]) {
       for (const m of (await readFile(f, 'utf8')).matchAll(/https?:\/\/[^\s"'`)<>\\]+/g)) if (!allowed.test(m[0])) found.add(m[0]);
     }
-    for (const m of html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)) found.add(m[1]!);
+    // The page names its own address for link previews and search engines (canonical, hreflang); nothing is loaded from it.
+    for (const m of html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)) if (!/^https:\/\/pdf\.jorgegrajales\.dev\/(\?lang=en)?$/.test(m[1]!)) found.add(m[1]!);
     expect([...found]).toEqual([]);
   });
 

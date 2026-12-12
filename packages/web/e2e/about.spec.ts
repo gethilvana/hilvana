@@ -76,8 +76,22 @@ test('robots.txt points to the sitemap, and every page in it is served', async (
   expect(robots).toContain('Sitemap: https://pdf.jorgegrajales.dev/sitemap.xml');
   const sitemap = await (await page.request.get('/sitemap.xml')).text();
   const locs = [...sitemap.matchAll(/<loc>https:\/\/pdf\.jorgegrajales\.dev(\/[^<]*)<\/loc>/g)].map((m) => m[1]!);
-  expect(locs).toEqual(['/acerca/', '/en/about/', '/', '/privacidad/', '/en/privacy/', '/terminos/', '/en/terms/', '/precios/', '/en/pricing/', '/reembolsos/', '/en/refund/']);
+  expect(locs).toEqual(['/acerca/', '/en/about/', '/', '/privacidad/', '/en/privacy/', '/terminos/', '/en/terms/', '/precios/', '/en/pricing/', '/reembolsos/', '/en/refund/', '/seguridad/', '/en/security/']);
   for (const loc of locs) expect((await page.request.get(loc)).status(), loc).toBe(200);
+});
+
+test('the app\'s own address shows a share card, and /favicon.ico is served', async ({ page }) => {
+  const html = await readFile(path.join(dist, 'index.html'), 'utf8');
+  for (const tag of [
+    '<meta property="og:image" content="https://pdf.jorgegrajales.dev/acerca/share.jpg"',
+    '<meta property="og:url" content="https://pdf.jorgegrajales.dev/"',
+    '<meta name="twitter:card" content="summary_large_image"',
+    '<link rel="canonical" href="https://pdf.jorgegrajales.dev/"',
+    '<link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/?lang=en"',
+  ]) expect(html, tag).toContain(tag);
+  const ico = await page.request.get('/favicon.ico');
+  expect(ico.status()).toBe(200);
+  expect([...(await ico.body()).subarray(0, 4)]).toEqual([0, 0, 1, 0]); // an icon file, not the app's page
 });
 
 test('on a short laptop window nothing in the product page runs over the next section', async ({ page }) => {
