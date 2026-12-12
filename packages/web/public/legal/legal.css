@@ -73,3 +73,12 @@ thead th { font-size: 0.8125rem; color: var(--ink-3); font-weight: 700; }
 
 .foot { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid var(--rule-soft); font-size: 0.9375rem; }
 .foot a { display: inline-block; padding-block: 0.6rem; }
+
+/* The pages for each tool (tool-pages.ts): a summary under the title and a button that opens the tool. */
+.lead { font-size: 1.1875rem; color: var(--ink-2); }
+.cta-row { margin: 1.5rem 0 2rem; }
+.cta {
+  display: inline-block; min-height: 44px; padding: 0.65rem 1.25rem; border-radius: 10px;
+  background: var(--thread-strong); color: var(--linen); font-weight: 700; text-decoration: none;
+}
+.cta:hover { background: var(--ink); color: var(--linen); }

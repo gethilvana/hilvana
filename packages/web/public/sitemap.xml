@@ -66,4 +66,64 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/seguridad/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/security/"/>
   </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/unir-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/unir-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/merge-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/merge-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/unir-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/merge-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/comprimir-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/comprimir-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/compress-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/compress-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/comprimir-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/compress-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/pdf-a-word/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/pdf-a-word/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/pdf-to-word/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/pdf-to-word/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/pdf-a-word/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/pdf-to-word/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/firmar-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/firmar-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/sign-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/sign-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/firmar-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/sign-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/interior-libro-kdp/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/interior-libro-kdp/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/kdp-book-interior/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/kdp-book-interior/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/interior-libro-kdp/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/kdp-book-interior/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/comprobar-que-no-se-suben/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/comprobar-que-no-se-suben/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/check-files-stay-local/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/check-files-stay-local/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/comprobar-que-no-se-suben/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/check-files-stay-local/"/>
+  </url>
 </urlset>
