@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { linkMap, TOOL_PAGES, toolPages } from '../tool-pages';
 import { TOOLS } from '../src/tools';
+import { strings } from '../src/i18n';
 
 const SITE = 'https://pdf.jorgegrajales.dev/';
 const pages = toolPages(new URL('../pages/', import.meta.url).href, "default-src 'self'");
@@ -88,6 +89,22 @@ describe('tool pages', () => {
         const entry = new RegExp(`<loc>${SITE}${info.path[lang]}</loc>\\s*<xhtml:link rel="alternate" hreflang="es" href="${SITE}${info.path.es}"/>\\s*<xhtml:link rel="alternate" hreflang="en" href="${SITE}${info.path.en}"/>`);
         expect(sitemap, info.path[lang]).toMatch(entry);
       }
+    }
+  });
+  it('is linked from the app\'s footer, in the app\'s language', () => {
+    for (const lang of ['es', 'en'] as const) {
+      expect(strings[lang].guideLinks.map(([href]) => href)).toEqual(TOOL_PAGES.map((p) => `./${p.path[lang]}`));
+      // named apart from the tools, so a link's name says where it goes
+      const tools = new Set(Object.values(strings[lang].tools_).map((t) => t.name));
+      for (const [, name] of strings[lang].guideLinks) expect(tools.has(name), name).toBe(false);
+    }
+  });
+
+  it('is linked from the product page, in its language', () => {
+    for (const [lang, file] of [['es', 'acerca'], ['en', 'en/about']] as const) {
+      const about = readFileSync(new URL(`../public/${file}/index.html`, import.meta.url), 'utf8');
+      const links = new Map([...about.matchAll(/<a class="link" href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[2], new URL(m[1]!, `${SITE}${file}/`).href]));
+      for (const info of TOOL_PAGES) expect(links.get(info.title[lang]), `${file}: ${info.id}`).toBe(`${SITE}${info.path[lang]}`);
     }
   });
 });

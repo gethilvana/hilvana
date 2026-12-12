@@ -613,6 +613,10 @@ export function App() {
           <a class="link" href="mailto:jorge@jorgegrajales.dev">{s.contact}</a>
           {DONATE && <a class="link" href={DONATE} rel="noopener">{s.support}</a>}
         </p>
+        <nav class="foot-guides" aria-label={s.guides}>
+          <span class="foot-guides__label">{s.guides}</span>
+          {s.guideLinks.map(([href, name]) => <a key={href} class="link" href={href}>{name}</a>)}
+        </nav>
       </footer>
 
       <Dialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} title={s.privacyTitle} closeLabel={s.close}>

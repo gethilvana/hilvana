@@ -371,6 +371,9 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .privacy { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-size: var(--t-s); }
 .privacy-icon { width: 16px; height: 16px; fill: var(--thread-pale); stroke: var(--thread); stroke-width: 1.4; }
 .foot-meta { font-size: var(--t-s); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
+/* the pages for search engines, one per tool (tool-pages.ts): their own row under the rest */
+.foot-guides { flex-basis: 100%; font-size: var(--t-s); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
+.foot-guides__label { font-weight: 600; }
 
 .dialog { border: 1px solid var(--rule-soft); border-radius: var(--radius-sheet); padding: 1.75rem; max-width: min(560px, calc(100vw - 2rem)); color: var(--ink); background: var(--paper); display: none; }
 .dialog[open] { display: grid; gap: 0.9rem; }

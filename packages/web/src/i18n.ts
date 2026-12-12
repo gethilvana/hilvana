@@ -44,6 +44,15 @@ const es = {
   privacyPolicyRead: 'Leer la política de privacidad completa',
   privacyHref: './privacidad/',
   contact: 'Contacto',
+  guides: 'Guías',
+  guideLinks: [
+    ['./unir-pdf/', 'Cómo unir PDF'],
+    ['./comprimir-pdf/', 'Cómo comprimir un PDF'],
+    ['./pdf-a-word/', 'Cómo pasar un PDF a Word'],
+    ['./firmar-pdf/', 'Cómo firmar un PDF'],
+    ['./interior-libro-kdp/', 'Cómo preparar un libro para KDP'],
+    ['./comprobar-que-no-se-suben/', 'Cómo comprobar que no se suben'],
+  ] as [string, string][],
   browserData: {
     title: 'Tus datos en este navegador',
     body: 'Hilvana guarda aquí, y solo aquí, el idioma, las recetas que guardes, la cuenta de planes gratis del mes y, si la pegaste, tu clave de licencia. No usa cookies.',
@@ -522,6 +531,15 @@ const en: Strings = {
   privacyPolicyRead: 'Read the full privacy policy',
   privacyHref: './en/privacy/',
   contact: 'Contact',
+  guides: 'Guides',
+  guideLinks: [
+    ['./en/merge-pdf/', 'How to merge PDFs'],
+    ['./en/compress-pdf/', 'How to compress a PDF'],
+    ['./en/pdf-to-word/', 'How to turn a PDF into Word'],
+    ['./en/sign-pdf/', 'How to sign a PDF'],
+    ['./en/kdp-book-interior/', 'How to prepare a KDP book'],
+    ['./en/check-files-stay-local/', 'How to check nothing is uploaded'],
+  ],
   browserData: {
     title: 'Your data in this browser',
     body: 'Hilvana keeps here, and only here, your language, the recipes you save, this month\'s free plan count and, if you pasted it, your license key. It uses no cookies.',
