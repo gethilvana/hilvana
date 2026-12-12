@@ -65,7 +65,8 @@ test('plans from structure only, checks the plan, and runs it in the browser', a
     { name: 'file-1.pdf', kind: 'pdf', pages: 3, sizeKB: expect.any(Number) },
     { name: 'file-2.pdf', kind: 'pdf', pages: 2, sizeKB: expect.any(Number) },
   ]);
-  expect(sent.raw).not.toContain('factura');
+  // The request travels as typed (it says «facturas»); the file names do not.
+  expect(sent.raw).not.toContain('factura-');
   for (const input of sent.json.inputs) expect(Object.keys(input).sort()).toEqual(['kind', 'name', 'pages', 'sizeKB']);
   expect(sent.raw.length).toBeLessThan(1_000);
   expect(sent.raw).not.toContain('%PDF');
