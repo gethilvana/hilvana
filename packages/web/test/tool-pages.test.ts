@@ -93,7 +93,10 @@ describe('tool pages', () => {
   });
   it('is linked from the app\'s footer, in the app\'s language', () => {
     for (const lang of ['es', 'en'] as const) {
-      expect(strings[lang].guideLinks).toEqual(TOOL_PAGES.map((p) => [`./${p.path[lang]}`, p.nav[lang]]));
+      expect(strings[lang].guideLinks.map(([href]) => href)).toEqual(TOOL_PAGES.map((p) => `./${p.path[lang]}`));
+      // named apart from the tools, so a link's name says where it goes
+      const tools = new Set(Object.values(strings[lang].tools_).map((t) => t.name));
+      for (const [, name] of strings[lang].guideLinks) expect(tools.has(name), name).toBe(false);
     }
   });
 

@@ -70,7 +70,7 @@ test('the app\'s footer and the product page lead to the guides, in their langua
   await open(page, 'merge');
   // Leaving before the service worker script finishes makes WebKit report that the load was blocked.
   await page.evaluate(async () => { if ('serviceWorker' in navigator) await navigator.serviceWorker.ready; });
-  await page.locator('.foot-guides').getByRole('link', { name: 'Unir PDF' }).click();
+  await page.locator('.foot-guides').getByRole('link', { name: 'Cómo unir PDF' }).click();
   await expect(page).toHaveURL(/\/unir-pdf\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unir PDF sin subir los archivos');
   await page.goto('/en/about/');
