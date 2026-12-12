@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { legalPages } from './legal';
+import { TOOL_PAGES, toolPages } from './tool-pages';
 
 /**
  * The privacy promise, enforced by the browser: the page may only talk to its own origin.
@@ -50,7 +51,10 @@ function csp(): Plugin {
  * Writes dist/sw.js: the app shell is cached on install so the site works offline;
  * fonts, pdf.js assets and the OCR engine are cached the first time they are used.
  */
-/** dist/privacidad/, terminos/, reembolsos/, precios/, seguridad/ and their English pages, from the repository's Markdown (legal.ts). */
+/**
+ * dist/privacidad/, terminos/, reembolsos/, precios/, seguridad/ and their English pages, from the repository's
+ * Markdown (legal.ts), and the pages for search engines, one per tool, from pages/*.md (tool-pages.ts).
+ */
 function legal(): Plugin {
   let outDir = 'dist';
   return {
@@ -59,7 +63,8 @@ function legal(): Plugin {
     configResolved: (c) => { outDir = c.build.outDir; },
     // Before the service worker plugin lists the files (its closeBundle runs after this one).
     writeBundle() {
-      for (const page of legalPages(new URL('../../', import.meta.url).href, CSP)) {
+      const pages = [...legalPages(new URL('../../', import.meta.url).href, CSP), ...toolPages(new URL('./pages/', import.meta.url).href, CSP)];
+      for (const page of pages) {
         const file = path.join(outDir, page.path);
         mkdirSync(path.dirname(file), { recursive: true });
         writeFileSync(file, page.html);
@@ -87,7 +92,9 @@ function serviceWorker(): Plugin {
       // The policy pages are small and static: they open offline too (QA, 7 December 2026, EX-03). Each is
       // cached under its address (./terminos/), which is what a link asks for.
       const pages = files.filter((f) => /^(privacidad|terminos|reembolsos|precios|seguridad|en\/(privacy|terms|refund|pricing|security))\/index\.html$/.test(f)).map((f) => `./${f.replace(/index\.html$/, '')}`);
-      const shell = ['./', ...pages, ...files.filter((f) => f === 'legal/legal.css').map((f) => `./${f}`), ...files.filter((f) => !/^(fonts|pdfjs|ocr|kit|acerca|en|legal|privacidad|terminos|reembolsos|precios|seguridad)\//.test(f) && !/^(sw\.js|_headers|_redirects|robots\.txt|sitemap\.xml)$/.test(f)).map((f) => `./${f}`)];
+      // The pages for search engines (tool-pages.ts) are for arriving from a search, not for working offline: left out.
+      const toolDirs = new Set(TOOL_PAGES.map((p) => p.path.es.split('/')[0]));
+      const shell = ['./', ...pages, ...files.filter((f) => f === 'legal/legal.css').map((f) => `./${f}`), ...files.filter((f) => !/^(fonts|pdfjs|ocr|kit|acerca|en|legal|privacidad|terminos|reembolsos|precios|seguridad)\//.test(f) && !toolDirs.has(f.split('/')[0]!) && !/^(sw\.js|_headers|_redirects|robots\.txt|sitemap\.xml)$/.test(f)).map((f) => `./${f}`)];
       const version = createHash('sha256').update(shell.join('\n')).update(files.map((f) => statSync(path.join(outDir, f)).size).join(',')).digest('hex').slice(0, 12);
       const template = readFileSync(new URL('./src/sw-template.js', import.meta.url), 'utf8');
       writeFileSync(path.join(outDir, 'sw.js'), template.replace('__VERSION__', version).replace('__BUILT__', new Date().toISOString().replace(/\D/g, '').slice(0, 14)).replace('__SHELL__', JSON.stringify(shell)));

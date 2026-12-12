@@ -76,7 +76,9 @@ test('robots.txt points to the sitemap, and every page in it is served', async (
   expect(robots).toContain('Sitemap: https://pdf.jorgegrajales.dev/sitemap.xml');
   const sitemap = await (await page.request.get('/sitemap.xml')).text();
   const locs = [...sitemap.matchAll(/<loc>https:\/\/pdf\.jorgegrajales\.dev(\/[^<]*)<\/loc>/g)].map((m) => m[1]!);
-  expect(locs).toEqual(['/acerca/', '/en/about/', '/', '/privacidad/', '/en/privacy/', '/terminos/', '/en/terms/', '/precios/', '/en/pricing/', '/reembolsos/', '/en/refund/', '/seguridad/', '/en/security/']);
+  expect(locs).toEqual(['/acerca/', '/en/about/', '/', '/privacidad/', '/en/privacy/', '/terminos/', '/en/terms/', '/precios/', '/en/pricing/', '/reembolsos/', '/en/refund/', '/seguridad/', '/en/security/',
+    '/unir-pdf/', '/en/merge-pdf/', '/comprimir-pdf/', '/en/compress-pdf/', '/pdf-a-word/', '/en/pdf-to-word/',
+    '/firmar-pdf/', '/en/sign-pdf/', '/interior-libro-kdp/', '/en/kdp-book-interior/', '/comprobar-que-no-se-suben/', '/en/check-files-stay-local/']);
   for (const loc of locs) expect((await page.request.get(loc)).status(), loc).toBe(200);
 });
 
