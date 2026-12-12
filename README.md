@@ -96,7 +96,7 @@ Detalles en [PRIVACY.md](PRIVACY.md).
 
 ### Gratis, y qué se paga
 
-Todo lo que corre en tu equipo es gratis, sin límite y sin cuenta: la web, la CLI, el servidor MCP y el código. Lo único que cuesta dinero mantener es el asistente «Pídelo en palabras» de la web: trae 20 planes gratis al mes, y con **Hilvana Pro** o un **paquete de planes** (licencias de Polar, sin cuenta) sigue funcionando. Cómo funciona y qué se guarda: [docs/cobro.md](docs/cobro.md) y [TERMS.md](TERMS.md).
+Todo lo que corre en tu equipo es gratis, sin límite y sin cuenta: la web, la CLI, el servidor MCP y el código. Lo único que cuesta dinero mantener es el asistente «Pídelo en palabras» de la web: trae 20 planes gratis al mes, y con **Hilvana Pro** (USD 5 al mes, hasta 500 planes al mes; licencia de Polar, sin cuenta) sigue funcionando. Cómo funciona y qué se guarda: [docs/cobro.md](docs/cobro.md) y [TERMS.md](TERMS.md).
 
 ### Instalación
 
@@ -235,7 +235,7 @@ npm run build:web && npm run e2e -w @hilvana/web  # browser tests (Playwright)
 
 ## Free, and what is paid
 
-Everything that runs on your device is free, unlimited and needs no account. Only the web's "Ask in words" assistant costs money to run: it includes 20 free plans a month, and **Hilvana Pro** or a **plan pack** (Polar license keys, no account) keeps it going. See [docs/cobro.md](docs/cobro.md) and [TERMS.md](TERMS.md).
+Everything that runs on your device is free, unlimited and needs no account. Only the web's "Ask in words" assistant costs money to run: it includes 20 free plans a month, and **Hilvana Pro** (USD 5 a month, up to 500 plans a month; a Polar license key, no account) keeps it going. See [docs/cobro.md](docs/cobro.md) and [TERMS.md](TERMS.md).
 
 ## License
 

@@ -12,6 +12,9 @@
   </url>
   <url>
     <loc>https://pdf.jorgegrajales.dev/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdf.jorgegrajales.dev/"/>
   </url>
   <url>
     <loc>https://pdf.jorgegrajales.dev/privacidad/</loc>
@@ -52,5 +55,15 @@
     <loc>https://pdf.jorgegrajales.dev/en/refund/</loc>
     <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/reembolsos/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/refund/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/seguridad/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/seguridad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/security/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/security/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/seguridad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/security/"/>
   </url>
 </urlset>
