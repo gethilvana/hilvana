@@ -93,7 +93,7 @@ test('the service worker never stores documents or results', async ({ page }) =>
     return urls;
   });
   expect(cached.length).toBeGreaterThan(5);
-  for (const u of cached) expect(u).toMatch(/^\/($|index\.html|manifest\.webmanifest|icon[\w-]*\.(svg|png)|assets\/|fonts\/|pdfjs\/|legal\/legal\.css$|(privacidad|terminos|reembolsos|precios|seguridad|en\/(privacy|terms|refund|pricing|security))\/$)/);
+  for (const u of cached) expect(u).toMatch(/^\/($|index\.html|manifest\.webmanifest|icon[\w-]*\.(svg|png)|favicon\.ico$|assets\/|fonts\/|pdfjs\/|legal\/legal\.css$|(privacidad|terminos|reembolsos|precios|seguridad|en\/(privacy|terms|refund|pricing|security))\/$)/);
 });
 
 /** Serves a copy of the build from a temp folder, so a test can "deploy" a new version. */
