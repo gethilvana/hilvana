@@ -13,7 +13,8 @@ import { SignPlacer } from './sign-placer';
 import type { Output } from './protocol';
 import { ResultPanel, type Result } from './result';
 import { CertificatePanel, ProtectPanel, type Certificate } from './security';
-import { RecipesPanel, type ApplyMode } from './recipes';
+import { RecipesPanel, SharedRecipe, type ApplyMode } from './recipes';
+import { addressWithoutShare, payloadFromHash } from './share';
 import { FormPanel } from './form';
 import { KdpPanel } from './kdp';
 import { RedactPanel } from './redact';
@@ -25,7 +26,8 @@ import { Dialog, PrivacyNote, Stitch, Wordmark } from './ui';
 import { DONATE } from './offers';
 const SOURCE = 'https://github.com/gethilvana/hilvana';
 const toolFromHash = (): ToolId => {
-  const id = location.hash.replace(/^#\/?/, '') as ToolId;
+  // #/recipes/<payload> is a shared recipe: it opens the recipes tool.
+  const id = location.hash.replace(/^#\/?/, '').split('/')[0] as ToolId;
   return TOOLS.some((t) => t.id === id) && (id !== 'agent' || agentVisible()) ? id : 'merge';
 };
 
@@ -51,6 +53,9 @@ export function App() {
   const [recipes, setRecipes] = useState<SavedRecipe[]>(loadRecipes);
   const [recipeId, setRecipeId] = useState<string | null>(() => loadRecipes()[0]?.id ?? null);
   const [applyMode, setApplyMode] = useState<ApplyMode>('each');
+  // A recipe someone shared as a link (#/recipes/<payload>): checked and shown, saved only if the person asks.
+  const [shared, setShared] = useState<string | null>(null);
+  const [sharedNotice, setSharedNotice] = useState<{ text: string; error?: boolean } | null>(null);
   /** Output name pattern for a saved recipe; empty keeps the recipe's own. */
   const [outputName, setOutputName] = useState('');
   // Images a saved recipe refers to by name (its signature), chosen for this run: name → file name.
@@ -136,11 +141,22 @@ export function App() {
     history.replaceState(history.state, '', url.pathname + url.search + url.hash);
   }, []);
 
+  // A shared recipe leaves the address at once (it stays out of the history and of a reload), and so does
+  // the "?r=1" marker that let the server count the visit. The recipe is only read here, on the page.
+  function takeShared() {
+    const payload = payloadFromHash(location.hash);
+    if (!payload && !new URLSearchParams(location.search).has('r')) return;
+    history.replaceState(history.state, '', addressWithoutShare(location.pathname, location.search, location.hash));
+    if (payload) { setSharedNotice(null); setShared(payload); }
+  }
+  useEffect(takeShared, []);
+
   useEffect(() => {
     // Secrets go the moment the address leaves the tool. Left to the toolId effect, a quick
     // there-and-back (certify → stamp → certify) renders once with the same tool, and the certificate stayed.
     let last = toolFromHash();
     const onHash = () => {
+      takeShared(); // a shared link pasted into the address bar of an open tab
       const next = toolFromHash();
       if (next !== last) clearSecrets();
       last = next;
@@ -175,6 +191,7 @@ export function App() {
     setOptions((o) => ({ ...o, pagesOrder: null, rotatePages: [], redactAreas: [], formValues: {} }));
     clearSecrets();
     setRecipes(loadRecipes()); // another tab may have saved some
+    if (toolId !== 'recipes') setSharedNotice(null);
     setDocs((current) => {
       const keep = current.filter((d) => d.status !== 'ready' || (d.kind && accepts(tool, d.kind)));
       const final = tool.single ? keep.slice(0, 1) : keep;
@@ -541,7 +558,7 @@ export function App() {
                 setRecipes(list);
                 if (!list.some((r) => r.id === recipeId)) setRecipeId(list[0]?.id ?? null);
               }} selected={recipeId} onSelect={(id) => { setRecipeId(id); setOutputName(''); }} mode={applyMode} onMode={setApplyMode} outputName={outputName} onOutputName={setOutputName}
-              manyFiles={usable.length > 1} images={recipeImages} onImage={chooseRecipeImage} />
+              manyFiles={usable.length > 1} images={recipeImages} onImage={chooseRecipeImage} notice={sharedNotice} />
             )}
 
             {tool.id === 'form' && first?.info?.form && <FormPanel key={first.id} s={s} form={first.info.form} o={options} set={setOption} />}
@@ -618,6 +635,18 @@ export function App() {
           {s.guideLinks.map(([href, name]) => <a key={href} class="link" href={href}>{name}</a>)}
         </nav>
       </footer>
+
+      {shared && (
+        <SharedRecipe s={s} lang={lang} engine={engine} payload={shared} onClose={() => setShared(null)} onKeep={(name, recipe) => {
+          const item = saveRecipe(name, recipe);
+          setShared(null);
+          if (!item) return setSharedNotice({ text: s.saved.saveFailed, error: true });
+          setRecipes(loadRecipes());
+          setRecipeId(item.id);
+          setOutputName('');
+          setSharedNotice({ text: s.saved.receivedSaved(item.name) });
+        }} />
+      )}
 
       <Dialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} title={s.privacyTitle} closeLabel={s.close}>
         {s.privacyBody.map((p) => <p key={p}>{p}</p>)}

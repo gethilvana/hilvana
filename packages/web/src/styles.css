@@ -286,6 +286,11 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-si
 .saved-steps { color: var(--ink-2); font-size: var(--t-s); overflow-wrap: anywhere; }
 .saved-actions { display: flex; gap: 0.4rem; }
 .saved-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.share-steps h3 { font-size: var(--t-s); font-weight: 700; margin-bottom: 0.35rem; }
+.share-steps ol { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.2rem; overflow-wrap: anywhere; }
+.share-name { font-weight: 700; overflow-wrap: anywhere; }
+.share-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+#share-link { width: 100%; min-width: 0; }
 .save-recipe { display: grid; gap: 0.3rem; max-width: 26rem; }
 .save-recipe label { font-weight: 700; font-size: var(--t-s); }
 .save-recipe input { flex: 1 1 9rem; min-width: 0; min-height: 40px; padding: 0.45rem 0.6rem; border: 1px solid var(--rule); border-radius: 8px; }

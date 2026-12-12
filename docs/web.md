@@ -46,6 +46,8 @@ Las pruebas de navegador (`packages/web/e2e/privacy.spec.ts`) verifican la polí
 | Automatizar | Pídelo en palabras (el agente arma una receta desde tu pedido; se revisa y corre en el navegador; visible con `VITE_AGENT=true` o la clave de prueba) | la receta que arma el agente |
 | | Mis recetas (guardadas en el navegador; por archivo o juntas) | la receta guardada |
 
+Una receta guardada se puede **compartir con un enlace** (`?r=1#/recipes/<receta>`). La receta viaja en el fragmento `#`, que el navegador no envía al servidor; el enlace lleva solo los pasos y sus opciones, sin nombres de archivo ni la imagen de la firma. No se comparten recetas con contraseña o certificado, con datos de formulario ni con palabras para tachar. Quien abre el enlace ve los pasos y elige si la guarda; nada se ejecuta al abrirlo. El `?r=1` permite contar visitas en Cloudflare, solo en la primera carga (después responde el service worker).
+
 Cada resultado ofrece **Ver como receta**: la misma acción en JSON, lista para `npx hilvana run` o para un agente con el servidor MCP. Las contraseñas nunca aparecen en ella; el certificado, su clave y las contraseñas viven solo en la memoria de la página y del worker, y se olvidan al cambiar de herramienta.
 
 ### Fotos HEIC (iPhone)
