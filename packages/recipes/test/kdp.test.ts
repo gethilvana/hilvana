@@ -106,6 +106,10 @@ describe('kdpColoring: a coloring book interior from drawings', () => {
     expect(res.kdp?.issues.map((i) => i.code)).not.toContain('KDP_PAGE_SIZE');
     expect(res.kdp?.issues.map((i) => i.code)).not.toContain('KDP_MARGINS');
     expect(res.notes.join(' ')).toMatch(/3 dibujos/);
+    expect(res.allGoalsMet).toBe(false);
+    expect(res.goals.map((g) => g.message)).toContain('✗ El PDF termina con 19 páginas en blanco seguidas; KDP permite hasta 10. Agrega dibujos o contenido antes de subirlo.');
+    const en = await run({ version: 1, steps: [coloring] }, drawings(3), { confirmed: true, lang: 'en' });
+    expect(en.goals.map((g) => g.message)).toContain('✗ The PDF ends with 19 consecutive blank pages; KDP allows up to 10. Add drawings or content before uploading.');
   });
 
   it('uses only the files it names, in that order', async () => {
