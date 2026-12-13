@@ -2,7 +2,7 @@
 
 ## Español
 
-Hilvana revisa el PDF del interior de tu libro impreso, de tapa blanda o tapa dura, con los requisitos de Amazon KDP, y corrige lo que se puede corregir sin cambiar el contenido. Acepta PDF o Word (.docx).
+Hilvana revisa el PDF del interior de tu libro impreso (tapa blanda o dura) con los requisitos de Amazon KDP, y corrige lo que se puede corregir sin cambiar el contenido. Acepta PDF o Word (.docx).
 
 **Qué revisa**
 
@@ -14,15 +14,19 @@ Hilvana revisa el PDF del interior de tu libro impreso, de tapa blanda o tapa du
 
 **Cómo se hace**
 
-Abre Preparar para KDP y elige el archivo, la encuadernación, el tamaño de corte, la tinta y si lleva sangrado. Mientras eliges, ves lo que diría KDP del archivo tal como está. Al pulsar Preparar para KDP, Hilvana escala las páginas al tamaño, agrega páginas en blanco hasta un número par (o hasta el mínimo de KDP, si lo pides), mete el contenido en los márgenes cuando no hay sangrado y quita anotaciones, marcadores y metadatos. Luego revisa otra vez el resultado.
+Abre Preparar para KDP y elige el archivo, la encuadernación, el tamaño de corte, la tinta y si lleva sangrado. Mientras eliges, ves lo que diría KDP. Al pulsar Preparar para KDP, Hilvana escala las páginas al tamaño, agrega páginas en blanco hasta un número par (o hasta el mínimo de KDP, si lo pides), mete el contenido en los márgenes cuando no hay sangrado y quita anotaciones, marcadores y metadatos. Luego revisa otra vez el resultado.
+
+**¿Es un libro para colorear?**
+
+Con tus dibujos en imágenes, [Libro para colorear (KDP)](app:coloring) arma el interior: un dibujo por página derecha, reverso en blanco.
 
 **Lo que conviene saber**
 
-Revisa el interior, no la portada. No arregla las fuentes sin incrustar ni las imágenes de baja resolución: te dice en qué páginas están. Los requisitos se tomaron de la ayuda de KDP el 26 de noviembre de 2026, y KDP los cambia de vez en cuando, así que la vista previa de KDP sigue teniendo la última palabra.
+No revisa la portada. No arregla las fuentes sin incrustar ni las imágenes de baja resolución: te dice en qué páginas están. Los requisitos vienen de la ayuda de KDP (26 de noviembre de 2026); como KDP los cambia, su vista previa tiene la última palabra.
 
 **¿Se suben mis archivos?**
 
-No. Tu manuscrito se revisa y se corrige en tu navegador, y la página solo puede conectarse a su propio dominio. [Así puedes comprobarlo](comprobar-que-no-se-suben.md).
+No. Tu manuscrito se revisa y corrige en tu navegador; la página solo puede conectarse a su propio dominio. [Así puedes comprobarlo](comprobar-que-no-se-suben.md).
 
 ## English
 
@@ -38,11 +42,15 @@ Hilvana checks your print book's interior PDF, paperback or hardcover, against A
 
 **How to do it**
 
-Open Prepare for KDP and choose the file, the binding, the trim size, the ink and whether it has bleed. While you choose, you see what KDP would say about the file as it is. When you press Prepare for KDP, Hilvana scales the pages to size, adds blank pages up to an even count (or up to KDP's minimum, if you ask), moves the content inside the margins when there is no bleed and removes annotations, bookmarks and metadata. Then it checks the result again.
+Open Prepare for KDP and choose the file, the binding, the trim size, the ink and whether it has bleed. While you choose, you see what KDP would say. When you press Prepare for KDP, Hilvana scales the pages to size, adds blank pages up to an even count (or up to KDP's minimum, if you ask), moves the content inside the margins when there is no bleed and removes annotations, bookmarks and metadata. Then it checks the result again.
+
+**Is it a coloring book?**
+
+If your drawings are pictures, [Coloring book (KDP)](app:coloring) builds the interior: each drawing on a right-hand page, with a blank back and inside the margins.
 
 **Good to know**
 
-It checks the interior, not the cover. It does not fix fonts that are not embedded or low-resolution pictures: it tells you which pages have them. The requirements were taken from KDP's help on 26 November 2026, and KDP changes them from time to time, so KDP's previewer still has the last word.
+It does not check the cover. It does not fix fonts that are not embedded or low-resolution pictures: it tells you which pages have them. The requirements were taken from KDP's help on 26 November 2026, and KDP changes them from time to time, so KDP's previewer still has the last word.
 
 **Are my files uploaded?**
 

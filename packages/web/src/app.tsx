@@ -16,7 +16,7 @@ import { CertificatePanel, ProtectPanel, type Certificate } from './security';
 import { RecipesPanel, SharedRecipe, type ApplyMode } from './recipes';
 import { addressWithoutShare, payloadFromHash } from './share';
 import { FormPanel } from './form';
-import { KdpPanel } from './kdp';
+import { ColoringPanel, KdpPanel } from './kdp';
 import { RedactPanel } from './redact';
 import { hidePasswords, imagesIn, loadRecipes, saveRecipe, secretIn, type SavedRecipe } from './saved';
 import { openPreview } from './thumbs';
@@ -563,6 +563,7 @@ export function App() {
 
             {tool.id === 'form' && first?.info?.form && <FormPanel key={first.id} s={s} form={first.info.form} o={options} set={setOption} />}
             {tool.id === 'kdp' && first && <KdpPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} o={options} set={setOption} />}
+            {tool.id === 'coloring' && usable.length > 0 && <ColoringPanel s={s} o={options} set={setOption} />}
             {tool.id === 'redact' && first && <RedactPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} preview={first.preview} o={options} set={setOption} />}
 
             {tool.id === 'unlock' && <p class="hint">{s.unlock.how}</p>}

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { PDFDocument, PDFName, rgb } from 'pdf-lib';
 import { plan, run } from '@hilvana/recipes';
+import { TINY_PNG } from '../../core/test/helpers.js';
 
 async function book(pages: number, w = 612, h = 792) {
   const doc = await PDFDocument.create({ updateMetadata: false });
@@ -79,5 +80,44 @@ describe('KDP font messages (QA 6 Dec, second pass)', () => {
     expect(both.join(' ')).not.toMatch(/todo el texto visible/);
     const en = kdpGoals({ ok: false, issues: [used, declared] } as never, spec, 'en').map((g) => g.message);
     expect(en.join(' ')).not.toMatch(/all visible text/);
+  });
+});
+
+describe('kdpColoring: a coloring book interior from drawings', () => {
+  const coloring = { op: 'kdpColoring', binding: 'paperback', trim: '8.5x11' } as const;
+  const drawings = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `dibujo-${i + 1}.png`, bytes: TINY_PNG }));
+
+  it('plans as a source step, predicts the padded page count and describes itself', async () => {
+    const p = await plan({ version: 1, steps: [coloring] }, drawings(3), 'es');
+    expect(p.ok).toBe(true);
+    expect(p.destructiveSteps).toEqual([]);
+    expect(p.predictedPages).toEqual([24]);
+    expect(p.steps[0]).toMatch(/libro para colorear/i);
+    const en = await plan({ version: 1, steps: [{ ...coloring, singleSided: false, padToMinimum: false }] }, drawings(30), 'en');
+    expect(en.predictedPages).toEqual([30]);
+    expect(en.steps[0]).toMatch(/coloring book/i);
+  });
+
+  it('builds the interior and the kdp goal checks it without being asked', async () => {
+    const res = await run({ version: 1, steps: [coloring] }, drawings(3), { confirmed: true, lang: 'es' });
+    expect(res.pageCount).toBe(24);
+    expect(res.kdp).toBeDefined();
+    expect(res.kdp?.issues.map((i) => i.code)).toContain('KDP_LOW_RESOLUTION');
+    expect(res.kdp?.issues.map((i) => i.code)).not.toContain('KDP_PAGE_SIZE');
+    expect(res.kdp?.issues.map((i) => i.code)).not.toContain('KDP_MARGINS');
+    expect(res.notes.join(' ')).toMatch(/3 dibujos/);
+  });
+
+  it('uses only the files it names, in that order', async () => {
+    const files = [...drawings(2), { name: 'texto.pdf', bytes: await book(2) }];
+    const res = await run({ version: 1, steps: [{ ...coloring, files: ['dibujo-2.png'], padToMinimum: false }] }, files, { confirmed: true, lang: 'en' });
+    expect(res.pageCount).toBe(2);
+  });
+
+  it('refuses formats KDP does not offer and files that are not pictures', async () => {
+    const p = await plan({ version: 1, steps: [{ ...coloring, binding: 'hardcover' }] }, drawings(2), 'en');
+    expect(p.issues.map((i) => i.code)).toContain('KDP_UNSUPPORTED');
+    const q = await plan({ version: 1, steps: [{ ...coloring, files: ['texto.pdf'] }] }, [{ name: 'texto.pdf', bytes: await book(2) }], 'en');
+    expect(q.ok).toBe(false);
   });
 });

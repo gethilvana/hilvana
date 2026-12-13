@@ -130,6 +130,15 @@ describe('recipes built by the web tools', () => {
     expect(r.output?.filename).toBe('{name}-kdp');
   });
 
+  it('build a KDP coloring book from the drawings, one per right-hand page and padded by default', () => {
+    const o = defaultOptions(strings.es);
+    const r = buildRecipe('coloring', o, ['gato-1.png', 'gato-2.png'], 'es');
+    expect(r.steps).toEqual([{ op: 'kdpColoring', binding: 'paperback', trim: '8.5x11', ink: 'black-white', files: ['gato-1.png', 'gato-2.png'] }]);
+    expect(r.output?.filename).toBe('{name}-kdp-colorear');
+    const en = buildRecipe('coloring', { ...o, kdpBinding: 'hardcover', kdpTrim: '8.25x11', coloringSingleSided: false, coloringPad: false }, ['cat.png'], 'en');
+    expect(en.steps).toEqual([{ op: 'kdpColoring', binding: 'hardcover', trim: '8.25x11', ink: 'black-white', files: ['cat.png'], singleSided: false, padToMinimum: false }]);
+  });
+
   it('offer the same KDP trim sizes as the engine', () => {
     expect(KDP_TRIMS).toEqual(CORE_KDP_TRIMS);
   });

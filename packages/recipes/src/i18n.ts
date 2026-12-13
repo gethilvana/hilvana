@@ -214,6 +214,12 @@ const messages: Record<Lang, Dict> = {
     FORM_MIXED_SCRIPTS: 'Cada campo se dibuja con una sola fuente, y ninguna de las incluidas tiene a la vez todos sus caracteres. Faltan: {chars}. Separa los alfabetos en campos distintos.',
     // Amazon KDP
     'step.kdpPrepare': 'Preparar el interior para KDP ({book}): tamaño de corte, márgenes, número par de páginas, sin anotaciones, marcadores ni metadatos',
+    'step.kdpColoring': 'Armar el interior de un libro para colorear para KDP ({book}) con las imágenes {files}: {sides}, dentro de los márgenes',
+    'step.kdpColoringAll': 'Armar el interior de un libro para colorear para KDP ({book}) con todas las imágenes: {sides}, dentro de los márgenes',
+    'kdp.sides.single': 'cada dibujo en una página derecha con el reverso en blanco',
+    'kdp.sides.double': 'un dibujo en cada página',
+    'note.kdpColoring': '{count} dibujos en {pages} páginas, ajustados a los márgenes de KDP (medianil {inside}", exteriores {outside}").',
+    'note.kdpColoring1': 'Un dibujo en {pages} páginas, ajustado a los márgenes de KDP (medianil {inside}", exteriores {outside}").',
     'goal.kdp': 'Cumple los requisitos de KDP para {book}',
     'goal.kdpOk': 'Cumple los requisitos de KDP para {book}',
     'kdp.book': '{binding} {trim}" {bleed}',
@@ -467,6 +473,12 @@ const messages: Record<Lang, Dict> = {
     FORM_MIXED_SCRIPTS: 'Each field is drawn with one font, and none of the bundled ones has all of its characters. Missing: {chars}. Put each alphabet in its own field.',
     // Amazon KDP
     'step.kdpPrepare': 'Prepare the KDP interior ({book}): trim size, margins, even page count, no annotations, bookmarks or metadata',
+    'step.kdpColoring': 'Build a KDP coloring book interior ({book}) from the images {files}: {sides}, inside the margins',
+    'step.kdpColoringAll': 'Build a KDP coloring book interior ({book}) from every image: {sides}, inside the margins',
+    'kdp.sides.single': 'each drawing on a right-hand page with a blank back',
+    'kdp.sides.double': 'one drawing on every page',
+    'note.kdpColoring': '{count} drawings on {pages} pages, fitted to KDP\'s margins (gutter {inside}", outside {outside}").',
+    'note.kdpColoring1': 'One drawing on {pages} pages, fitted to KDP\'s margins (gutter {inside}", outside {outside}").',
     'goal.kdp': 'Meets KDP requirements for {book}',
     'goal.kdpOk': 'Meets KDP requirements for {book}',
     'kdp.book': '{trim}" {binding}, {bleed}',
@@ -648,6 +660,10 @@ export function describeStep(step: Step, lang: Lang): string {
     case 'signDigital': return t(lang, 'step.signDigital', { certificate: step.certificate });
     case 'ocr': return t(lang, step.force ? 'step.ocrForce' : 'step.ocr', { language: t(lang, `lang.${step.language ?? 'spa'}`) });
     case 'kdpPrepare': return t(lang, 'step.kdpPrepare', { book: kdpBook(step, lang) });
+    case 'kdpColoring': {
+      const sides = t(lang, (step.singleSided ?? true) ? 'kdp.sides.single' : 'kdp.sides.double');
+      return step.files ? t(lang, 'step.kdpColoring', { book: kdpBook(step, lang), files: step.files.join(', '), sides }) : t(lang, 'step.kdpColoringAll', { book: kdpBook(step, lang), sides });
+    }
     case 'fillForm': return describeFillForm(step, lang, (name) => name);
     case 'crop': {
       const where = pages(step.pages, 'all');

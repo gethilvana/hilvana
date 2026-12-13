@@ -58,6 +58,7 @@ A recipe is a JSON list of steps applied in order to a working document. The ful
 | `redact` | `terms?: string[]`, `patterns?: ("email" \| "card" \| "number" \| "phone")[]`, `areas?: {page, x, y, width, height}[]` | sí |
 | `protect` | `password?`, `allowPrint?`, `allowCopy?`, `allowModify?` (por defecto `true`). **Solo como último paso** · Last step only | |
 | `signDigital` | `certificate` (nombre de la entrada `.p12`/`.pfx`), `reason?`, `location?`, `visible?` (por defecto `true`), `pages?` (`last`), `anchor?` (`bottom-right`). **Solo como último paso** · Last step only | |
+| `kdpColoring` | Primer paso, desde imágenes · First step, from images. `binding`, `trim`, `bleed?`, `ink?`, `files?` (todas las imágenes), `singleSided?` (true), `padToMinimum?` (true). Ver [kdp.md](kdp.md#libro-para-colorear--coloring-book) | no |
 | `kdpPrepare` | `binding: "paperback" \| "hardcover"`, `trim` ("8.5x11"), `bleed?`, `ink?`, `fitMargins?` (true), `padToMinimum?` (false). Ver [kdp.md](kdp.md) | sí |
 | `fillForm` | `values: { campo: valor }` (texto; `true`/`false` para casillas; una opción para botones de opción y desplegables; una o varias para listas; `""` o `[]` vacían un campo que ya tenía valor), `flatten?` (false). Un solo documento | solo con `flatten` |
 | `crop` | `margins?: {top?, right?, bottom?, left?}` en **milímetros**, sobre la página como se ve (ya girada), **o** `auto: true` (recorta a lo que la página dibuja, campos y comentarios incluidos) con `padding?` (3 mm); `pages?` (`all`). Nunca deja un lado por debajo de 0,5" | |

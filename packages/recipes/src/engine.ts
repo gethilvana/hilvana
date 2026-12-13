@@ -193,7 +193,7 @@ function notAnImage(name: string, bytes: Uint8Array, lang: Lang, step: number): 
   return { code: 'NOT_AN_IMAGE', message: t(lang, 'NOT_AN_IMAGE', { name }), step };
 }
 
-const SOURCE_OPS = new Set<Step['op']>(['merge', 'unlock', 'fromImages']);
+const SOURCE_OPS = new Set<Step['op']>(['merge', 'unlock', 'fromImages', 'kdpColoring']);
 
 function issueFromError(err: unknown, lang: Lang, step?: number): Issue {
   if (err instanceof HilvanaError) {
@@ -308,6 +308,25 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
           else if (kinds.get(name) !== 'image') issues.push(notAnImage(name, byName.get(name)!.bytes, lang, n));
         }
         pages = names.length || undefined;
+        break;
+      }
+      case 'kdpColoring': {
+        const names = step.files ?? imageNames;
+        if (names.length === 0) issues.push({ code: 'NO_INPUTS', message: t(lang, 'NO_INPUTS'), step: n });
+        for (const name of names) {
+          if (!byName.has(name)) issues.push({ code: 'UNKNOWN_INPUT', message: t(lang, 'UNKNOWN_INPUT', { name }), step: n });
+          else if (kinds.get(name) !== 'image') issues.push(notAnImage(name, byName.get(name)!.bytes, lang, n));
+        }
+        let range: ReturnType<typeof core.kdpPageRange>;
+        try { range = core.kdpPageRange(step); } catch { range = undefined; }
+        if (!range) {
+          issues.push({ code: 'KDP_UNSUPPORTED', message: t(lang, 'KDP_UNSUPPORTED', { binding: t(lang, `kdp.binding.${step.binding}`), trim: step.trim, ink: t(lang, `kdp.ink.${step.ink ?? 'black-white'}`) }), step: n });
+        }
+        // The same count kdpColoringBook makes: a blank back per drawing, the minimum, then even.
+        let count = names.length * ((step.singleSided ?? true) ? 2 : 1);
+        if ((step.padToMinimum ?? true) && range && count < range.min) count = range.min;
+        if (count % 2 === 1) count += 1;
+        pages = count || undefined;
         break;
       }
       case 'select': {
@@ -604,7 +623,7 @@ export async function run(
     outputs.push({ bytes: part.bytes, filename, pageCount: info.pageCount, byteLength: part.bytes.byteLength });
     for (const g of verify(recipe.goals, part.bytes, info, lang)) goals.push(parts.length > 1 ? { ...g, message: `${filename}: ${g.message}` } : g);
     // KDP: the goal, or the spec of a kdpPrepare step, checked on the result.
-    const kdpSpec = recipe.goals?.kdp ?? [...recipe.steps].reverse().find((s): s is Extract<Step, { op: 'kdpPrepare' }> => s.op === 'kdpPrepare');
+    const kdpSpec = recipe.goals?.kdp ?? [...recipe.steps].reverse().find((s): s is Extract<Step, { op: 'kdpPrepare' | 'kdpColoring' }> => s.op === 'kdpPrepare' || s.op === 'kdpColoring');
     if (kdpSpec) {
       const spec = { binding: kdpSpec.binding, trim: kdpSpec.trim, bleed: kdpSpec.bleed, ink: kdpSpec.ink };
       const report = await core.kdpCheck(part.bytes, spec);
@@ -674,6 +693,14 @@ async function apply(
     }
     case 'unlock': return (await core.removeProtection(ctx.pdfs[0]!.bytes)).bytes; // inputs arrive unlocked
     case 'fromImages': return core.imagesToPdf(step.files ? step.files.map((n) => ctx.byName.get(n)!) : ctx.images.map((f) => f.bytes), { pageSize: step.pageSize });
+    case 'kdpColoring': {
+      const { lang } = ctx;
+      const images = step.files ? step.files.map((n) => ctx.byName.get(n)!) : ctx.images.map((f) => f.bytes);
+      const { bytes, report } = await core.kdpColoringBook(images, { binding: step.binding, trim: step.trim, bleed: step.bleed, ink: step.ink }, { singleSided: step.singleSided, padToMinimum: step.padToMinimum });
+      ctx.notes.push(t(lang, report.drawings.length === 1 ? 'note.kdpColoring1' : 'note.kdpColoring', { count: report.drawings.length, pages: report.pageCount, inside: report.margins.inside, outside: report.margins.outside }));
+      if (report.added) ctx.notes.push(t(lang, report.added === 1 ? 'note.kdpAdded1' : 'note.kdpAdded', { count: report.added }));
+      return bytes;
+    }
     case 'select': return core.selectPages(need(), step.pages, ctx.lost);
     case 'remove': return core.removePages(need(), step.pages, ctx.lost);
     case 'rotate': return core.rotate(need(), step.angle, step.pages);

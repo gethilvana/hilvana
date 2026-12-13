@@ -1,7 +1,7 @@
 // Amazon KDP interiors: the check shown while choosing the format, and the prepared file.
 import { test, expect } from './test';
 import type { Page } from '@playwright/test';
-import { addBuffers, download, open, recipe, runTool } from './helpers';
+import { addBuffers, addFiles, download, open, recipe, runTool } from './helpers';
 
 /** A coloring-book stand-in: line art drawn close to the edges of A4 pages, with a title in the metadata. */
 async function coloringBook(pages: number): Promise<Buffer> {
@@ -74,4 +74,19 @@ test('checks again when the format changes, in English too', async ({ page }) =>
   await page.getByLabel('Trim size').selectOption('8.5x11');
   await page.getByLabel('Binding').selectOption('hardcover');
   await expect(page.getByLabel('Trim size')).toHaveValue('8.25x11');
+});
+
+test('builds a coloring book interior from a drawing: right-hand pages, padded to 24, checked against KDP', async ({ page }) => {
+  const net = await open(page, 'coloring');
+  await addFiles(page, 'foto.png');
+  await expect(page.getByLabel('Cada dibujo con el reverso en blanco')).toBeChecked();
+  await expect(page.getByLabel('Completar con páginas en blanco')).toBeChecked();
+  await runTool(page);
+  const out = await download(page);
+  expect(out.name).toBe('foto-kdp-colorear.pdf');
+  expect(out.pdf.getPageCount()).toBe(24);
+  for (const p of out.pdf.getPages()) expect(p.getSize()).toEqual({ width: 612, height: 792 });
+  await expect(page.locator('.result')).toContainText('Un dibujo en 24 páginas');
+  expect((await recipe(page)).steps).toEqual([{ op: 'kdpColoring', binding: 'paperback', trim: '8.5x11', ink: 'black-white', files: ['foto.png'] }]);
+  expect(net.external()).toEqual([]);
 });
