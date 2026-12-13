@@ -21,7 +21,7 @@ const SHARP = drawing(2400, 3200);
 const sizes = async (bytes: Uint8Array) => [...new Set((await inspect(bytes)).pages.map((p) => `${Math.round(p.width)}x${Math.round(p.height)}`))];
 
 describe('kdpColoringBook', () => {
-  it('builds an interior KDP accepts: drawings on right-hand pages, blank backs, padded to the minimum', async () => {
+  it('keeps blank backs and reports excess blank pages after the last drawing', async () => {
     const { bytes, report } = await kdpColoringBook([SHARP, SHARP, SHARP], LETTER);
     expect(report.drawings).toEqual([1, 3, 5]);
     expect(report.pageCount).toBe(24);
@@ -30,8 +30,24 @@ describe('kdpColoringBook', () => {
     expect(report.minDpi).toBeGreaterThanOrEqual(300);
     expect(await sizes(bytes)).toEqual(['612x792']);
     const check = await kdpCheck(bytes, LETTER);
-    expect(check.issues).toEqual([]);
-    expect(check.ok).toBe(true);
+    expect(check.issues).toEqual([{
+      code: 'KDP_TRAILING_BLANK_PAGES', severity: 'error',
+      pages: Array.from({ length: 19 }, (_, i) => i + 6), details: { count: 19, max: 10 },
+    }]);
+    expect(check.ok).toBe(false);
+  });
+
+  it.each([
+    { count: 7, singleSided: true, trailing: 11 },
+    { count: 8, singleSided: true, trailing: 9 },
+    { count: 14, singleSided: false, trailing: 10 },
+  ])('checks the trailing-blank limit on a 24-page PDF: $trailing blank', async ({ count, singleSided, trailing }) => {
+    const { bytes, report } = await kdpColoringBook(Array.from({ length: count }, () => SHARP), LETTER, { singleSided });
+    expect(report.drawings.at(-1)).toBe(24 - trailing);
+    const check = await kdpCheck(bytes, LETTER);
+    expect(check.pageCount).toBe(24);
+    expect(check.ok).toBe(trailing <= 10);
+    expect(check.issues.map((i) => i.code)).toEqual(trailing > 10 ? ['KDP_TRAILING_BLANK_PAGES'] : []);
   });
 
   it('puts drawings on both sides when asked', async () => {

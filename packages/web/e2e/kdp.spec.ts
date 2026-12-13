@@ -1,6 +1,7 @@
 // Amazon KDP interiors: the check shown while choosing the format, and the prepared file.
 import { test, expect } from './test';
 import type { Page } from '@playwright/test';
+import { encode } from 'fast-png';
 import { addBuffers, addFiles, download, open, recipe, runTool } from './helpers';
 
 /** A coloring-book stand-in: line art drawn close to the edges of A4 pages, with a title in the metadata. */
@@ -90,3 +91,33 @@ test('builds a coloring book interior from a drawing: right-hand pages, padded t
   expect((await recipe(page)).steps).toEqual([{ op: 'kdpColoring', binding: 'paperback', trim: '8.5x11', ink: 'black-white', files: ['foto.png'] }]);
   expect(net.external()).toEqual([]);
 });
+
+
+for (const count of [7, 8]) {
+  test(`coloring book: ${count} drawings preserve blank backs and check the trailing limit`, async ({ page }, info) => {
+    const net = await open(page, 'coloring');
+    const width = 2400, height = 3200;
+    const data = new Uint8Array(width * height).fill(255);
+    for (let y = 400; y < 2800; y++) data.fill(0, y * width + 1100, y * width + 1150);
+    const buffer = Buffer.from(encode({ width, height, channels: 1, data }));
+    await addBuffers(page, Array.from({ length: count }, (_, i) => ({
+      name: `dibujo-${i + 1}.png`, buffer, mimeType: 'image/png',
+    })));
+    await runTool(page);
+    const notes = page.locator('.result .notes');
+    if (count === 7) {
+      await expect(page.locator('#result-title')).toHaveText('PDF generado · quedan correcciones');
+      await expect(notes).toContainText('El PDF termina con 11 páginas en blanco seguidas; KDP permite hasta 10.');
+    } else {
+      await expect(page.locator('#result-title')).toHaveText('Listo');
+      await expect(notes).not.toContainText('páginas en blanco seguidas');
+    }
+    const out = await download(page);
+    expect(out.pdf.getPageCount()).toBe(24);
+    expect(out.pdf.getPages().flatMap((p, i) => p.node.Contents() ? [i + 1] : [])).toEqual(
+      Array.from({ length: count }, (_, i) => 2 * i + 1),
+    );
+    await info.attach('Interior sintético descargado', { body: out.bytes, contentType: 'application/pdf' });
+    expect(net.external()).toEqual([]);
+  });
+}
