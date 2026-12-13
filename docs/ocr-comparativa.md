@@ -6,7 +6,7 @@ Cómo se compara el OCR de Hilvana con otros motores, con las mismas entradas y 
 
 | Motor | Qué es | Dónde corre | Licencia |
 |---|---|---|---|
-| `hilvana` | El paso `ocr` de las recetas: `makeSearchable` con Tesseract en WebAssembly (tesseract-wasm 0.11.0) y el modelo `4.0.0_best_int`. Se mide el texto del PDF que resulta, que es lo que recibe quien lo usa. | En el equipo | MIT |
+| `hilvana` | El paso `ocr` de las recetas: `makeSearchable` con Tesseract en WebAssembly (tesseract-wasm 0.11.0), el modelo `4.0.0_best_int` y 72 ppp declarados (ver abajo). Se mide el texto del PDF que resulta, que es lo que recibe quien lo usa. | En el equipo | MIT |
 | `tesseract` | Tesseract 5 instalado en el sistema, con los datos de idioma de la distribución. | En el equipo | Apache-2.0 |
 | `tesseract-best` | El mismo Tesseract del sistema con los mismos archivos de modelo que trae Hilvana. Separa el efecto del modelo del efecto de la versión WebAssembly. | En el equipo | Apache-2.0 |
 | `docling-rs` | [docling.rs](https://github.com/docling-project/docling.rs), la versión en Rust de docling (paquete de Python `docling_rs`), con OCR forzado en toda la página, estructura de tablas y salida en Markdown. Sus modelos (detección de texto, PP-OCR, diseño de página, tablas) vienen de las versiones publicadas en GitHub. | En el equipo | MIT |
@@ -33,22 +33,45 @@ Se usó docling.rs y no el docling de Python porque este descarga sus modelos de
 
 ## Resultados en los escaneos en español
 
-Equipo: 4 núcleos Intel Xeon a 2,3 GHz, 16 GB de memoria, Linux, Node 22. Hilvana 0.29.19, Tesseract 5.3.4, docling-rs 2.100.1. Corrida del 11 de diciembre de 2026.
+Equipo: Intel Xeon, Linux, Node 22. Hilvana 0.29.19 con el OCR a 72 ppp, Tesseract 5.3.4, docling-rs 2.100.1. Hilvana y Tesseract: corrida del 13 de diciembre de 2026. docling.rs: corrida del 11 de diciembre (no cambió; sus cifras se conservan).
 
 | Motor | Palabras (F1) | Números exactos | Errores por carácter (cartas) | Tiempo por página (mediana) |
 |---|---|---|---|---|
-| Hilvana | 93.6 % | 85.6 % | 0.3 % | 1.69 s |
-| Tesseract nativo | 95.0 % | 88.0 % | 0.3 % | 1.03 s |
-| Tesseract nativo con el modelo de Hilvana | 96.5 % | 91.7 % | 0.3 % | 1.08 s |
+| Hilvana | 97.2 % | 92.8 % | 0.3 % | 1.87 s |
+| Tesseract nativo | 95.1 % | 88.1 % | 0.3 % | 1.14 s |
+| Tesseract nativo con el modelo de Hilvana | 96.5 % | 91.8 % | 0.3 % | 1.27 s |
 | docling.rs | 99.2 % | 99.7 % | 6.4 % | 2.18 s |
 
 Por condición, en `bench/results/ocr-es.md`. Las cifras de cada página, en `bench/results/ocr-es.json`.
 
 Lo que dicen:
 
-- **docling.rs lee casi todo bien,** incluidas las cifras: 99.7 % de los números exactos frente a 85.6 % de Hilvana. En las cartas torcidas desordena los párrafos (cada palabra está, pero en otro orden), y por eso su error por carácter promedio sube a 6.4 %; en las otras cuatro condiciones es 0.0 %.
-- **La brecha de Hilvana con Tesseract nativo está en el reconocimiento, no en la capa de texto.** Leer las palabras directamente del motor da la misma nota que leer el PDF resultante. Con el mismo modelo, Tesseract nativo saca 2.9 puntos más en palabras y 6.1 en números. La diferencia viene de la versión WebAssembly o de cómo se le entrega la imagen, y vale la pena revisarla.
+- **docling.rs lee casi todo bien,** incluidas las cifras: 99.7 % de los números exactos frente a 92.8 % de Hilvana. En las cartas torcidas desordena los párrafos (cada palabra está, pero en otro orden), y por eso su error por carácter promedio sube a 6.4 %; en las otras cuatro condiciones es 0.0 %.
+- **Hilvana ya no queda por debajo de Tesseract nativo.** En la primera corrida (11 de diciembre) Hilvana sacaba 93.6 % en palabras y 85.6 % en números, 2.9 y 6.1 puntos menos que Tesseract nativo con el mismo modelo. La causa no era la versión WebAssembly sino la resolución que se le declara al motor: ver la sección siguiente. Con el arreglo saca 97.2 % y 92.8 %, un poco por encima.
+- **docling.rs sigue leyendo más cifras** (99.7 % frente a 92.8 %).
 - **Los tiempos no son del todo comparables.** Hilvana corre en un solo hilo de WebAssembly porque es lo que hay en el navegador. Tesseract nativo y docling.rs pueden usar los 4 núcleos.
+
+## La brecha con Tesseract nativo (resuelta el 13 de diciembre)
+
+Hilvana le pasaba a Tesseract la resolución real de cada escaneo (`user_defined_dpi`, de 150 a 300 ppp en este corpus). Tesseract nativo recibe del banco imágenes PNG que dicen 72 ppp, porque así las guarda `pdfimages`. Esa era toda la diferencia: el mismo Tesseract nativo con `--dpi` igual a la resolución real saca 93.1 % en palabras y 85.0 % en números, lo mismo que Hilvana entonces; y Tesseract en WebAssembly con 72 ppp declarados saca lo mismo que el nativo.
+
+Tesseract usa la resolución en partes de su análisis de la página. Con la real, a veces no reconoce como texto las columnas de montos de una tabla: en la factura `baja-150/factura-02` las dos columnas de precios salían vacías o como letras sueltas ("HH", "ONOSOW"), y en otras los montos se partían en dos ("194.234" y "60"). Por eso la ganancia está casi toda en las facturas (de 73 % a 92 % en las peores) y las cartas no cambian.
+
+Lo que se probó, con Tesseract en WebAssembly sobre las 60 páginas (palabras / números):
+
+| Prueba | Resultado |
+|---|---|
+| Como estaba (resolución real) | 93.0 % / 84.6 % |
+| Canales de color en el orden que espera Leptonica, o la imagen en gris en los cuatro canales | 93.1 a 93.2 % / 84.7 % (no era eso) |
+| Sin declarar resolución (que Tesseract la estime) | 92.8 % / 83.8 % |
+| 150 ppp declarados | 93.5 % / 85.5 % |
+| 100 ppp declarados | 95.6 % / 89.2 % |
+| 72 ppp declarados | 96.4 % / 91.5 % |
+| Tesseract nativo con el modelo de Hilvana (referencia) | 96.5 % / 91.8 % |
+
+Para ver que 72 ppp no sirva solo con este corpus se generaron los mismos 12 documentos escaneados a 100, 400 y 600 ppp (letra muy pequeña y muy grande en píxeles). Palabras con la resolución real frente a 72 ppp: 91.1 % y 91.1 % a 100 ppp, 92.9 % y 96.6 % a 400 ppp, 91.7 % y 94.6 % a 600 ppp. En ninguna condición promedio leyó peor; en algunas páginas sueltas sí, por un punto o dos.
+
+El arreglo es una línea en `packages/office/src/ocr.ts`: se declaran siempre 72 ppp. Vale igual en el navegador, que dibuja cada página a 200 ppp como máximo y llama a la misma función. No agrega descargas (el motor y los modelos son los mismos) y el tiempo por página no cambia: medido antes y después en el mismo equipo, difiere menos de 10 %, en uno y otro sentido. La prueba `reads the amount columns of an invoice scanned at 150 ppi` de `packages/office/test/ocr.test.ts` usa esa factura y falla sin el arreglo.
 
 ## Límites
 
