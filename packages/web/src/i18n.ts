@@ -5,7 +5,7 @@ const reasonText = (reason?: string) => reason?.trim().replace(/\.$/, '') || und
 
 export type ToolId =
   | 'merge' | 'pages' | 'split' | 'rotate' | 'crop'
-  | 'word' | 'images' | 'ocr' | 'kdp' | 'toimages' | 'extract' | 'toword'
+  | 'word' | 'images' | 'ocr' | 'kdp' | 'coloring' | 'toimages' | 'extract' | 'toword'
   | 'sign' | 'form' | 'certify' | 'stamp' | 'number' | 'watermark'
   | 'compress' | 'metadata' | 'redact' | 'protect' | 'unlock' | 'flatten' | 'sanitize'
   | 'recipes' | 'agent';
@@ -289,6 +289,16 @@ const es = {
     warningLabel: 'Aviso: ',
     how: 'La revisión y las correcciones se hacen en este equipo; el archivo no se sube a ningún lado. Al terminar se revisa otra vez el resultado. Solo prepara el interior: la portada va aparte.',
   },
+  coloring: {
+    singleSided: 'Cada dibujo con el reverso en blanco',
+    singleSidedHint: 'Cada dibujo va en una página derecha y la de atrás queda vacía, para que el marcador que traspase el papel no arruine otro dibujo.',
+    pad: 'Completar con páginas en blanco',
+    padHint: 'KDP pide al menos 24 páginas en tapa blanda y 75 en tapa dura. Si faltan, se agregan al final.',
+    tip: 'Usa dibujos en blanco y negro con al menos 300 DPI al tamaño de la página, por ejemplo 2550 × 3300 píxeles para 8.5 × 11 pulg. Cada dibujo se ajusta, sin deformarse, al espacio seguro dentro de los márgenes que corresponden al total de páginas.',
+    how: 'Los dibujos no salen de este equipo. Al terminar, el libro se revisa con los requisitos de KDP. Solo arma el interior: la portada va aparte.',
+    guide: 'Guía: cómo preparar un libro para KDP',
+    guideHref: './interior-libro-kdp/',
+  },
   protect: {
     password: 'Contraseña nueva',
     confirm: 'Repite la contraseña',
@@ -515,6 +525,7 @@ const es = {
     toword: { name: 'PDF a Word', purpose: 'Convierte un PDF en un documento de Word que puedes editar, con sus tablas e imágenes.', action: 'Convertir a Word', busy: 'Convirtiendo…' },
     extract: { name: 'Extraer imágenes', purpose: 'Saca las fotos e ilustraciones que trae el PDF como archivos sueltos, en su calidad original.', action: 'Extraer imágenes', busy: 'Extrayendo…' },
     kdp: { name: 'Preparar para KDP', purpose: 'Revisa el interior de tu libro con los requisitos de impresión de Amazon KDP y lo corrige: tamaño de corte, márgenes, número de páginas y limpieza.', action: 'Preparar para KDP', busy: 'Preparando…' },
+    coloring: { name: 'Libro para colorear (KDP)', purpose: 'Arma el interior de un libro para colorear con tus dibujos, listo para Amazon KDP: cada dibujo en su página, dentro de los márgenes y con el reverso en blanco.', action: 'Armar el libro', busy: 'Armando…' },
     compress: { name: 'Comprimir', purpose: 'Reduce el peso del PDF sin convertir el texto en imagen.', action: 'Comprimir PDF', busy: 'Comprimiendo…' },
     metadata: { name: 'Quitar metadatos', purpose: 'Borra el autor, el título y otros datos que el archivo guarda de ti.', action: 'Quitar metadatos', busy: 'Limpiando…' },
     certify: { name: 'Firma digital', purpose: 'Firma con tu certificado digital (.p12 o .pfx) sin que salga de tu equipo.', action: 'Firmar con certificado', busy: 'Firmando…' },
@@ -802,6 +813,16 @@ const en: Strings = {
     warningLabel: 'Note: ',
     how: 'The check and the fixes happen on this device; the file is not uploaded anywhere. The result is checked again at the end. This prepares the interior only: the cover is separate.',
   },
+  coloring: {
+    singleSided: 'Each drawing with a blank back',
+    singleSidedHint: 'Each drawing goes on a right-hand page and the back stays empty, so marker that soaks through the paper doesn\'t spoil another drawing.',
+    pad: 'Add blank pages',
+    padHint: 'KDP needs at least 24 pages for paperback and 75 for hardcover. Any missing pages are added at the end.',
+    tip: 'Use black-and-white drawings with at least 300 DPI at the page size, for example 2550 × 3300 pixels for 8.5 × 11 in. Each drawing is fitted, without stretching, into the safe area inside the margins for the book\'s page count.',
+    how: 'Your drawings never leave this device. When it\'s done, the book is checked against KDP\'s requirements. It only builds the interior: the cover is separate.',
+    guide: 'Guide: how to prepare a KDP book',
+    guideHref: './en/kdp-book-interior/',
+  },
   protect: {
     password: 'New password',
     confirm: 'Repeat the password',
@@ -1028,6 +1049,7 @@ const en: Strings = {
     toword: { name: 'PDF to Word', purpose: 'Turn a PDF into a Word document you can edit, with its tables and pictures.', action: 'Convert to Word', busy: 'Converting…' },
     extract: { name: 'Extract images', purpose: 'Save the photos and illustrations inside the PDF as separate files, at their original quality.', action: 'Extract images', busy: 'Extracting…' },
     kdp: { name: 'Prepare for KDP', purpose: 'Check your book interior against Amazon KDP print requirements and fix it: trim size, margins, page count and clean-up.', action: 'Prepare for KDP', busy: 'Preparing…' },
+    coloring: { name: 'Coloring book (KDP)', purpose: 'Build a coloring book interior from your drawings, ready for Amazon KDP: one drawing per page, inside the margins, with a blank back.', action: 'Build the book', busy: 'Building…' },
     compress: { name: 'Compress', purpose: 'Make the PDF smaller without turning text into images.', action: 'Compress PDF', busy: 'Compressing…' },
     metadata: { name: 'Remove metadata', purpose: 'Erase the author, title and other details the file keeps about you.', action: 'Remove metadata', busy: 'Cleaning…' },
     certify: { name: 'Digital signature', purpose: 'Sign with your digital certificate (.p12 or .pfx) without it leaving your device.', action: 'Sign with certificate', busy: 'Signing…' },

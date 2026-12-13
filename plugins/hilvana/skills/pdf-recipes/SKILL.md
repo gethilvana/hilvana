@@ -72,7 +72,7 @@ Answer in the person's language.
 <!-- generated:start (node scripts/plugin.mjs) -->
 Hilvana 0.29.19. Recipe steps (the full schema is the `hilvana://recipe-schema` resource, or `npx -y hilvana@0.29.19 schema`):
 
-`merge`, `unlock`, `fromImages`, `select`, `remove`, `rotate`, `stampText`, `sign`, `watermark`, `numberPages`, `stripMetadata`, `setMetadata`, `optimize`, `compress`, `split`, `ocr`, `redact`, `protect`, `signDigital`, `kdpPrepare`, `fillForm`, `crop`, `flatten`, `sanitize`
+`merge`, `unlock`, `fromImages`, `select`, `remove`, `rotate`, `stampText`, `sign`, `watermark`, `numberPages`, `stripMetadata`, `setMetadata`, `optimize`, `compress`, `split`, `ocr`, `redact`, `protect`, `signDigital`, `kdpPrepare`, `kdpColoring`, `fillForm`, `crop`, `flatten`, `sanitize`
 
 **Destructive** (show the plan and wait for a clear yes, then pass `confirm: true` / `--yes`): `select`, `remove`, `stripMetadata`, `setMetadata`, `redact`, `kdpPrepare`, `flatten`, `sanitize`, and `fillForm` with `flatten`.
 

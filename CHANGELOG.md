@@ -1,5 +1,15 @@
 # Changelog
 
+## Sin publicar · Unreleased
+
+**Coloring book interiors for Amazon KDP, from drawings.** A new tool, **Libro para colorear (KDP)** / **Coloring book (KDP)** (`#/coloring`), and a new recipe step, `kdpColoring`, turn PNG or JPEG drawings into a print-ready interior, in the browser.
+
+- Each drawing goes on a right-hand page with a blank back by default (`singleSided`), so marker that soaks through doesn't spoil the next one; blank pages are added up to KDP's minimum by default (`padToMinimum`) and always to an even count.
+- The gutter follows the final page count, and each drawing is fitted, centred and without stretching, into its page's safe area, with the gutter on the binding side. No text or fonts are added.
+- The result is checked as `goals.kdp`, so a drawing below 300 DPI is reported with its pages. Measurements from KDP's help page "Set Trim Size, Bleed, and Margins", checked again on 12 December 2026 (`docs/kdp.md`).
+- The KDP guide page (`/interior-libro-kdp/`, `/en/kdp-book-interior/`) links to the new tool, and the tool links back to the guide.
+- The integrated agent's planner does not offer `kdpColoring` yet (`PLANNER_LATER_OPS`), so the measured prompt is unchanged; recipes, the CLI and MCP take it.
+
 ## 0.29.19 · 2026-12-08
 
 **A Claude plugin with the server inside, for Anthropic's plugin directory.** The directory refuses a plugin whose command downloads and runs a package (`npx hilvana-mcp`), so each release now also publishes a self-contained plugin to the `plugin` branch.

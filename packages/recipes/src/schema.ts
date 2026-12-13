@@ -134,6 +134,13 @@ export const KdpPrepareStep = KdpSpec.extend({
   padToMinimum: z.boolean().optional().describe('Add blank pages at the end up to KDP\'s minimum page count. Defaults to false.'),
 }).strict().describe('Prepares an Amazon KDP print interior: pages scaled to the trim size, content inside the margins, an even page count, and annotations, bookmarks and metadata removed. The result is then checked as goals.kdp.');
 
+export const KdpColoringStep = KdpSpec.extend({
+  op: z.literal('kdpColoring'),
+  files: z.array(z.string()).min(1).optional().describe('Image input names (PNG/JPEG), one drawing per page, in order. Defaults to every image input.'),
+  singleSided: z.boolean().optional().describe('Each drawing on a right-hand page with a blank back, so markers that soak through don\'t spoil the next drawing. Defaults to true.'),
+  padToMinimum: z.boolean().optional().describe('Add blank pages at the end up to KDP\'s minimum page count. Defaults to true.'),
+}).strict().describe('First step: builds an Amazon KDP coloring book interior from drawings: pages at the trim size, each drawing fitted inside KDP\'s margins for the final page count, an even page count. The result is then checked as goals.kdp.');
+
 export const FillFormStep = z.object({
   op: z.literal('fillForm'),
   values: z.record(
@@ -188,6 +195,7 @@ export const Step = z.discriminatedUnion('op', [
   ProtectStep,
   SignDigitalStep,
   KdpPrepareStep,
+  KdpColoringStep,
   FillFormStep,
   CropStep,
   FlattenStep,
@@ -238,7 +246,7 @@ export function isDestructive(step: Step): boolean {
  * Steps the integrated agent's planner does not offer yet: the agent harness has not measured them, and
  * the prompt it measured is pinned (docs/agent-benchmark.md). They still run in recipes, the CLI and MCP.
  */
-export const PLANNER_LATER_OPS = new Set<Step['op']>(['fillForm', 'crop', 'flatten', 'sanitize']);
+export const PLANNER_LATER_OPS = new Set<Step['op']>(['fillForm', 'crop', 'flatten', 'sanitize', 'kdpColoring']);
 
 /** Steps that produce the final file(s); a recipe can end with at most one of them. */
 export const FINAL_OPS = new Set<Step['op']>(['split', 'protect', 'signDigital']);

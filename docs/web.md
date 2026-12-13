@@ -27,6 +27,7 @@ Las pruebas de navegador (`packages/web/e2e/privacy.spec.ts`) verifican la polí
 | | Imágenes a PDF (PNG, JPG y fotos HEIC del iPhone; ver abajo) | `fromImages` |
 | | Reconocer texto (OCR), en el navegador | `ocr` |
 | | Preparar para KDP (revisión en vivo y corrección) | `kdpPrepare` |
+| | Libro para colorear (KDP): interior desde dibujos PNG/JPG | `kdpColoring` |
 | | PDF a imágenes (JPG o PNG, 72/150/300 ppp, páginas a elegir, .zip) | — (solo en la web: se dibuja en el navegador) |
 | | Extraer imágenes (las fotos JPEG tal cual, el resto en PNG, .zip) | — (también en la CLI: `hilvana extract-images`) |
 | | PDF a Word (.docx editable con tablas e imágenes; páginas a elegir) | — (también en la CLI: `hilvana to-word`, y en el MCP: `pdf_to_word`) |

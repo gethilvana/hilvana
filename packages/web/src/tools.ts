@@ -28,6 +28,7 @@ export const TOOLS: Tool[] = [
   { id: 'extract', group: 'convert', accept: 'pdf', single: true },
   { id: 'toword', group: 'convert', accept: 'pdf', single: true },
   { id: 'kdp', group: 'convert', accept: 'docs', single: true },
+  { id: 'coloring', group: 'convert', accept: 'images', single: false },
   { id: 'sign', group: 'mark', accept: 'docs', single: true },
   { id: 'form', group: 'mark', accept: 'pdf', single: true },
   { id: 'certify', group: 'mark', accept: 'docs', single: true },
@@ -106,6 +107,10 @@ export interface Options {
   kdpFit: boolean;
   /** Add blank pages up to KDP's minimum. */
   kdpPad: boolean;
+  /** Coloring book: each drawing on a right-hand page with a blank back. */
+  coloringSingleSided: boolean;
+  /** Coloring book: add blank pages up to KDP's minimum (on by default: a coloring book often has fewer than 24 drawings). */
+  coloringPad: boolean;
   /** Form tool: values the person typed or chose, by field name. Untouched fields are left as they are. */
   formValues: Record<string, FormValue>;
   /** Merge the filled form into the page so it can no longer be edited. */
@@ -194,6 +199,8 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     kdpInk: 'black-white',
     kdpFit: true,
     kdpPad: false,
+    coloringSingleSided: true,
+    coloringPad: true,
     formValues: {},
     formFlatten: false,
     imgFormat: 'jpg',
@@ -242,8 +249,8 @@ export function compactRange(pages: number[]): string {
 }
 
 const SUFFIX: Record<Lang, Partial<Record<ToolId, string>>> = {
-  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', redact: 'tachado', ocr: 'buscable', kdp: 'kdp', form: 'lleno', crop: 'recortado', flatten: 'aplanado', sanitize: 'saneado' },
-  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', redact: 'redacted', ocr: 'searchable', kdp: 'kdp', form: 'filled', crop: 'cropped', flatten: 'flattened', sanitize: 'sanitized' },
+  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', redact: 'tachado', ocr: 'buscable', kdp: 'kdp', coloring: 'kdp-colorear', form: 'lleno', crop: 'recortado', flatten: 'aplanado', sanitize: 'saneado' },
+  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', redact: 'redacted', ocr: 'searchable', kdp: 'kdp', coloring: 'kdp-coloring', form: 'filled', crop: 'cropped', flatten: 'flattened', sanitize: 'sanitized' },
 };
 
 /** Names of the extra inputs some tools use, and the new password for "protect" (never kept in Options). */
@@ -278,6 +285,13 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
       ...kdpSpec(o),
       ...(o.kdpFit ? {} : { fitMargins: false }),
       ...(o.kdpPad ? { padToMinimum: true } : {}),
+    }]);
+    case 'coloring': return base([{
+      op: 'kdpColoring',
+      ...kdpSpec(o),
+      files: names,
+      ...(o.coloringSingleSided ? {} : { singleSided: false }),
+      ...(o.coloringPad ? {} : { padToMinimum: false }),
     }]);
     case 'form': return base([{ op: 'fillForm', values: o.formValues, ...(o.formFlatten ? { flatten: true } : {}) }]);
     case 'metadata': return base([{ op: 'stripMetadata' }]);

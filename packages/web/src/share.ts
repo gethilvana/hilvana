@@ -38,13 +38,13 @@ export function shareProblem(recipe: Recipe): Exclude<ShareProblem, 'long'> | un
 
 /**
  * The copy of a recipe that goes in a link: its name, steps, output and goals, without the files
- * it was made with (merge and image steps take the files added, in order) and with the signature
+ * it was made with (merge, image and coloring-book steps take the files added, in order) and with the signature
  * image under a neutral name. Free text the person wrote (a stamp, a watermark) stays: it is part
  * of the recipe, and the share dialog shows it before the link is copied.
  */
 export function shareable(recipe: Recipe): Recipe {
   const steps = recipe.steps.map((s) => {
-    if ((s.op === 'merge' || s.op === 'fromImages') && 'files' in s) {
+    if ((s.op === 'merge' || s.op === 'fromImages' || s.op === 'kdpColoring') && 'files' in s) {
       const { files: _files, ...rest } = s;
       return rest;
     }
