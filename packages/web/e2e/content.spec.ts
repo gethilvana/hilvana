@@ -141,7 +141,7 @@ test('compression shows, before running, about how big each level would make the
   for (const name of ['Equilibrado', 'Fuerte', 'Máximo']) {
     await expect(level.locator('option', { hasText: name })).toHaveText(new RegExp(`^${name}: .* · ≈ [\\d.]+ (KB|MB) \\(−\\d+ %\\)$`));
   }
-  await expect(level.locator('option[value=balanced]')).toHaveValue('balanced');
+  await expect(level).toHaveValue('balanced'); // the default level stays selected
   // The estimate takes nothing from the person: the level they pick still runs as before.
   await level.selectOption('max');
   await runTool(page);
