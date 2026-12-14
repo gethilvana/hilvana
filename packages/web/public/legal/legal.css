@@ -42,7 +42,7 @@ a { color: var(--thread-strong); text-underline-offset: 0.15em; }
 a:hover { color: var(--ink); }
 :focus-visible { outline: 3px solid var(--thread); outline-offset: 2px; border-radius: 3px; }
 
-.top, .foot, main { max-width: 46rem; margin: 0 auto; padding-inline: 1.25rem; }
+.top, .foot, .more, main { max-width: 46rem; margin: 0 auto; padding-inline: 1.25rem; }
 .top {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem;
   padding-block: 1.25rem; border-bottom: 1px solid var(--rule-soft);
@@ -82,3 +82,9 @@ thead th { font-size: 0.8125rem; color: var(--ink-3); font-weight: 700; }
   background: var(--thread-strong); color: var(--linen); font-weight: 700; text-decoration: none;
 }
 .cta:hover { background: var(--ink); color: var(--linen); }
+/* Every other guide, under the page: two columns where there is room, each link easy to tap. */
+.more { padding-block: 0 2rem; }
+.more h2 { font-size: 1.33rem; margin: 0 0 0.75rem; }
+.more ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0 1.5rem; }
+.more li { margin: 0; }
+.more a { display: inline-block; padding-block: 0.6rem; min-height: 44px; }
