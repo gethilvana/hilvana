@@ -276,8 +276,8 @@ export function App() {
   }
 
   async function applyAdded(id: string, added: Awaited<ReturnType<Engine['add']>>, file?: File) {
-    if (added.error) return update(id, { status: added.needsPassword ? 'locked' : 'error', kind: added.kind, error: added.error, retryOnline: !!added.retryOnline });
-    const patch: Partial<Doc> = { status: 'ready', kind: added.kind, info: added.info, warnings: added.warnings, error: undefined, lossy: !!added.lossy };
+    if (added.error) return update(id, { status: added.needsPassword ? 'locked' : 'error', kind: added.kind, error: added.error, retryOnline: !!added.retryOnline, damaged: !!added.damaged });
+    const patch: Partial<Doc> = { status: 'ready', kind: added.kind, info: added.info, warnings: added.warnings, error: undefined, lossy: !!added.lossy, damaged: false };
     if (added.kind === 'image' && file) patch.imageUrl = URL.createObjectURL(file);
     if (added.preview) {
       try { patch.preview = await openPreview(added.preview); } catch { /* previews are optional */ }
@@ -296,7 +296,7 @@ export function App() {
   }
 
   const savedRecipe = recipes.find((r) => r.id === recipeId);
-  const usable = docs.filter((d) => d.status === 'ready' && d.kind && accepts(tool, d.kind));
+  const usable = docs.filter((d) => (d.status === 'ready' || (tool.id === 'repair' && d.damaged)) && d.kind && accepts(tool, d.kind));
   const reading = docs.some((d) => d.status === 'reading');
   const first = usable[0];
 

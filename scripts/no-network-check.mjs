@@ -1,6 +1,6 @@
 // Runs the whole engine with the network blocked (node --import ./scripts/deny-net.mjs): Word to PDF,
 // merge, number, stamp, sign with an image and with a certificate, compress (MozJPEG) and its size estimate, OCR (Tesseract, bundled models), redact,
-// protect and unlock, metadata, split, forms, KDP (prepare and coloring book), crop, flatten, sanitize, blank pages, deskew and image extraction (pdf.js WebAssembly decoders included). Prints one JSON line; the test reads it. Run `npm run build` first.
+// protect and unlock, metadata, split, forms, KDP (prepare and coloring book), crop, flatten, sanitize, blank pages, deskew, repair and image extraction (pdf.js WebAssembly decoders included). Prints one JSON line; the test reads it. Run `npm run build` first.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
@@ -15,6 +15,10 @@ const formPage = formDoc.addPage([612, 792]);
 formDoc.getForm().createTextField('nombre').addToPage(formPage, { x: 50, y: 700, width: 300, height: 20 });
 formDoc.getForm().createCheckBox('acepta').addToPage(formPage, { x: 50, y: 660, width: 15, height: 15 });
 const formBytes = await formDoc.save();
+// A damaged copy, built here too: junk before the header and the end cut off before the cross-reference table.
+const whole = fx('factura-noviembre.pdf');
+const cut = Buffer.from(whole).lastIndexOf('xref');
+const damagedBytes = new Uint8Array([...new TextEncoder().encode('basura\n'), ...whole.subarray(0, cut > 0 ? cut : whole.length - 40)]);
 let blocked = false;
 try { await fetch('https://example.com'); } catch (e) { blocked = e.code === 'HILVANA_NETWORK_DENIED'; }
 
@@ -32,12 +36,13 @@ const cases = {
   fillForm: [{ version: 1, steps: [{ op: 'fillForm', values: { nombre: 'José Peña', acepta: true }, flatten: true }] }, [['solicitud.pdf']]],
   kdp: [{ version: 1, steps: [{ op: 'kdpPrepare', binding: 'paperback', trim: '8.5x11', padToMinimum: true }] }, [['escaneo.pdf']]],
   kdpColoring: [{ version: 1, steps: [{ op: 'kdpColoring', binding: 'paperback', trim: '8.5x11' }] }, [['foto.png']]],
+  repair: [{ version: 1, steps: [{ op: 'repair' }, { op: 'numberPages' }] }, [['roto.pdf']]],
   cropFlattenSanitize: [{ version: 1, steps: [{ op: 'crop', auto: true }, { op: 'fillForm', values: { nombre: 'Ana' } }, { op: 'flatten' }, { op: 'sanitize' }] }, [['solicitud.pdf']]],
   blankDeskew: [{ version: 1, steps: [{ op: 'deskew' }, { op: 'removeBlank' }] }, [['escaneo.pdf']]],
 };
 for (const [name, [recipe, files]] of Object.entries(cases)) {
   try {
-    const res = await run(recipe, files.map(([f, password]) => ({ name: f, bytes: f === 'solicitud.pdf' ? formBytes : fx(f), ...(password ? { password } : {}) })), { confirmed: true, lang: 'en' });
+    const res = await run(recipe, files.map(([f, password]) => ({ name: f, bytes: f === 'solicitud.pdf' ? formBytes : f === 'roto.pdf' ? damagedBytes : fx(f), ...(password ? { password } : {}) })), { confirmed: true, lang: 'en' });
     results[name] = { ok: true, outputs: res.outputs.length, pages: res.pageCount };
   } catch (e) {
     results[name] = { ok: false, error: String(e.message).slice(0, 300) };

@@ -179,6 +179,19 @@ describe('protected PDFs', () => {
     expect(plain.code).toBe(0);
     expect(plain.err).toMatch(/no tiene contraseña ni restricciones/);
   });
+  it('repair recovers a file with junk before its header and leaves a healthy one alone', async () => {
+    const good = await fs.readFile(path.join(dir, 'a.pdf'));
+    const junk = new Uint8Array([...new TextEncoder().encode('basura\n'), ...good]);
+    await fs.writeFile(path.join(dir, 'roto.pdf'), junk);
+    const fixed = await hilvana('repair', 'roto.pdf', '-o', 'roto-ok.pdf');
+    expect(fixed.code).toBe(0);
+    expect(fixed.out).toMatch(/Se reparó "roto.pdf"/);
+    expect((await hilvana('inspect', 'roto-ok.pdf')).out).toMatch(/Páginas: \d/);
+    const healthy = await hilvana('repair', 'a.pdf', '-o', 'a-ok.pdf');
+    expect(healthy.code).toBe(0);
+    expect(healthy.out).toMatch(/no tenía nada que reparar/);
+    await expect(fs.access(path.join(dir, 'a-ok.pdf'))).rejects.toThrow();
+  });
 });
 
 describe('Amazon KDP', () => {

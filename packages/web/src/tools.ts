@@ -41,6 +41,7 @@ export const TOOLS: Tool[] = [
   { id: 'redact', group: 'reduce', accept: 'docs', single: true },
   { id: 'protect', group: 'reduce', accept: 'docs', single: true },
   { id: 'unlock', group: 'reduce', accept: 'pdf', single: true },
+  { id: 'repair', group: 'reduce', accept: 'pdf', single: true },
   { id: 'flatten', group: 'reduce', accept: 'pdf', single: true },
   { id: 'sanitize', group: 'reduce', accept: 'pdf', single: true },
   { id: 'agent', group: 'automate', accept: 'any', single: false },
@@ -260,8 +261,8 @@ export function compactRange(pages: number[]): string {
 }
 
 const SUFFIX: Record<Lang, Partial<Record<ToolId, string>>> = {
-  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', redact: 'tachado', ocr: 'buscable', kdp: 'kdp', coloring: 'kdp-colorear', form: 'lleno', crop: 'recortado', scans: 'limpio', flatten: 'aplanado', sanitize: 'saneado' },
-  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', redact: 'redacted', ocr: 'searchable', kdp: 'kdp', coloring: 'kdp-coloring', form: 'filled', crop: 'cropped', scans: 'cleaned', flatten: 'flattened', sanitize: 'sanitized' },
+  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', repair: 'reparado', redact: 'tachado', ocr: 'buscable', kdp: 'kdp', coloring: 'kdp-colorear', form: 'lleno', crop: 'recortado', scans: 'limpio', flatten: 'aplanado', sanitize: 'saneado' },
+  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', repair: 'repaired', redact: 'redacted', ocr: 'searchable', kdp: 'kdp', coloring: 'kdp-coloring', form: 'filled', crop: 'cropped', scans: 'cleaned', flatten: 'flattened', sanitize: 'sanitized' },
 };
 
 /** Names of the extra inputs some tools use, and the new password for "protect" (never kept in Options). */
@@ -335,6 +336,7 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
       ...(o.allowModify ? {} : { allowModify: false }),
     }]);
     case 'unlock': return base([{ op: 'unlock' }]);
+    case 'repair': return base([{ op: 'repair' }]);
     case 'redact': {
       const terms = redactTerms(o);
       const r = (n: number) => Math.round(n * 100) / 100;

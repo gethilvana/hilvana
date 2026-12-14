@@ -30,6 +30,8 @@ export type HilvanaErrorCode =
   | 'FORM_UNKNOWN_OPTION'
   | 'FORM_MIXED_SCRIPTS'
   | 'CROP_TOO_SMALL'
+  /** A damaged PDF in which not a single page could be recovered. */
+  | 'UNREPAIRABLE'
   /** The OCR engine or a language model could not be downloaded (offline, before its first use). */
   | 'OCR_ASSETS_UNAVAILABLE'
   /** The fonts for converting Word could not be downloaded (offline, before their first use). */

@@ -70,6 +70,7 @@ Detalle en el análisis de competencia v1.0 (documento del proyecto).
 - [x] F-28 Extraer imágenes: JPEG tal cual, el resto en PNG con transparencia; JBIG2, CCITT y JPEG 2000 con pdf.js. Web y CLI (0.21.0). No es paso de receta ni herramienta del MCP: produce imágenes, y el agente no debe recibirlas
 - [x] Robustez: las 11 operaciones del motor terminan con los 200 PDF reales del corpus de pdf.js (0.21.1)
 - [x] F-09 Renombrar con patrones: `{n}`, `{date:…}`, `{pages}`, `{part}`, `{title}` y `{field:campo}` en el nombre de salida; en la web, campo «Nombre de los archivos» en Mis recetas (0.22.0)
+- [ ] F-33 Reparar PDF dañados: paso `repair`, `hilvana repair`, MCP y herramienta «Reparar PDF» en la web. Reconstruye la tabla de referencias, recupera archivos cortados, datos antes del encabezado, árboles de páginas rotos y contenido comprimido truncado, y dice qué páginas faltan, quedan en blanco o incompletas. No recupera objetos guardados dentro de un flujo de objetos perdido ni imágenes o fuentes dañadas
 - [x] F-23 HEIC a PDF, en la web y con el decodificador del navegador o del sistema (Safari; Chrome y Edge con HEVC por hardware). Sin bibliotecas LGPL ni decodificador HEVC propio. La CLI y el MCP responden `HEIC_NOT_SUPPORTED` (0.23.0). Detalle en [`docs/web.md`](web.md#fotos-heic-iphone)
 
 ## Motor de Word · Pendientes de la auditoría del 24 de noviembre

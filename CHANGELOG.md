@@ -2,6 +2,14 @@
 
 ## Sin publicar · Unreleased
 
+**Repair damaged PDFs (F-33), in the browser.** A new tool, **Reparar PDF** / **Repair PDF** (`#/repair`), a recipe step, `repair`, and `hilvana repair` recover the pages of a PDF that does not open, and save a clean copy. Nothing leaves the device.
+
+- It rebuilds a broken or missing cross-reference table (classic tables and cross-reference streams), skips junk before the `%PDF-` header, recovers files cut off at the end, rebuilds a broken page tree from the pages it finds, and decodes what it can of a truncated compressed page, closing its text and graphics so the rest still draws.
+- It says what it did and what it could not do: pages missing from the file (against the count the file declared), pages left blank because their content was lost, pages only partly recovered, and pages whose size had to be guessed. A healthy PDF comes back as it is, with no copy (`unchanged`).
+- What it cannot recover: objects kept inside an object stream that was itself lost (often the case for files cut before their middle), damaged pictures and fonts (kept as they are), encrypted files that are also damaged, and the order of pages found outside the page tree is a guess. A repaired copy of a signed PDF is no longer signed.
+- In the web, a PDF that does not open is marked damaged, with a pointer to the new tool, instead of only an error; only that tool takes it.
+- The integrated agent's planner does not offer `repair` yet (`PLANNER_LATER_OPS`); recipes, the CLI and MCP take it. The no-network check runs a repair too.
+
 **Compression shows how big each level would make the file, before running.** The compress tool's level list reads, for instance, "Equilibrado: imágenes a 150 ppp · ≈ 1.2 MB (−68 %)", worked out in the browser with the same code that compresses (`estimateCompression` in @hilvana/core; method in `docs/compression.md`). The lossless size is exact; lossy levels are measured on as many images as fit in about 3 seconds, largest first, and scaled to the rest, and the page says whether the sizes are close or an estimate. A file with no photos to reduce says so, and a target below what the maximum level reaches is flagged. `scripts/no-network-check.mjs` runs the estimate with the network blocked.
 
 **Remove blank pages and straighten scans.** A new tool, **Páginas en blanco y escaneos torcidos** / **Blank pages and slanted scans** (`#/scans`), and two recipe steps, `removeBlank` and `deskew`, all on the device.

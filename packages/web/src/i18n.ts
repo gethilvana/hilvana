@@ -7,7 +7,7 @@ export type ToolId =
   | 'merge' | 'pages' | 'split' | 'rotate' | 'crop' | 'scans'
   | 'word' | 'images' | 'ocr' | 'kdp' | 'coloring' | 'toimages' | 'extract' | 'toword'
   | 'sign' | 'form' | 'certify' | 'stamp' | 'number' | 'watermark'
-  | 'compress' | 'metadata' | 'redact' | 'protect' | 'unlock' | 'flatten' | 'sanitize'
+  | 'compress' | 'metadata' | 'redact' | 'protect' | 'unlock' | 'repair' | 'flatten' | 'sanitize'
   | 'recipes' | 'agent';
 
 interface ToolText {
@@ -566,6 +566,7 @@ const es = {
     protect: { name: 'Proteger con contraseña', purpose: 'Cifra el PDF para que solo se abra con una contraseña, o limita lo que se puede hacer con él.', action: 'Proteger PDF', busy: 'Protegiendo…' },
     unlock: { name: 'Quitar contraseña', purpose: 'Guarda una copia del PDF sin contraseña ni restricciones (por ejemplo, un extracto que no deja copiar o imprimir). No cambia nada más.', action: 'Quitar protección', busy: 'Desbloqueando…' },
     flatten: { name: 'Aplanar formularios', purpose: 'Convierte formularios y comentarios en parte de la página, para que se vean igual pero ya no se puedan editar. Útil antes de enviar un documento lleno o firmado.', action: 'Aplanar PDF', busy: 'Aplanando…' },
+    repair: { name: 'Reparar PDF', purpose: 'Recupera las páginas de un PDF dañado o cortado (por ejemplo, una descarga incompleta o un archivo que tu lector no abre) y guarda una copia limpia. Te dice qué se recuperó y qué no.', action: 'Reparar', busy: 'Reparando…' },
     sanitize: { name: 'Sanear PDF', purpose: 'Quita lo que puede actuar por su cuenta: scripts, archivos adjuntos y enlaces a sitios externos. Útil antes de abrir o reenviar un PDF que no conoces.', action: 'Sanear PDF', busy: 'Saneando…' },
   } satisfies Record<ToolId, ToolText>,
 };
@@ -1121,6 +1122,7 @@ const en: Strings = {
     protect: { name: 'Password protect', purpose: 'Encrypt the PDF so it only opens with a password, or limit what can be done with it.', action: 'Protect PDF', busy: 'Protecting…' },
     unlock: { name: 'Remove password', purpose: 'Save a copy of the PDF without its password or restrictions (for example, a statement that blocks copying or printing). Nothing else changes.', action: 'Remove protection', busy: 'Unlocking…' },
     flatten: { name: 'Flatten forms', purpose: 'Turn forms and comments into part of the page, so they look the same but can no longer be edited. Useful before sending a filled-in or signed document.', action: 'Flatten PDF', busy: 'Flattening…' },
+    repair: { name: 'Repair PDF', purpose: 'Recover the pages of a damaged or cut-off PDF (for example, an incomplete download or a file your reader will not open) and save a clean copy. It tells you what was recovered and what was not.', action: 'Repair', busy: 'Repairing…' },
     sanitize: { name: 'Sanitize PDF', purpose: 'Remove what can act on its own: scripts, attached files and links to outside sites. Useful before opening or forwarding a PDF you do not know.', action: 'Sanitize PDF', busy: 'Sanitizing…' },
   },
 };

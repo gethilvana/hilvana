@@ -84,6 +84,23 @@ function message(err: unknown, lang: Lang, name = ''): string {
   return String((err as Error)?.message ?? err);
 }
 
+/** "%PDF-" within the first kilobyte: what readers accept, and what a broken download or a mail gateway leaves. */
+function pdfHeaderNear(bytes: Uint8Array): boolean {
+  const end = Math.min(bytes.length - 5, 1024);
+  for (let i = 1; i < end; i++) {
+    if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46 && bytes[i + 4] === 0x2d) return true;
+  }
+  return false;
+}
+
+async function repairable(bytes: Uint8Array): Promise<boolean> {
+  try {
+    return (await core.repair(bytes)).report.repaired;
+  } catch {
+    return false;
+  }
+}
+
 function post(msg: FromWorker, transfer: Transferable[] = []) {
   self.postMessage(msg, transfer);
 }
@@ -97,7 +114,8 @@ async function handle(msg: ToWorker): Promise<void> {
       estimates.delete(msg.id);
       const file = files.get(msg.id);
       if (!file) return;
-      const kind = kindOf(file.bytes);
+      // A PDF with something before its header is still a PDF, only a damaged one.
+      const kind = kindOf(file.bytes) === 'other' && pdfHeaderNear(file.bytes) ? 'pdf' : kindOf(file.bytes);
       try {
         if (kind === 'pdf') {
           // Protected PDFs are unlocked here, once; the worker keeps the unlocked copy, so recipes
@@ -122,6 +140,10 @@ async function handle(msg: ToWorker): Promise<void> {
       } catch (err) {
         const needsPassword = err instanceof HilvanaError && (err.code === 'PASSWORD_REQUIRED' || err.code === 'WRONG_PASSWORD');
         const retryOnline = err instanceof HilvanaError && err.code === 'WORD_FONTS_UNAVAILABLE';
+        // A PDF that does not open is offered to "Repair PDF" when the repair can recover pages from it.
+        if (kind === 'pdf' && !needsPassword && await repairable(file.original)) {
+          return post({ type: 'added', id: msg.id, kind, error: t(msg.lang, 'DAMAGED_PDF', { name: file.name }), damaged: true });
+        }
         return post({ type: 'added', id: msg.id, kind, error: message(err, msg.lang, file.name), needsPassword, ...(retryOnline ? { retryOnline } : {}) });
       }
     }

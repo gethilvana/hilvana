@@ -14,6 +14,10 @@ export const MergeStep = z.object({
 export const UnlockStep = z.object({ op: z.literal('unlock') }).strict()
   .describe('First step, one PDF input: the document as it is, without encryption or usage restrictions. Files that need a password are opened with the password given with that input on the person\'s device, never in the recipe.');
 
+/** Source step for a single damaged PDF: a repaired, clean copy of it. */
+export const RepairStep = z.object({ op: z.literal('repair') }).strict()
+  .describe('First step, one PDF input: repairs a damaged PDF (broken cross-reference table, missing trailer, a file cut short, a broken page tree, content that no longer decompresses whole) and continues with the clean copy. The run reports what was recovered and what was lost. A file with nothing to repair stays as it is.');
+
 export const FromImagesStep = z.object({
   op: z.literal('fromImages'),
   files: z.array(z.string()).min(1).optional().describe('Image input names (PNG/JPEG). Defaults to every image input.'),
@@ -189,6 +193,7 @@ export const SanitizeStep = z.object({
 export const Step = z.discriminatedUnion('op', [
   MergeStep,
   UnlockStep,
+  RepairStep,
   FromImagesStep,
   SelectStep,
   RemoveStep,
@@ -260,7 +265,7 @@ export function isDestructive(step: Step): boolean {
  * Steps the integrated agent's planner does not offer yet: the agent harness has not measured them, and
  * the prompt it measured is pinned (docs/agent-benchmark.md). They still run in recipes, the CLI and MCP.
  */
-export const PLANNER_LATER_OPS = new Set<Step['op']>(['fillForm', 'crop', 'flatten', 'sanitize', 'kdpColoring', 'removeBlank', 'deskew']);
+export const PLANNER_LATER_OPS = new Set<Step['op']>(['fillForm', 'crop', 'flatten', 'sanitize', 'kdpColoring', 'removeBlank', 'deskew', 'repair']);
 
 /** Steps that produce the final file(s); a recipe can end with at most one of them. */
 export const FINAL_OPS = new Set<Step['op']>(['split', 'protect', 'signDigital']);
