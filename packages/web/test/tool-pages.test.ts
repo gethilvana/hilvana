@@ -18,6 +18,21 @@ describe('tool pages', () => {
       'firmar-pdf/index.html', 'en/sign-pdf/index.html',
       'interior-libro-kdp/index.html', 'en/kdp-book-interior/index.html',
       'comprobar-que-no-se-suben/index.html', 'en/check-files-stay-local/index.html',
+      'dividir-pdf/index.html', 'en/split-pdf/index.html',
+      'jpg-a-pdf/index.html', 'en/jpg-to-pdf/index.html',
+      'pdf-a-jpg/index.html', 'en/pdf-to-jpg/index.html',
+      'ocr-pdf/index.html', 'en/ocr-pdf/index.html',
+      'tachar-datos-pdf/index.html', 'en/redact-pdf/index.html',
+      'quitar-contrasena-pdf/index.html', 'en/remove-pdf-password/index.html',
+      'proteger-pdf/index.html', 'en/password-protect-pdf/index.html',
+      'rellenar-formulario-pdf/index.html', 'en/fill-pdf-form/index.html',
+      'numerar-paginas-pdf/index.html', 'en/add-page-numbers-pdf/index.html',
+      'marca-de-agua-pdf/index.html', 'en/watermark-pdf/index.html',
+      'word-a-pdf/index.html', 'en/word-to-pdf/index.html',
+      'rotar-pdf/index.html', 'en/rotate-pdf/index.html',
+      'recortar-pdf/index.html', 'en/crop-pdf/index.html',
+      'extraer-paginas-pdf/index.html', 'en/extract-pdf-pages/index.html',
+      'extraer-imagenes-pdf/index.html', 'en/extract-images-from-pdf/index.html',
     ]);
   });
 
@@ -63,6 +78,21 @@ describe('tool pages', () => {
     expect(html('comprobar-que-no-se-suben/index.html')).not.toContain('class="cta"');
   });
 
+  it('names the main guides in the header and lists every other guide under the page', () => {
+    for (const info of TOOL_PAGES) {
+      for (const lang of ['es', 'en'] as const) {
+        const page = html(`${info.path[lang]}index.html`);
+        const header = /<header class="top">[\s\S]*?<\/header>/.exec(page)![0];
+        const more = /<nav class="more"[\s\S]*?<\/nav>/.exec(page)![0];
+        for (const p of TOOL_PAGES) {
+          const listed = new RegExp(`href="(?:\\.\\./)+${p.path[lang]}"`);
+          expect(listed.test(header), `${info.path[lang]} header: ${p.id}`).toBe(Boolean(p.featured) || p === info);
+          expect(listed.test(more), `${info.path[lang]} more: ${p.id}`).toBe(!p.featured && p !== info);
+        }
+      }
+    }
+  });
+
   it('maps the links written in the Markdown files', () => {
     expect(linkMap('es', 1)('firmar-pdf.md')).toBe('../firmar-pdf/');
     expect(linkMap('en', 2)('firmar-pdf.md')).toBe('../../en/sign-pdf/');
@@ -93,7 +123,11 @@ describe('tool pages', () => {
   });
   it('is linked from the app\'s footer, in the app\'s language', () => {
     for (const lang of ['es', 'en'] as const) {
-      expect(strings[lang].guideLinks.map(([href]) => href)).toEqual(TOOL_PAGES.map((p) => `./${p.path[lang]}`));
+      // the main guides, then one link to the list of all of them on the product page
+      expect(strings[lang].guideLinks.map(([href]) => href)).toEqual([
+        ...TOOL_PAGES.filter((p) => p.featured).map((p) => `./${p.path[lang]}`),
+        lang === 'es' ? './acerca/#guias' : './en/about/#guias',
+      ]);
       // named apart from the tools, so a link's name says where it goes
       const tools = new Set(Object.values(strings[lang].tools_).map((t) => t.name));
       for (const [, name] of strings[lang].guideLinks) expect(tools.has(name), name).toBe(false);

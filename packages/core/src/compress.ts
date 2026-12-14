@@ -88,6 +88,102 @@ export async function compress(bytes: PdfBytes, opts: CompressOptions = {}): Pro
   return result;
 }
 
+export interface CompressionEstimate {
+  /** Size of the file now, in bytes. */
+  before: number;
+  /**
+   * Expected size per level, in bytes, never more than `before` (compression returns the original
+   * when nothing makes it smaller). `lossless` is exact; the others are estimates unless `exact`.
+   */
+  levels: Record<CompressionLevel, number>;
+  images: {
+    /** Images that compression could recompress (not counting soft masks or images it leaves as they are). */
+    eligible: number;
+    /** Of those, how many were encoded for the estimate; the rest follow their bytes-weighted ratio. */
+    measured: number;
+  };
+  /** True when every eligible image was measured: the figures then match compression within a few bytes. */
+  exact: boolean;
+}
+
+export interface EstimateOptions {
+  /** Most images to decode and encode (the largest first). Default 24; the time budget usually stops it first. */
+  maxImages?: number;
+  /** Stop measuring more images after this many milliseconds (at least one is always measured). Default 3000. */
+  timeBudgetMs?: number;
+}
+
+/**
+ * Expected size of the file at each compression level, computed on this device without writing the
+ * compressed file. The lossless clean-up runs for real (its size is exact); then the largest images,
+ * which make up most of the bytes, are decoded once and encoded at each level exactly as compression
+ * would; images left unmeasured are assumed to shrink like the measured ones, by bytes.
+ */
+export async function estimateCompression(bytes: PdfBytes, opts: EstimateOptions = {}): Promise<CompressionEstimate> {
+  const started = Date.now();
+  const maxImages = opts.maxImages ?? 24;
+  const budget = opts.timeBudgetMs ?? 3000;
+  const before = bytes.byteLength;
+  const doc = await load(bytes);
+  const usage = measureImageUsage(doc);
+  const fallback = Math.max(...doc.getPages().map((p) => Math.max(p.getWidth(), p.getHeight())), 612);
+  const smasks = new Set<string>();
+  const candidates: { ref: PDFRef; img: PDFRawStream }[] = [];
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (obj instanceof PDFRawStream) {
+      const sm = obj.dict.get(PDFName.of('SMask'));
+      if (sm instanceof PDFRef) smasks.add(sm.toString());
+    }
+  }
+  for (const [ref, obj] of doc.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFRawStream) || obj.dict.get(PDFName.of('Subtype')) !== PDFName.of('Image')) continue;
+    if (smasks.has(ref.toString()) || !recompressible(doc, obj)) continue;
+    candidates.push({ ref, img: obj });
+  }
+
+  // The lossless result, exactly as compression makes it. The image objects kept above are the originals.
+  deflateUncompressedStreams(doc);
+  dropSignatures(doc);
+  removeUnreachable(doc);
+  const lossless = (await doc.save({ useObjectStreams: true })).byteLength;
+  const sizeNow = (ref: PDFRef | undefined) => {
+    const o = ref ? doc.context.lookup(ref) : undefined;
+    return o instanceof PDFRawStream ? o.contents.length : 0;
+  };
+  const eligible = candidates
+    .filter((c) => doc.context.lookup(c.ref) !== undefined) // unreachable images are dropped anyway
+    .map((c) => ({ ...c, size: sizeNow(c.ref) }))
+    .sort((a, b) => b.size - a.size);
+
+  type Lossy = Exclude<CompressionLevel, 'lossless'>;
+  const lossy = Object.keys(LEVELS) as Lossy[];
+  const delta: Record<Lossy, number> = { balanced: 0, strong: 0, max: 0 };
+  let measuredBytes = 0;
+  let measured = 0;
+  for (const c of eligible) {
+    if (measured >= maxImages || (measured > 0 && Date.now() - started > budget)) break;
+    measured++;
+    measuredBytes += c.size;
+    const decoded = decodeImage(doc, c.img);
+    if (!decoded) continue; // left as it is: no change at any level
+    const maskSize = sizeNow(decoded.smaskRef);
+    for (const level of lossy) {
+      const enc = await encodeImage(decoded, LEVELS[level], usage.get(c.ref.toString()) ?? { w: fallback, h: fallback }, c.img.contents.length);
+      if (!enc) continue;
+      delta[level] += enc.data.length - c.size;
+      if (enc.mask) delta[level] += maskStream(doc, enc).contents.length - maskSize;
+    }
+  }
+  const unmeasuredBytes = eligible.slice(measured).reduce((n, c) => n + c.size, 0);
+  const levels = { lossless: Math.min(lossless, before) } as Record<CompressionLevel, number>;
+  for (const level of lossy) {
+    // Images not measured shrink like the measured ones: the same share of their bytes.
+    const extra = measuredBytes > 0 ? (delta[level] / measuredBytes) * unmeasuredBytes : 0;
+    levels[level] = Math.min(before, Math.max(0, Math.round(lossless + delta[level] + extra)));
+  }
+  return { before, levels, images: { eligible: eligible.length, measured }, exact: measured === eligible.length };
+}
+
 async function compressAt(input: PdfBytes, settings: { dpi: number; quality: number } | null): Promise<{ bytes: PdfBytes; report: CompressionReport }> {
   const doc = await load(input);
   const images = { found: 0, recompressed: 0, downsampled: 0, skipped: 0 };
@@ -497,44 +593,94 @@ function fromRgba(rgba: Uint8Array, channels: number): Uint8Array {
   return out;
 }
 
-async function recompressImage(
-  doc: PDFDocument,
-  ref: PDFRef,
-  img: PDFRawStream,
-  target: { dpi: number; quality: number },
-  displayed: { w: number; h: number },
-): Promise<'skipped' | 'recompressed' | 'downsampled'> {
+/** An image decoded to raw samples, ready to be encoded at any level. */
+interface DecodedImage {
+  W: number;
+  H: number;
+  ch: 1 | 3;
+  isJpeg: boolean;
+  px: Uint8Array;
+  /** Samples of the soft mask, when it has the image's size and can be resized with it (decoded on first use). */
+  maskOf: () => Uint8Array | undefined;
+  smaskRef?: PDFRef;
+}
+
+/** The cheap checks that decide whether an image can be recompressed at all, without decoding it. */
+function recompressible(doc: PDFDocument, img: PDFRawStream): boolean {
   const d = img.dict;
   const W = d.lookupMaybe(PDFName.of('Width'), PDFNumber)?.asNumber() ?? 0;
   const H = d.lookupMaybe(PDFName.of('Height'), PDFNumber)?.asNumber() ?? 0;
   const bpc = d.lookupMaybe(PDFName.of('BitsPerComponent'), PDFNumber)?.asNumber();
   const f = filters(d);
-  if (W * H < 64 * 64 || img.contents.length < 16 * 1024) return 'skipped';
-  if (d.get(PDFName.of('ImageMask')) || d.get(PDFName.of('Decode')) || d.get(PDFName.of('Mask'))) return 'skipped';
+  if (W * H < 64 * 64 || img.contents.length < 16 * 1024) return false;
+  if (d.get(PDFName.of('ImageMask')) || d.get(PDFName.of('Decode')) || d.get(PDFName.of('Mask'))) return false;
   const ch = components(doc, d.get(PDFName.of('ColorSpace')));
-  if (!ch || bpc !== 8) return 'skipped';
+  if (!ch || bpc !== 8) return false;
   // A JPEG, possibly wrapped in other filters: some producers deflate it once more, others (ReportLab)
   // wrap it in ASCII85 or ASCIIHex text. The wrapping is undone and the JPEG recompressed like any other.
   const isJpeg = f[f.length - 1] === '/DCTDecode';
-  if (!isJpeg && f.some((x) => !TEXT_AND_LOSSLESS.has(x))) return 'skipped';
+  return isJpeg || f.every((x) => TEXT_AND_LOSSLESS.has(x));
+}
 
-  // Decode to raw samples.
+function decodeImage(doc: PDFDocument, img: PDFRawStream): DecodedImage | undefined {
+  if (!recompressible(doc, img)) return undefined;
+  const d = img.dict;
+  const W = d.lookup(PDFName.of('Width'), PDFNumber).asNumber();
+  const H = d.lookup(PDFName.of('Height'), PDFNumber).asNumber();
+  const ch = components(doc, d.get(PDFName.of('ColorSpace'))) as 1 | 3;
+  const f = filters(d);
+  const isJpeg = f[f.length - 1] === '/DCTDecode';
   let px: Uint8Array | undefined;
   if (isJpeg) {
     try {
       const jpegBytes = decodeFilters(img, f.length - 1);
-      if (!jpegBytes) return 'skipped';
+      if (!jpegBytes) return undefined;
       const decoded = jpeg.decode(jpegBytes, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 1024, maxResolutionInMP: 200 });
-      if (decoded.width !== W || decoded.height !== H) return 'skipped';
+      if (decoded.width !== W || decoded.height !== H) return undefined;
       px = fromRgba(decoded.data, ch);
     } catch {
-      return 'skipped';
+      return undefined;
     }
   } else {
     px = decodeStream(img);
-    if (!px || px.length < W * H * ch) return 'skipped';
+    if (!px || px.length < W * H * ch) return undefined;
   }
+  const smaskRef = d.get(PDFName.of('SMask'));
+  let mask: Uint8Array | null | undefined;
+  const maskOf = () => {
+    if (mask !== undefined) return mask ?? undefined;
+    mask = null;
+    const sm = smaskRef instanceof PDFRef ? doc.context.lookup(smaskRef) : undefined;
+    if (!(sm instanceof PDFRawStream)) return undefined;
+    const mw = sm.dict.lookupMaybe(PDFName.of('Width'), PDFNumber)?.asNumber();
+    const mh = sm.dict.lookupMaybe(PDFName.of('Height'), PDFNumber)?.asNumber();
+    const mbpc = sm.dict.lookupMaybe(PDFName.of('BitsPerComponent'), PDFNumber)?.asNumber();
+    const mpx = mbpc === 8 && mw === W && mh === H ? decodeStream(sm) : undefined;
+    if (mpx && mpx.length >= W * H) mask = mpx;
+    return mask ?? undefined;
+  };
+  return { W, H, ch, isJpeg, px: px.subarray(0, W * H * ch), maskOf, smaskRef: smaskRef instanceof PDFRef ? smaskRef : undefined };
+}
 
+interface EncodedImage {
+  data: Uint8Array;
+  filter: 'DCTDecode' | 'FlateDecode';
+  /** Set when the encoder changed the color space (the fallback writes gray images as RGB). */
+  rgb: boolean;
+  nw: number;
+  nh: number;
+  /** Samples of the soft mask resized with the image. */
+  mask?: Uint8Array;
+}
+
+/** Encodes a decoded image for one level, or undefined when the result would not be clearly smaller than `original` bytes. */
+async function encodeImage(
+  img: DecodedImage,
+  target: { dpi: number; quality: number },
+  displayed: { w: number; h: number },
+  original: number,
+): Promise<EncodedImage | undefined> {
+  const { W, H, ch, isJpeg, px } = img;
   // Target size from the largest size the image is drawn at.
   const needW = Math.ceil((displayed.w / 72) * target.dpi);
   const needH = Math.ceil((displayed.h / 72) * target.dpi);
@@ -542,59 +688,58 @@ async function recompressImage(
   let nw = W, nh = H;
   if (scale < 0.9) { nw = Math.max(1, Math.round(W * scale)); nh = Math.max(1, Math.round(H * scale)); }
 
-  // A soft mask (transparency) must follow the image size.
-  const smaskRef = d.get(PDFName.of('SMask'));
-  let newMask: PDFRawStream | undefined;
-  if (smaskRef instanceof PDFRef && (nw !== W || nh !== H)) {
-    const sm = doc.context.lookup(smaskRef);
-    const mw = sm instanceof PDFRawStream ? sm.dict.lookupMaybe(PDFName.of('Width'), PDFNumber)?.asNumber() : undefined;
-    const mh = sm instanceof PDFRawStream ? sm.dict.lookupMaybe(PDFName.of('Height'), PDFNumber)?.asNumber() : undefined;
-    const mbpc = sm instanceof PDFRawStream ? sm.dict.lookupMaybe(PDFName.of('BitsPerComponent'), PDFNumber)?.asNumber() : undefined;
-    const mpx = sm instanceof PDFRawStream && mbpc === 8 && mw === W && mh === H ? decodeStream(sm) : undefined;
-    if (!mpx || mpx.length < W * H) { nw = W; nh = H; }
-    else {
-      newMask = doc.context.flateStream(downsample(mpx, W, H, 1, nw, nh), {
-        Type: 'XObject', Subtype: 'Image', Width: nw, Height: nh, ColorSpace: 'DeviceGray', BitsPerComponent: 8,
-      }) as unknown as PDFRawStream;
-    }
+  // A soft mask (transparency) must follow the image size; one that cannot be resized keeps the image at its size.
+  let mask: Uint8Array | undefined;
+  if (img.smaskRef && (nw !== W || nh !== H)) {
+    const samples = img.maskOf();
+    if (!samples) { nw = W; nh = H; }
+    else mask = downsample(samples, W, H, 1, nw, nh);
   }
 
-  const resized = nw !== W || nh !== H ? downsample(px.subarray(0, W * H * ch), W, H, ch, nw, nh) : px.subarray(0, W * H * ch);
+  const resized = nw !== W || nh !== H ? downsample(px, W, H, ch, nw, nh) : px;
   const sameSize = nw === W && nh === H;
   // JPEG sources stay JPEG. Otherwise compare: lossless keeps text and edges crisp (screenshots,
   // charts, logos), so it wins unless JPEG is much smaller, which happens with real photos.
   const jpegOut = isJpeg || looksLikePhoto(resized, ch)
-    ? await encodeJpegBest(resized, nw, nh, ch as 1 | 3, target.quality)
+    ? await encodeJpegBest(resized, nw, nh, ch, target.quality)
     : undefined;
   const flateData = !isJpeg && !(sameSize && jpegOut === undefined) ? zlibSync(resized, { level: 9 }) : undefined;
-  if (!jpegOut && !flateData) return 'skipped';
+  if (!jpegOut && !flateData) return undefined;
   const useJpeg = !!jpegOut && (!flateData || flateData.length > jpegOut.data.length * 1.5);
+  const data = useJpeg ? jpegOut!.data : flateData!;
+  if (data.length >= original * 0.95) return undefined;
+  return { data, filter: useJpeg ? 'DCTDecode' : 'FlateDecode', rgb: useJpeg && jpegOut!.components !== ch, nw, nh, mask };
+}
 
-  let encoded: Uint8Array;
-  let filter: string;
-  let colorSpace: PDFObject = d.get(PDFName.of('ColorSpace'))!;
-  if (useJpeg) {
-    encoded = jpegOut!.data;
-    filter = 'DCTDecode';
-    // The fallback encoder writes 3-channel JPEGs even for gray images.
-    if (jpegOut!.components !== ch) colorSpace = PDFName.of('DeviceRGB');
-  } else {
-    encoded = flateData!;
-    filter = 'FlateDecode';
-  }
-  if (encoded.length >= img.contents.length * 0.95) return 'skipped';
+function maskStream(doc: PDFDocument, enc: EncodedImage): PDFRawStream {
+  return doc.context.flateStream(enc.mask!, {
+    Type: 'XObject', Subtype: 'Image', Width: enc.nw, Height: enc.nh, ColorSpace: 'DeviceGray', BitsPerComponent: 8,
+  }) as unknown as PDFRawStream;
+}
 
-  const dict: Record<string, unknown> = { Type: 'XObject', Subtype: 'Image', Width: nw, Height: nh, BitsPerComponent: 8, Filter: filter };
-  const stream = doc.context.stream(encoded, dict as never);
-  stream.dict.set(PDFName.of('ColorSpace'), colorSpace);
-  if (smaskRef instanceof PDFRef) {
-    stream.dict.set(PDFName.of('SMask'), smaskRef);
-    if (newMask) doc.context.assign(smaskRef, newMask);
+async function recompressImage(
+  doc: PDFDocument,
+  ref: PDFRef,
+  img: PDFRawStream,
+  target: { dpi: number; quality: number },
+  displayed: { w: number; h: number },
+): Promise<'skipped' | 'recompressed' | 'downsampled'> {
+  const decoded = decodeImage(doc, img);
+  if (!decoded) return 'skipped';
+  const enc = await encodeImage(decoded, target, displayed, img.contents.length);
+  if (!enc) return 'skipped';
+  const d = img.dict;
+  const dict: Record<string, unknown> = { Type: 'XObject', Subtype: 'Image', Width: enc.nw, Height: enc.nh, BitsPerComponent: 8, Filter: enc.filter };
+  const stream = doc.context.stream(enc.data, dict as never);
+  stream.dict.set(PDFName.of('ColorSpace'), enc.rgb ? PDFName.of('DeviceRGB') : d.get(PDFName.of('ColorSpace'))!);
+  if (decoded.smaskRef) {
+    stream.dict.set(PDFName.of('SMask'), decoded.smaskRef);
+    if (enc.mask) doc.context.assign(decoded.smaskRef, maskStream(doc, enc));
   }
   const interp = d.get(PDFName.of('Interpolate'));
   if (interp) stream.dict.set(PDFName.of('Interpolate'), interp);
   doc.context.assign(ref, stream);
-  return nw !== W || nh !== H ? 'downsampled' : 'recompressed';
+  return enc.nw !== decoded.W || enc.nh !== decoded.H ? 'downsampled' : 'recompressed';
 }
 
 /* ------------------------------------------------------------------ lossless clean-up */

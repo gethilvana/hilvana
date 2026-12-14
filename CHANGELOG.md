@@ -10,6 +10,8 @@
 - In the web, a PDF that does not open is marked damaged, with a pointer to the new tool, instead of only an error; only that tool takes it.
 - The integrated agent's planner does not offer `repair` yet (`PLANNER_LATER_OPS`); recipes, the CLI and MCP take it. The no-network check runs a repair too.
 
+**Compression shows how big each level would make the file, before running.** The compress tool's level list reads, for instance, "Equilibrado: imágenes a 150 ppp · ≈ 1.2 MB (−68 %)", worked out in the browser with the same code that compresses (`estimateCompression` in @hilvana/core; method in `docs/compression.md`). The lossless size is exact; lossy levels are measured on as many images as fit in about 3 seconds, largest first, and scaled to the rest, and the page says whether the sizes are close or an estimate. A file with no photos to reduce says so, and a target below what the maximum level reaches is flagged. `scripts/no-network-check.mjs` runs the estimate with the network blocked.
+
 **Coloring book interiors for Amazon KDP, from drawings.** A new tool, **Libro para colorear (KDP)** / **Coloring book (KDP)** (`#/coloring`), and a new recipe step, `kdpColoring`, turn PNG or JPEG drawings into a print-ready interior, in the browser.
 
 - Each drawing goes on a right-hand page with a blank back by default (`singleSided`), so marker that soaks through doesn't spoil the next one; blank pages are added up to KDP's minimum by default (`padToMinimum`) and always to an even count.
