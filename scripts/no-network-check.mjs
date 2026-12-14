@@ -1,11 +1,11 @@
 // Runs the whole engine with the network blocked (node --import ./scripts/deny-net.mjs): Word to PDF,
-// merge, number, stamp, sign with an image and with a certificate, compress (MozJPEG), OCR (Tesseract, bundled models), redact,
+// merge, number, stamp, sign with an image and with a certificate, compress (MozJPEG) and its size estimate, OCR (Tesseract, bundled models), redact,
 // protect and unlock, metadata, split, forms, KDP (prepare and coloring book), crop, flatten, sanitize, blank pages, deskew and image extraction (pdf.js WebAssembly decoders included). Prints one JSON line; the test reads it. Run `npm run build` first.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
 import { run } from '@hilvana/recipes';
-import { extractImages, pdfToWord } from '@hilvana/core';
+import { estimateCompression, extractImages, pdfToWord } from '@hilvana/core';
 
 const fx = (name) => readFileSync(fileURLToPath(new URL(name.endsWith('.p12') ? `../packages/core/test/fixtures/certificates/${name}` : `../packages/web/e2e/fixtures/${name}`, import.meta.url)));
 const results = {};
@@ -64,5 +64,13 @@ try {
   results.pdfToWord = { ok: r.report.paragraphs === 1 && r.report.images === 1 && r.bytes.byteLength > 0, paragraphs: r.report.paragraphs, images: r.report.images };
 } catch (e) {
   results.pdfToWord = { ok: false, error: String(e.message).slice(0, 300) };
+}
+// The size estimate the compress tool shows before running is not a recipe step either.
+try {
+  // escaneo-ocr.pdf holds a scanned page as an image: the estimate decodes it and encodes it with MozJPEG.
+  const e = await estimateCompression(new Uint8Array(fx('escaneo-ocr.pdf')));
+  results.estimateCompression = { ok: e.images.measured === 1 && e.levels.strong < e.before, before: e.before, strong: e.levels.strong };
+} catch (e) {
+  results.estimateCompression = { ok: false, error: String(e.message).slice(0, 300) };
 }
 console.log(JSON.stringify({ blocked, attempts: globalThis.__hilvanaNetworkAttempts ?? [], results }));

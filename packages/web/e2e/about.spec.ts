@@ -78,7 +78,8 @@ test('robots.txt points to the sitemap, and every page in it is served', async (
   const locs = [...sitemap.matchAll(/<loc>https:\/\/pdf\.jorgegrajales\.dev(\/[^<]*)<\/loc>/g)].map((m) => m[1]!);
   expect(locs).toEqual(['/acerca/', '/en/about/', '/', '/privacidad/', '/en/privacy/', '/terminos/', '/en/terms/', '/precios/', '/en/pricing/', '/reembolsos/', '/en/refund/', '/seguridad/', '/en/security/',
     '/unir-pdf/', '/en/merge-pdf/', '/comprimir-pdf/', '/en/compress-pdf/', '/pdf-a-word/', '/en/pdf-to-word/',
-    '/firmar-pdf/', '/en/sign-pdf/', '/interior-libro-kdp/', '/en/kdp-book-interior/', '/comprobar-que-no-se-suben/', '/en/check-files-stay-local/']);
+    '/firmar-pdf/', '/en/sign-pdf/', '/interior-libro-kdp/', '/en/kdp-book-interior/', '/comprobar-que-no-se-suben/', '/en/check-files-stay-local/',
+    '/dividir-pdf/', '/en/split-pdf/', '/jpg-a-pdf/', '/en/jpg-to-pdf/', '/pdf-a-jpg/', '/en/pdf-to-jpg/', '/ocr-pdf/', '/en/ocr-pdf/', '/tachar-datos-pdf/', '/en/redact-pdf/', '/quitar-contrasena-pdf/', '/en/remove-pdf-password/', '/proteger-pdf/', '/en/password-protect-pdf/', '/rellenar-formulario-pdf/', '/en/fill-pdf-form/', '/numerar-paginas-pdf/', '/en/add-page-numbers-pdf/', '/marca-de-agua-pdf/', '/en/watermark-pdf/', '/word-a-pdf/', '/en/word-to-pdf/', '/rotar-pdf/', '/en/rotate-pdf/', '/recortar-pdf/', '/en/crop-pdf/', '/extraer-paginas-pdf/', '/en/extract-pdf-pages/', '/extraer-imagenes-pdf/', '/en/extract-images-from-pdf/']);
   for (const loc of locs) expect((await page.request.get(loc)).status(), loc).toBe(200);
 });
 
@@ -135,7 +136,7 @@ test('the product page opens the app in its own language, whatever the browser s
 
 test('each tool card on the product page opens its tool', async ({ page }) => {
   await page.goto('/en/about/');
-  await page.locator('#herramientas').getByRole('link', { name: 'Redact a PDF for real' }).click();
+  await page.locator('#herramientas').getByRole('link', { name: 'Redact a PDF for real', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Redact');
   // Leaving before the service worker script finishes makes WebKit report that the load was blocked.
   await page.evaluate(async () => { if ('serviceWorker' in navigator) await navigator.serviceWorker.ready; });

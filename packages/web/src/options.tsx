@@ -43,7 +43,7 @@ function Text({ label, value, hint, onChange, placeholder }: { label: string; va
   );
 }
 
-function Range({ label, value, min, max, step, format, onChange }: { label: string; value: number; min: number; max: number; step: number; format: (v: number) => string; onChange: (v: number) => void }) {
+export function Range({ label, value, min, max, step, format, onChange }: { label: string; value: number; min: number; max: number; step: number; format: (v: number) => string; onChange: (v: number) => void }) {
   const id = useId();
   return (
     <Field label={`${label}: ${format(value)}`} id={id}>
@@ -408,14 +408,7 @@ export function ToolOptions({ s, tool, o, set }: { s: Strings; tool: string; o: 
           <p class="hint">{s.sanitize.hint}</p>
         </div>
       );
-    case 'compress':
-      return (
-        <div class="field-group">
-          <Select<Options['level']> label={f.level} value={o.level} onChange={(v) => set('level', v)}
-            options={[['balanced', s.levels.balanced], ['strong', s.levels.strong], ['max', s.levels.max], ['lossless', s.levels.lossless], ['target', s.levels.target]]} />
-          {o.level === 'target' && <Range label={f.target} value={o.targetMB} min={0.5} max={20} step={0.5} format={(v) => `${v} MB`} onChange={(v) => set('targetMB', v)} />}
-        </div>
-      );
+    // The compress tool's options live in CompressPanel, next to the size each level would give.
     default:
       return null;
   }

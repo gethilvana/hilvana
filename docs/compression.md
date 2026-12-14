@@ -35,6 +35,16 @@ Sin `level`, el paso `compress` apunta automáticamente a `goals.maxBytes`. · W
 
 Se omiten, sin tocarlas: imágenes CMYK, indexadas, de 16 bits, máscaras de imagen, JPEG 2000 y JBIG2. · CMYK, indexed, 16-bit, image masks, JPEG 2000 and JBIG2 images are left as they are.
 
+## Tamaño estimado · Size estimate
+
+La herramienta muestra, junto a cada nivel y antes de comprimir, cuánto pesaría el archivo (`estimateCompression` en `packages/core/src/compress.ts`). Se calcula en el navegador, con el mismo código que comprime: · Before compressing, the web tool shows next to each level about how big the file would be, worked out in the browser with the same code that compresses:
+
+1. Hace la limpieza sin pérdida de verdad y guarda: ese es el tamaño exacto del nivel `lossless` y la base de los demás. · The lossless clean-up is run for real; its size is exact.
+2. Ordena las imágenes que se pueden recomprimir por tamaño y decodifica, de la más grande a la más pequeña, las que quepan en unos 3 segundos (hasta 24; siempre al menos una). Cada una se codifica con los ajustes de cada nivel y se anota cuánto cambia (máscara suave incluida). · Recompressible images, largest first, are encoded for about 3 s (up to 24, at least one) at each level's settings.
+3. Las imágenes que no se midieron se suponen reducidas en la misma proporción, por bytes, que las medidas. Ningún nivel pasa del tamaño original, como al comprimir. · Unmeasured images are assumed to shrink in the same proportion, by bytes.
+
+Si se midieron todas, la estimación coincide con la compresión salvo por unos pocos bytes de estructura; la página dice entonces que el resultado debería quedar muy cerca. Si se tomó una muestra, dice que es una estimación. · When every image is measured the page says the result should be very close; otherwise it says it is an estimate.
+
 ## Legibilidad · Readability
 
 La prueba que importa para un expediente: comprimir escaneos y volver a leerlos con OCR. Resultados completos y actualizados en [benchmark.md](benchmark.md) ("Compresión de escaneos"). En escaneos limpios a 300 ppp:

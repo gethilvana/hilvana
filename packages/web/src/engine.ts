@@ -1,4 +1,4 @@
-import type { BlankPagesReport, CertificateInfo, KdpSpec, TextMatch } from '@hilvana/core';
+import type { BlankPagesReport, CertificateInfo, CompressionEstimate, KdpSpec, TextMatch } from '@hilvana/core';
 import type { PageWords } from '@hilvana/office';
 import type { Raster } from './thumbs';
 import type { Lang } from '@hilvana/recipes';
@@ -62,6 +62,7 @@ export class Engine {
     else if (m.type === 'blanks') job.resolve(m.report);
     else if (m.type === 'ocrWords') job.resolve(m.words);
     else if (m.type === 'planned') job.resolve(m.plan);
+    else if (m.type === 'estimated') job.resolve(m.estimate);
     else job.reject(Object.assign(new Error(m.error), { code: m.code }));
   }
 
@@ -153,6 +154,11 @@ export class Engine {
   /** Checks a recipe against files already added (the agent's answer), without running it. */
   plan(recipe: unknown, files: { id: string; name: string }[], lang: Lang) {
     return this.job<CheckedPlan>((job) => ({ type: 'plan', job, recipe, files, lang }));
+  }
+
+  /** Expected size at each compression level of a PDF already added under `id`. */
+  estimate(id: string, lang: Lang) {
+    return this.job<CompressionEstimate>((job) => ({ type: 'estimate', job, id, lang }));
   }
 
   /** Validates a recipe and describes its steps, without any file. */
