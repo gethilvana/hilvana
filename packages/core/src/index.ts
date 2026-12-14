@@ -11,6 +11,7 @@ export * from './kdp.js';
 export * from './forms.js';
 export * from './cleanup.js';
 export * from './images.js';
+export * from './scans.js';
 export { encodePng } from './png.js';
 export { pdfToWord, fontOf, type ToWordOptions, type ToWordReport } from './toword.js';
 export { emptyLinkReport, type LinkReport } from './links.js';

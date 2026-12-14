@@ -2,6 +2,12 @@
 
 ## Sin publicar · Unreleased
 
+**Remove blank pages and straighten scans.** A new tool, **Páginas en blanco y escaneos torcidos** / **Blank pages and slanted scans** (`#/scans`), and two recipe steps, `removeBlank` and `deskew`, all on the device.
+
+- `removeBlank` finds empty pages and scans with almost nothing on them: the outer 6 % of the page (page numbers, punch holes), dust and the faint show-through of the back don't count, and neither does an OCR text layer. Dark pages and scans that cannot be read always stay. When it follows the source, the plan lists the pages it will take out (`blankPages`), and the web shows them before anything is removed, so each can be kept.
+- `deskew` measures the slant of each page that is one scan, from 0.1° up to 10° by default, and turns the page by that much without recompressing the image. Pages with text or drawings on top, and pages sideways or upside down, are left as they were.
+- Both work for any image a scanner saves (JPEG, JPEG 2000, JBIG2, CCITT, Flate), through pdf.js's decoders; nothing leaves the device (`scripts/no-network-check.mjs`). The integrated agent's planner does not offer them yet (`PLANNER_LATER_OPS`); recipes, the CLI and MCP take them.
+
 **Coloring book interiors for Amazon KDP, from drawings.** A new tool, **Libro para colorear (KDP)** / **Coloring book (KDP)** (`#/coloring`), and a new recipe step, `kdpColoring`, turn PNG or JPEG drawings into a print-ready interior, in the browser.
 
 - Each drawing goes on a right-hand page with a blank back by default (`singleSided`), so marker that soaks through doesn't spoil the next one; blank pages are added up to KDP's minimum by default (`padToMinimum`) and always to an even count.

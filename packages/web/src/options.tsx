@@ -172,7 +172,7 @@ export function PageGrid({ s, preview, mode, o, set }: { s: Strings; preview: Pr
   );
 }
 
-function PageImage({ preview, page, turn }: { preview: Preview; page: number; turn: number }) {
+export function PageImage({ preview, page, turn }: { preview: Preview; page: number; turn: number }) {
   const [url, setUrl] = useState<string>();
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {

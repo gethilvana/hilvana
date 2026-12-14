@@ -23,6 +23,8 @@ export interface EngineOptions {
   kdpHints?: KdpHints;
   /** Position of this run in a batch (1-based), for "{n}" in output names. Set by runBatch. */
   index?: number;
+  /** Folder of pdf.js's WebAssembly image decoders, for removeBlank and deskew in a browser. Node finds its own. */
+  wasmUrl?: string;
 }
 
 /** Already-translated words for the fixes in KDP messages: `fix` corrects size, margins and clean-up; `pad` adds blank pages. */
@@ -109,6 +111,8 @@ export interface Plan {
   warnings: string[];
   /** Who will sign, when the recipe ends with `signDigital` and the certificate opened. */
   signer?: core.CertificateInfo;
+  /** Pages a removeBlank step will take out, when it works on the inputs as they are (numbered in the merged document). */
+  blankPages?: { step: number; pages: number[]; unmeasured: number[] };
 }
 
 export interface GoalResult {
@@ -213,7 +217,7 @@ function withSource(steps: Step[]): Step[] {
  * schema, file references, page ranges (by simulating page counts) and destructive steps.
  * Only file names, kinds and page counts are read.
  */
-export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | EngineOptions = 'es'): Promise<Plan> {
+export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | EngineOptions = 'es', internal: { findBlanks?: boolean } = {}): Promise<Plan> {
   const opts: EngineOptions = typeof langOrOpts === 'string' ? { lang: langOrOpts } : langOrOpts;
   const lang = opts.lang ?? 'es';
   const convert = opts.word ?? defaultWord;
@@ -269,6 +273,32 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
   const predicted: number[] = [];
   let certificateCheck: { name: string; step: number } | undefined;
   let fillFormLabels: ((name: string) => string) | undefined;
+
+  // A removeBlank step right after the source can say now which pages it will take out.
+  // That reads the pages, so run() skips it: it finds them again when it applies the step.
+  let blanks: { blank: number[]; unmeasured: number[]; pageCount: number } | undefined;
+  const blankAt = steps.findIndex((s) => s.op === 'removeBlank');
+  if (internal.findBlanks !== false && blankAt === 1 && steps[0]!.op === 'merge' && issues.length === 0) {
+    const step = steps[1] as Extract<Step, { op: 'removeBlank' }>;
+    const names = (steps[0] as Extract<Step, { op: 'merge' }>).files ?? docNames;
+    try {
+      const found = { blank: [] as number[], unmeasured: [] as number[] };
+      let start = 0;
+      for (const name of names) {
+        const f = byName.get(name)!;
+        const bytes = kinds.get(name) === 'word' ? (await convertOnce(convert, f.bytes)).pdf : f.bytes;
+        const r = await core.findBlankPages(bytes, { maxInk: step.maxInk, wasmUrl: opts.wasmUrl });
+        found.blank.push(...r.blank.map((b) => b.page + start));
+        found.unmeasured.push(...r.unmeasured.map((p) => p + start));
+        start += pageCounts.get(name) ?? 0;
+      }
+      const within = step.pages ? new Set(parsePageRange(step.pages, start)) : undefined;
+      const keep = (p: number) => !within || within.has(p);
+      blanks = { blank: found.blank.filter(keep), unmeasured: found.unmeasured.filter(keep), pageCount: start };
+    } catch {
+      blanks = undefined; // the range or a file is wrong: the checks below say so
+    }
+  }
 
   steps.forEach((step, i) => {
     const n = i + 1 - offset; // step number as the user wrote it (0 = implicit merge)
@@ -403,6 +433,23 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
         outputCount = step.ranges ? step.ranges.length : pages;
         break;
       }
+      case 'removeBlank': {
+        checkRange(step.pages);
+        if (blanks && i === blankAt) {
+          const list = blanks.blank;
+          if (list.length && list.length >= blanks.pageCount) issues.push({ code: 'WOULD_REMOVE_ALL_PAGES', message: t(lang, 'WOULD_REMOVE_ALL_PAGES'), step: n });
+          warnings.push(list.length ? t(lang, list.length === 1 ? 'BLANK_PAGES1' : 'BLANK_PAGES', { list: formatPages(list) }) : t(lang, 'BLANK_PAGES_NONE'));
+          if (blanks.unmeasured.length) warnings.push(t(lang, 'BLANK_PAGES_UNMEASURED', { list: formatPages(blanks.unmeasured) }));
+          if (pages !== undefined) pages -= list.length;
+        } else {
+          warnings.push(t(lang, 'BLANK_PAGES_LATER'));
+          pages = undefined;
+        }
+        break;
+      }
+      case 'deskew':
+        checkRange(step.pages);
+        break;
       case 'crop': {
         const margins = step.margins ? Object.values(step.margins).filter((v) => v !== undefined) : [];
         if (!!step.auto === !!step.margins || (step.margins && !margins.some((v) => v > 0))) issues.push({ code: 'CROP_MODE', message: t(lang, 'CROP_MODE'), step: n });
@@ -489,6 +536,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
     predictedPages: predicted,
     outputCount,
     signer,
+    ...(blanks ? { blankPages: { step: blankAt + 1 - offset, pages: blanks.blank, unmeasured: blanks.unmeasured } } : {}),
   };
 }
 
@@ -537,7 +585,7 @@ export async function run(
   const lang = opts.lang ?? 'es';
   const convert = opts.word ?? defaultWord;
   const kdpHints = opts.kdpHints;
-  const p = await plan(raw, files, { lang, word: convert });
+  const p = await plan(raw, files, { lang, word: convert }, { findBlanks: false });
   if (!p.ok || !p.recipe) throw new RecipeError(p.issues);
   if (p.destructiveSteps.length > 0 && !opts.confirmed) {
     throw new RecipeError([{ code: 'CONFIRMATION_REQUIRED', message: t(lang, 'CONFIRMATION_REQUIRED', { steps: p.destructiveSteps.join(', ') }) }]);
@@ -568,7 +616,7 @@ export async function run(
   for (const [i, step] of steps.entries()) {
     if (inPlace && step.op === 'merge') { doc = originals.find((f) => f.name === docs[0]!.name)!.bytes; continue; }
     try {
-      doc = await apply(step, doc, { byName, pdfs, images, notes, noop, lost, lang, goals: recipe.goals, fonts: opts.textFonts ?? (() => fallbackTextFonts()), passwords, ocr: opts.ocr });
+      doc = await apply(step, doc, { byName, pdfs, images, notes, noop, lost, lang, goals: recipe.goals, fonts: opts.textFonts ?? (() => fallbackTextFonts()), passwords, ocr: opts.ocr, wasmUrl: opts.wasmUrl });
     } catch (err) {
       throw new RecipeError([issueFromError(err, lang, i + 1)]);
     }
@@ -680,7 +728,7 @@ export function formatPages(pages: number[]): string {
 async function apply(
   step: Step,
   doc: Uint8Array | undefined,
-  ctx: { byName: Map<string, Uint8Array>; pdfs: InputFile[]; images: InputFile[]; notes: string[]; noop?: { count: number; kept: number; missed: number; barely: number }; lost?: core.LinkReport; lang: Lang; goals?: Goals; fonts: core.FontSource; passwords: Map<string, string | undefined>; ocr?: EngineOptions['ocr'] },
+  ctx: { byName: Map<string, Uint8Array>; pdfs: InputFile[]; images: InputFile[]; notes: string[]; noop?: { count: number; kept: number; missed: number; barely: number }; lost?: core.LinkReport; lang: Lang; goals?: Goals; fonts: core.FontSource; passwords: Map<string, string | undefined>; ocr?: EngineOptions['ocr']; wasmUrl?: string },
 ): Promise<Uint8Array> {
   const need = () => doc as Uint8Array;
   switch (step.op) {
@@ -781,6 +829,33 @@ async function apply(
       ctx.notes.push(report.cropped.length ? t(ctx.lang, 'note.crop', { list: formatPages(report.cropped) }) : t(ctx.lang, 'note.cropNothing'));
       if (report.blank.length) ctx.notes.push(t(ctx.lang, 'note.cropBlank', { list: formatPages(report.blank) }));
       if (report.unmeasured.length) ctx.notes.push(t(ctx.lang, 'note.cropUnmeasured', { list: formatPages(report.unmeasured) }));
+      return bytes;
+    }
+    case 'removeBlank': {
+      const { lang } = ctx;
+      const found = await core.findBlankPages(need(), { pages: step.pages, maxInk: step.maxInk, wasmUrl: ctx.wasmUrl });
+      const list = found.blank.map((b) => b.page);
+      if (found.unmeasured.length) ctx.notes.push(t(lang, 'note.blankUnmeasured', { list: formatPages(found.unmeasured) }));
+      if (!list.length) {
+        ctx.notes.push(t(lang, 'note.blankNone'));
+        if (ctx.noop) ctx.noop.count++;
+        return need();
+      }
+      ctx.notes.push(t(lang, list.length === 1 ? 'note.blankRemoved1' : 'note.blankRemoved', { list: formatPages(list) }));
+      return core.removePages(need(), list.join(','), ctx.lost);
+    }
+    case 'deskew': {
+      const { lang } = ctx;
+      const { bytes, report } = await core.deskew(need(), { pages: step.pages, maxAngle: step.maxAngle, wasmUrl: ctx.wasmUrl });
+      if (report.straightened.length) {
+        const list = report.straightened.map((s) => t(lang, 'note.deskewPage', { page: s.page, degrees: Math.abs(s.degrees).toFixed(1) })).join(', ');
+        ctx.notes.push(t(lang, 'note.deskew', { list }));
+      } else {
+        ctx.notes.push(t(lang, report.skipped.length && !report.level.length ? 'note.deskewNoScans' : 'note.deskewNothing'));
+        if (ctx.noop) ctx.noop.count++;
+      }
+      if (report.skipped.length && report.straightened.length + report.level.length) ctx.notes.push(t(lang, 'note.deskewSkipped', { list: formatPages(report.skipped) }));
+      if (report.unmeasured.length) ctx.notes.push(t(lang, 'note.deskewUnmeasured', { list: formatPages(report.unmeasured) }));
       return bytes;
     }
     case 'flatten': {

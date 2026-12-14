@@ -17,6 +17,7 @@ import { RecipesPanel, SharedRecipe, type ApplyMode } from './recipes';
 import { addressWithoutShare, payloadFromHash } from './share';
 import { FormPanel } from './form';
 import { ColoringPanel, KdpPanel } from './kdp';
+import { ScansPanel } from './scans';
 import { RedactPanel } from './redact';
 import { hidePasswords, imagesIn, loadRecipes, saveRecipe, secretIn, type SavedRecipe } from './saved';
 import { openPreview } from './thumbs';
@@ -322,6 +323,10 @@ export function App() {
   else if (tool.id === 'extract' && first?.preview && !pagesOf(options.extractPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'toword' && first?.preview && !pagesOf(options.wordPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'flatten' && !options.flattenForms && !options.flattenAnnotations) blocker = s.flatten.nothing;
+  else if (tool.id === 'scans' && !options.scansBlank && !options.scansDeskew) blocker = s.scans.neither;
+  else if (tool.id === 'scans' && options.scansBlank && first && options.scansChecked !== first.id) blocker = s.scans.wait;
+  else if (tool.id === 'scans' && !options.scansDeskew && !options.scansRemove.length) blocker = s.scans.nothing;
+  else if (tool.id === 'scans' && options.scansBlank && first?.preview && options.scansRemove.length >= first.preview.pageCount) blocker = s.scans.all;
   else if (tool.id === 'sanitize' && !options.sanitizeJs && !options.sanitizeFiles && !options.sanitizeLinks) blocker = s.sanitize.nothing;
   const nothingToDo = tool.id === 'pages' && !options.pagesOrder;
   const canRun = !blocker && !reading && !busy && !nothingToDo;
@@ -562,6 +567,7 @@ export function App() {
             )}
 
             {tool.id === 'form' && first?.info?.form && <FormPanel key={first.id} s={s} form={first.info.form} o={options} set={setOption} />}
+            {tool.id === 'scans' && first && <ScansPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} preview={first.preview} o={options} set={setOption} />}
             {tool.id === 'kdp' && first && <KdpPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} o={options} set={setOption} />}
             {tool.id === 'coloring' && usable.length > 0 && <ColoringPanel s={s} o={options} set={setOption} />}
             {tool.id === 'redact' && first && <RedactPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} preview={first.preview} o={options} set={setOption} />}

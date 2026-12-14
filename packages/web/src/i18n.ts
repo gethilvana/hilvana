@@ -4,7 +4,7 @@ import type { Lang } from '@hilvana/recipes';
 const reasonText = (reason?: string) => reason?.trim().replace(/\.$/, '') || undefined;
 
 export type ToolId =
-  | 'merge' | 'pages' | 'split' | 'rotate' | 'crop'
+  | 'merge' | 'pages' | 'split' | 'rotate' | 'crop' | 'scans'
   | 'word' | 'images' | 'ocr' | 'kdp' | 'coloring' | 'toimages' | 'extract' | 'toword'
   | 'sign' | 'form' | 'certify' | 'stamp' | 'number' | 'watermark'
   | 'compress' | 'metadata' | 'redact' | 'protect' | 'unlock' | 'flatten' | 'sanitize'
@@ -231,6 +231,24 @@ const es = {
     top: 'Arriba', right: 'Derecha', bottom: 'Abajo', left: 'Izquierda',
     nothing: 'Elige al menos un margen mayor que cero.',
     hint: 'La página queda más pequeña. Lo que cae fuera se oculta, pero sigue en el archivo: para borrar algo de verdad, usa «Tachar información».',
+  },
+  scans: {
+    blank: 'Quitar las páginas en blanco',
+    blankHint: 'Páginas vacías, o escaneos con solo polvo o la sombra del reverso. Antes de quitarlas te las muestro.',
+    deskew: 'Enderezar las páginas escaneadas torcidas',
+    deskewHint: 'Gira cada escaneo lo justo, sin volver a comprimir la imagen. Las páginas de lado o al revés se giran con «Girar páginas».',
+    looking: 'Buscando páginas en blanco…',
+    failed: 'No se pudieron revisar las páginas. Puedes enderezarlas igual.',
+    none: 'No hay páginas en blanco.',
+    found: (n: number) => (n === 1 ? 'Hay 1 página en blanco. Tócala si quieres dejarla.' : `Hay ${n} páginas en blanco. Toca las que quieras dejar.`),
+    unmeasured: (pages: number[]) => (pages.length === 1 ? `No se pudo leer la imagen de la página ${pages[0]}: se queda.` : `No se pudo leer la imagen de las páginas ${pages.join(', ')}: se quedan.`),
+    keep: 'Se queda',
+    summary: (remove: number, total: number) => `Se quitan ${remove} de ${total} páginas`,
+    neither: 'Elige al menos una de las dos.',
+    nothing: 'No queda ninguna página en blanco por quitar. Para enderezar los escaneos, marca «Enderezar».',
+    wait: 'Espera a que termine la búsqueda de páginas en blanco.',
+    all: 'No puedes quitar todas las páginas: deja al menos una.',
+    hint: 'Todo ocurre en este equipo. Útil con escaneos y para revisar el interior de un libro de KDP antes de subirlo.',
   },
   flatten: {
     forms: 'Formularios (los campos dejan de ser editables)',
@@ -513,6 +531,7 @@ const es = {
     split: { name: 'Dividir', purpose: 'Separa un PDF en varios archivos.', action: 'Dividir archivo', busy: 'Dividiendo…' },
     rotate: { name: 'Girar páginas', purpose: 'Endereza páginas escaneadas de lado o al revés.', action: 'Girar páginas', busy: 'Girando…' },
     crop: { name: 'Recortar páginas', purpose: 'Quita bordes en blanco o márgenes de las páginas.', action: 'Recortar páginas', busy: 'Recortando…' },
+    scans: { name: 'Páginas en blanco y escaneos torcidos', purpose: 'Quita las páginas en blanco y endereza las páginas escaneadas torcidas.', action: 'Limpiar escaneo', busy: 'Revisando páginas…' },
     word: { name: 'Word a PDF', purpose: 'Convierte documentos .docx a PDF con texto seleccionable.', action: 'Convertir a PDF', busy: 'Convirtiendo…' },
     ocr: { name: 'Reconocer texto (OCR)', purpose: 'Convierte un escaneo en un PDF donde puedes buscar, copiar y tachar el texto. Se ve igual que antes.', action: 'Reconocer texto', busy: 'Reconociendo…' },
     images: { name: 'Imágenes a PDF', purpose: 'Convierte fotos o capturas en un solo PDF.', action: 'Crear PDF', busy: 'Creando…' },
@@ -755,6 +774,24 @@ const en: Strings = {
     top: 'Top', right: 'Right', bottom: 'Bottom', left: 'Left',
     nothing: 'Choose at least one margin above zero.',
     hint: 'The page gets smaller. What falls outside is hidden but stays in the file: to really delete something, use "Redact information".',
+  },
+  scans: {
+    blank: 'Remove blank pages',
+    blankHint: 'Empty pages, or scans with only dust or the shadow of the back. You see them before they go.',
+    deskew: 'Straighten slanted scanned pages',
+    deskewHint: 'Turns each scan just enough, without recompressing the image. Pages sideways or upside down are turned with "Rotate pages".',
+    looking: 'Looking for blank pages…',
+    failed: 'The pages could not be checked. You can still straighten them.',
+    none: 'There are no blank pages.',
+    found: (n: number) => (n === 1 ? 'There is 1 blank page. Tap it to keep it.' : `There are ${n} blank pages. Tap any you want to keep.`),
+    unmeasured: (pages: number[]) => (pages.length === 1 ? `The image of page ${pages[0]} could not be read: it stays.` : `The images of pages ${pages.join(', ')} could not be read: they stay.`),
+    keep: 'Kept',
+    summary: (remove: number, total: number) => `${remove} of ${total} pages removed`,
+    neither: 'Choose at least one of the two.',
+    nothing: 'There are no blank pages left to remove. To straighten the scans, tick "Straighten".',
+    wait: 'Wait for the search for blank pages to finish.',
+    all: 'You cannot remove every page: keep at least one.',
+    hint: 'Everything happens on this device. Useful for scans, and to check a KDP book interior before uploading it.',
   },
   flatten: {
     forms: 'Forms (fields can no longer be edited)',
@@ -1037,6 +1074,7 @@ const en: Strings = {
     split: { name: 'Split', purpose: 'Break a PDF into several files.', action: 'Split file', busy: 'Splitting…' },
     rotate: { name: 'Rotate pages', purpose: 'Straighten scanned pages that are sideways or upside down.', action: 'Rotate pages', busy: 'Rotating…' },
     crop: { name: 'Crop pages', purpose: 'Trim blank borders or margins from pages.', action: 'Crop pages', busy: 'Cropping…' },
+    scans: { name: 'Blank pages and slanted scans', purpose: 'Remove blank pages and straighten scanned pages that came out slanted.', action: 'Clean up scan', busy: 'Checking pages…' },
     word: { name: 'Word to PDF', purpose: 'Convert .docx documents to PDF with selectable text.', action: 'Convert to PDF', busy: 'Converting…' },
     ocr: { name: 'Recognize text (OCR)', purpose: 'Turn a scan into a PDF whose text you can search, copy and redact. It looks the same as before.', action: 'Recognize text', busy: 'Recognizing…' },
     images: { name: 'Images to PDF', purpose: 'Turn photos or screenshots into a single PDF.', action: 'Create PDF', busy: 'Creating…' },
