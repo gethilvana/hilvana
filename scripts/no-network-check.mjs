@@ -66,10 +66,9 @@ try {
 }
 // The size estimate the compress tool shows before running is not a recipe step either.
 try {
-  const doc = await PDFDocument.create();
-  doc.addPage([300, 300]).drawImage(await doc.embedPng(fx('foto.png')), { x: 0, y: 0, width: 100, height: 75 });
-  const e = await estimateCompression(await doc.save());
-  results.estimateCompression = { ok: e.before > 0 && Object.values(e.levels).every((n) => n > 0 && n <= e.before), before: e.before, strong: e.levels.strong, measured: e.images.measured };
+  // escaneo-ocr.pdf holds a scanned page as an image: the estimate decodes it and encodes it with MozJPEG.
+  const e = await estimateCompression(new Uint8Array(fx('escaneo-ocr.pdf')));
+  results.estimateCompression = { ok: e.images.measured === 1 && e.levels.strong < e.before, before: e.before, strong: e.levels.strong };
 } catch (e) {
   results.estimateCompression = { ok: false, error: String(e.message).slice(0, 300) };
 }

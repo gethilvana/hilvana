@@ -107,7 +107,7 @@ export interface CompressionEstimate {
 }
 
 export interface EstimateOptions {
-  /** Most images to decode and encode (the largest first). Default 4. */
+  /** Most images to decode and encode (the largest first). Default 24; the time budget usually stops it first. */
   maxImages?: number;
   /** Stop measuring more images after this many milliseconds (at least one is always measured). Default 3000. */
   timeBudgetMs?: number;
@@ -121,7 +121,7 @@ export interface EstimateOptions {
  */
 export async function estimateCompression(bytes: PdfBytes, opts: EstimateOptions = {}): Promise<CompressionEstimate> {
   const started = Date.now();
-  const maxImages = opts.maxImages ?? 4;
+  const maxImages = opts.maxImages ?? 24;
   const budget = opts.timeBudgetMs ?? 3000;
   const before = bytes.byteLength;
   const doc = await load(bytes);
