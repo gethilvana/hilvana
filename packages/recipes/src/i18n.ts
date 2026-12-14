@@ -1,3 +1,4 @@
+import type { RepairReport } from '@hilvana/core';
 import type { Step } from './schema.js';
 
 export type Lang = 'es' | 'en';
@@ -197,6 +198,27 @@ const messages: Record<Lang, Dict> = {
     'note.flattenKeptNoAppearance': '{count} anotaciones quedaron igual y se pueden seguir editando: no traen su propia apariencia, así que Hilvana no puede dibujarlas tal como las ves.',
     'note.unchanged': 'No se generó una copia, porque no había nada que cambiar.',
     'note.sanitize': 'Se quitaron {what}.',
+    'step.repair': 'Reparar el PDF dañado y seguir con una copia limpia',
+    REPAIR_ONE_PDF: 'Reparar funciona con un solo PDF a la vez.',
+    UNREPAIRABLE: 'No se pudo recuperar ninguna página de este PDF: está demasiado dañado.',
+    DAMAGED_PDF: '"{name}" está dañado y no se abre. «Reparar PDF» puede recuperar sus páginas.',
+    'repair.none': '"{name}" no tenía nada que reparar: se usa tal como está.',
+    'repair.done': 'Se reparó "{name}" ({what}). Quedan {pages} página(s).',
+    'repair.lost': '"{name}": faltan {count} de sus {declared} página(s); no se encontraron en el archivo.',
+    'repair.blank': '"{name}": el contenido de la(s) página(s) {pages} se perdió; quedan en blanco.',
+    'repair.partial': '"{name}": de la(s) página(s) {pages} solo se recuperó una parte; revísalas.',
+    'repair.added': '"{name}": {count} página(s) que estaban fuera del índice del documento se añadieron al final; puede que su orden no sea el original.',
+    'repair.size': '"{name}": la(s) página(s) {pages} perdieron su tamaño; se les dio el de las demás páginas.',
+    'repair.streams': '"{name}": {count} imagen(es), fuente(s) u otros elementos internos estaban dañados; se conservó lo que se pudo leer.',
+    'problem.header': 'datos extraños antes del inicio',
+    'problem.xref': 'tabla de referencias rota',
+    'problem.trailer': 'faltaba el cierre del archivo',
+    'problem.truncated': 'archivo cortado',
+    'problem.objects': 'objetos ilegibles',
+    'problem.streams': 'contenido comprimido dañado',
+    'problem.missingObjects': 'referencias a partes que faltan',
+    'problem.catalog': 'faltaba el catálogo del documento',
+    'problem.pageTree': 'índice de páginas roto',
     'note.sanitizeNothing': 'El archivo no tenía scripts, adjuntos ni enlaces externos.',
     'note.extract': 'Se extrajeron {count} imágenes.',
     'note.extract1': 'Se extrajo 1 imagen.',
@@ -457,6 +479,27 @@ const messages: Record<Lang, Dict> = {
     'note.flattenKeptNoAppearance': '{count} annotations were left as they were and can still be edited: they carry no appearance of their own, so Hilvana cannot draw them as you see them.',
     'note.unchanged': 'No copy was made, because there was nothing to change.',
     'note.sanitize': 'Removed {what}.',
+    'step.repair': 'Repair the damaged PDF and continue with a clean copy',
+    REPAIR_ONE_PDF: 'Repairing works on one PDF at a time.',
+    UNREPAIRABLE: 'Not a single page of this PDF could be recovered: it is too damaged.',
+    DAMAGED_PDF: '"{name}" is damaged and does not open. “Repair PDF” can recover its pages.',
+    'repair.none': '"{name}" had nothing to repair: it is used as it is.',
+    'repair.done': 'Repaired "{name}" ({what}). It has {pages} page(s).',
+    'repair.lost': '"{name}": {count} of its {declared} page(s) are missing; they could not be found in the file.',
+    'repair.blank': '"{name}": the content of page(s) {pages} was lost; they come out blank.',
+    'repair.partial': '"{name}": only part of page(s) {pages} could be recovered; check them.',
+    'repair.added': '"{name}": {count} page(s) that were outside the document\'s page index were added at the end; their order may not be the original one.',
+    'repair.size': '"{name}": page(s) {pages} lost their size; they were given the size of the other pages.',
+    'repair.streams': '"{name}": {count} image(s), font(s) or other internal parts were damaged; what could be read was kept.',
+    'problem.header': 'junk before the start',
+    'problem.xref': 'broken cross-reference table',
+    'problem.trailer': 'missing end of file',
+    'problem.truncated': 'file cut short',
+    'problem.objects': 'unreadable objects',
+    'problem.streams': 'damaged compressed content',
+    'problem.missingObjects': 'references to missing parts',
+    'problem.catalog': 'missing document catalog',
+    'problem.pageTree': 'broken page index',
     'note.sanitizeNothing': 'The file had no scripts, attachments or external links.',
     'note.extract': 'Extracted {count} images.',
     'note.extract1': 'Extracted 1 image.',
@@ -630,11 +673,28 @@ function ordinal(n: number): string {
   return `${n}${s}`;
 }
 
+/** What repair() recovered and what it lost, in plain language: one line each. */
+export function describeRepair(lang: Lang, name: string, report: RepairReport): string[] {
+  if (!report.repaired) return [t(lang, 'repair.none', { name })];
+  const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')}${t(lang, 'list.and')}${xs.at(-1)}` : xs[0] ?? '');
+  const pages = (ns: number[]) => list(ns.map(String));
+  const out = [t(lang, 'repair.done', { name, what: list(report.problems.map((p) => t(lang, `problem.${p}`))), pages: report.pages })];
+  if (report.lostPages) out.push(t(lang, 'repair.lost', { name, count: report.lostPages, declared: report.declaredPages ?? report.pages + report.lostPages }));
+  if (report.blankPages.length) out.push(t(lang, 'repair.blank', { name, pages: pages(report.blankPages) }));
+  if (report.partialPages.length) out.push(t(lang, 'repair.partial', { name, pages: pages(report.partialPages) }));
+  if (report.addedPages) out.push(t(lang, 'repair.added', { name, count: report.addedPages }));
+  if (report.guessedSize.length) out.push(t(lang, 'repair.size', { name, pages: pages(report.guessedSize) }));
+  const other = report.damagedStreams - report.partialPages.length;
+  if (other > 0) out.push(t(lang, 'repair.streams', { name, count: other }));
+  return out;
+}
+
 export function describeStep(step: Step, lang: Lang): string {
   const pages = (p: string | undefined, fallback: string) => describePages(p ?? fallback, lang);
   switch (step.op) {
     case 'merge': return step.files ? t(lang, 'step.merge', { files: step.files.join(', ') }) : t(lang, 'step.mergeAll');
     case 'unlock': return t(lang, 'step.unlock');
+    case 'repair': return t(lang, 'step.repair');
     case 'fromImages': return step.files ? t(lang, 'step.fromImages', { files: step.files.join(', ') }) : t(lang, 'step.fromImagesAll');
     case 'select': return t(lang, 'step.select', { pages: pages(step.pages, 'all') });
     case 'remove': return t(lang, 'step.remove', { pages: pages(step.pages, 'all') });

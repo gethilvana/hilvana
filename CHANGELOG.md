@@ -2,6 +2,14 @@
 
 ## Sin publicar · Unreleased
 
+**Repair damaged PDFs (F-33), in the browser.** A new tool, **Reparar PDF** / **Repair PDF** (`#/repair`), a recipe step, `repair`, and `hilvana repair` recover the pages of a PDF that does not open, and save a clean copy. Nothing leaves the device.
+
+- It rebuilds a broken or missing cross-reference table (classic tables and cross-reference streams), skips junk before the `%PDF-` header, recovers files cut off at the end, rebuilds a broken page tree from the pages it finds, and decodes what it can of a truncated compressed page, closing its text and graphics so the rest still draws.
+- It says what it did and what it could not do: pages missing from the file (against the count the file declared), pages left blank because their content was lost, pages only partly recovered, and pages whose size had to be guessed. A healthy PDF comes back as it is, with no copy (`unchanged`).
+- What it cannot recover: objects kept inside an object stream that was itself lost (often the case for files cut before their middle), damaged pictures and fonts (kept as they are), encrypted files that are also damaged, and the order of pages found outside the page tree is a guess. A repaired copy of a signed PDF is no longer signed.
+- In the web, a PDF that does not open is marked damaged, with a pointer to the new tool, instead of only an error; only that tool takes it.
+- The integrated agent's planner does not offer `repair` yet (`PLANNER_LATER_OPS`); recipes, the CLI and MCP take it. The no-network check runs a repair too.
+
 **Coloring book interiors for Amazon KDP, from drawings.** A new tool, **Libro para colorear (KDP)** / **Coloring book (KDP)** (`#/coloring`), and a new recipe step, `kdpColoring`, turn PNG or JPEG drawings into a print-ready interior, in the browser.
 
 - Each drawing goes on a right-hand page with a blank back by default (`singleSided`), so marker that soaks through doesn't spoil the next one; blank pages are added up to KDP's minimum by default (`padToMinimum`) and always to an even count.

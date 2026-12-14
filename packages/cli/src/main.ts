@@ -8,7 +8,7 @@ import * as core from '@hilvana/core';
 import { UnsafeOutputError, safeWrite } from './safewrite.js';
 import { HilvanaError } from '@hilvana/core';
 import { convertWord, fallbackTextFonts, isDocx, makeSearchable, type WordEngine } from '@hilvana/office';
-import { RecipeError, formatPages, kdpGoals, localDate, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type Lang, type WordConverter } from '@hilvana/recipes';
+import { RecipeError, describeRepair, formatPages, kdpGoals, localDate, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type Lang, type WordConverter } from '@hilvana/recipes';
 
 // Read from the package itself (dist/ sits next to package.json), so it never drifts from the release.
 const VERSION: string = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
@@ -33,6 +33,7 @@ Uso:
   hilvana extract-images <archivo.pdf> [--pages <rango>] [--min-size 32] [-o <carpeta>]   (las fotos JPEG salen tal cual; el resto, en PNG)
   hilvana to-word <archivo.pdf> [--pages <rango>] [-o <salida.docx>]   (texto editable, tablas e imágenes)
   hilvana unlock <archivo.pdf> [--password …] -o <salida.pdf>   (quita contraseña y restricciones)
+  hilvana repair <archivo.pdf> -o <salida.pdf>   (recupera las páginas de un PDF dañado o cortado y guarda una copia limpia)
   hilvana compress <archivo.pdf> [--level lossless|balanced|strong|max] [--target 2MB] -o <salida.pdf>
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <salida.pdf>
   hilvana ocr <escaneo.pdf> [--language spa|eng] [--force] -o <salida.pdf>
@@ -81,6 +82,7 @@ Usage:
   hilvana extract-images <file.pdf> [--pages <range>] [--min-size 32] [-o <folder>]   (JPEG photos come out as they are; the rest as PNG)
   hilvana to-word <file.pdf> [--pages <range>] [-o <out.docx>]   (editable text, tables and pictures)
   hilvana unlock <file.pdf> [--password …] -o <out.pdf>   (removes password and restrictions)
+  hilvana repair <file.pdf> -o <out.pdf>   (recovers the pages of a damaged or cut-off PDF and saves a clean copy)
   hilvana compress <file.pdf> [--level lossless|balanced|strong|max] [--target 2MB] -o <out.pdf>
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <out.pdf>
   hilvana ocr <scan.pdf> [--language spa|eng] [--force] -o <out.pdf>
@@ -308,13 +310,24 @@ function printWarnings(name: string, warnings: string[], lang: Lang, missingChar
   for (const w of warnings) process.stdout.write(`  ⚠ ${name}: ${wordWarning(lang, w, missingChars, missing)}\n`);
 }
 
-const SINGLE = ['pages', 'rotate', 'sign', 'stamp', 'watermark', 'number', 'strip', 'unlock', 'compress', 'crop', 'flatten', 'sanitize'];
+const SINGLE = ['pages', 'rotate', 'sign', 'stamp', 'watermark', 'number', 'strip', 'unlock', 'repair', 'compress', 'crop', 'flatten', 'sanitize'];
 
 async function single(cmd: string, positionals: string[], v: Values, lang: Lang) {
   if (!SINGLE.includes(cmd)) throw new UsageError(`✗ ${lang === 'es' ? `Comando desconocido: "${cmd}". Usa hilvana --help.` : `Unknown command: "${cmd}". Run hilvana --help.`}`);
   const [input] = positionals;
   if (!input) throw new UsageError(HELP[lang]);
   const raw = await read(input);
+  // A damaged file fails to open like any other command would open it, so repair reads the raw bytes itself.
+  if (cmd === 'repair') {
+    const { bytes, report } = await core.repair(raw, { password: passwordOf(v) || undefined });
+    for (const line of describeRepair(lang, path.basename(input), report)) process.stdout.write(`  ${report.repaired ? '⚠ ' : ''}${line}\n`);
+    if (!report.repaired) {
+      process.stdout.write(`  ${t(lang, 'note.unchanged')}\n`);
+      return;
+    }
+    await write(v.output ?? defaultOutput(input, cmd), bytes, [input], v.force, lang);
+    return;
+  }
   const src = await openPdf(input, raw, v, lang);
   await warnIfSigned(input, src, lang);
   const anchor = v.anchor as core.Anchor | undefined;

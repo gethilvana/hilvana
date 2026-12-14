@@ -18,7 +18,7 @@ A recipe is a JSON list of steps applied in order to a working document. The ful
 
 - Los archivos se referencian por **nombre** (por defecto, el nombre del archivo). · Files are referenced by **name** (the file name by default).
 - **PDF protegidos · Protected PDFs:** los que solo tienen restricciones se desbloquean solos; los que piden contraseña la reciben en `InputFile.password` (API) o `--password` (CLI). El plan avisa qué se quitó. · Files with only restrictions unlock on their own; those that need a password take it in `InputFile.password` (API) or `--password` (CLI). The plan says what was removed.
-- Si el primer paso no es `merge`, `unlock` ni `fromImages`, Hilvana une primero todos los PDF en el orden recibido. · If the first step is not `merge`, `unlock` or `fromImages`, all PDFs are merged first in the order given.
+- Si el primer paso no es `merge`, `unlock`, `repair` ni `fromImages`, Hilvana une primero todos los PDF en el orden recibido. · If the first step is not `merge`, `unlock`, `repair` or `fromImages`, all PDFs are merged first in the order given.
 - **Word en recetas · Word in recipes:** `@hilvana/recipes` usa por defecto el motor nativo, porque también corre en el navegador. En Node, pasa `word: (d) => convertWord(d)` de `@hilvana/office` para tener el respaldo de LibreOffice; la CLI y el servidor MCP ya lo hacen. · The recipe engine defaults to the native Word engine (it also runs in browsers); Node callers pass `convertWord` for the LibreOffice fallback, as the CLI and MCP server do.
 - **Meta `kdp` · `kdp` goal:** `{"binding": "paperback", "trim": "8.5x11"}` revisa el resultado con los requisitos de Amazon KDP; un paso `kdpPrepare` la aplica solo ([kdp.md](kdp.md)). · Checks the result against Amazon KDP's requirements; a `kdpPrepare` step applies it by itself.
 - **Nombre de salida (`output.filename`)**, con estas partes:
@@ -41,6 +41,7 @@ A recipe is a JSON list of steps applied in order to a working document. The ful
 |---|---|---|
 | `merge` | `files?: string[]` | |
 | `unlock` | — (primer paso, un solo PDF: el documento tal cual, sin contraseña ni restricciones · first step, one PDF: the document as it is, without password or restrictions) | |
+| `repair` | — (primer paso, un solo PDF: una copia limpia de un PDF dañado o cortado; el plan dice qué se recuperó y qué páginas faltan, quedaron en blanco o incompletas. Un PDF sano sigue tal cual · first step, one PDF: a clean copy of a damaged or cut-off PDF; the plan says what was recovered and which pages are missing, blank or incomplete. A healthy PDF stays as it is) | |
 | `fromImages` | `files?: string[]`, `pageSize?: "image" \| "a4" \| "letter"` | |
 | `select` | `pages` (también reordena: `"3,1-2"`) | sí |
 | `remove` | `pages` | sí |

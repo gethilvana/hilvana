@@ -3,7 +3,7 @@ import * as core from '@hilvana/core';
 import { HilvanaError, parsePageRange } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, isDocx, makeSearchable, wordToPdf, type OcrAssets, type PageWords } from '@hilvana/office';
 import { FINAL_OPS, Recipe, isDestructive, type Goals, type Step } from './schema.js';
-import { describeFillForm, describeStep, formFieldName, formatBytes, kdpBook, localDate, t, wordWarning, type Lang } from './i18n.js';
+import { describeFillForm, describeRepair, describeStep, formFieldName, formatBytes, kdpBook, localDate, t, wordWarning, type Lang } from './i18n.js';
 
 export type FileKind = 'pdf' | 'word' | 'image' | 'certificate' | 'other';
 
@@ -84,6 +84,50 @@ async function unlockInputs(files: InputFile[], lang: Lang): Promise<{ files: In
     }
   }
   return { files: out, warnings, issues, failed, protections };
+}
+
+// Each damaged file is repaired once, even though plan() and run() both need it.
+const repaired = new WeakMap<Uint8Array, Promise<core.RepairResult>>();
+function repairOnce(bytes: Uint8Array): Promise<core.RepairResult> {
+  let p = repaired.get(bytes);
+  if (!p) repaired.set(bytes, (p = core.repair(bytes)));
+  return p;
+}
+/** Inputs that repair() gave back unchanged: there was nothing to repair. */
+const nothingToRepair = new WeakSet<Uint8Array>();
+
+/**
+ * Replaces each (already unlocked) PDF with its repaired copy, for recipes that start with `repair`.
+ * Says what was recovered and what was lost.
+ */
+async function repairInputs(files: InputFile[], lang: Lang, skip: Set<string>): Promise<{ files: InputFile[]; warnings: string[]; issues: Issue[]; failed: Set<string> }> {
+  const out: InputFile[] = [];
+  const warnings: string[] = [];
+  const issues: Issue[] = [];
+  const failed = new Set<string>();
+  for (const f of files) {
+    if (kindOf(f.bytes) !== 'pdf' && !looksLikeDamagedPdf(f.bytes)) { out.push(f); continue; }
+    if (skip.has(f.name)) { out.push(f); continue; }
+    try {
+      const res = await repairOnce(f.bytes);
+      if (!res.report.repaired) nothingToRepair.add(res.bytes);
+      warnings.push(...describeRepair(lang, f.name, res.report));
+      out.push({ name: f.name, bytes: res.bytes, password: f.password });
+    } catch (err) {
+      failed.add(f.name);
+      const issue = issueFromError(err, lang);
+      issues.push({ ...issue, message: `"${f.name}": ${issue.message}` });
+      out.push(f);
+    }
+  }
+  return { files: out, warnings, issues, failed };
+}
+
+/** A file that may be a PDF with junk before its header (kindOf() only looks at the first bytes). */
+function looksLikeDamagedPdf(bytes: Uint8Array): boolean {
+  const head = bytes.subarray(0, 1024);
+  for (let i = 0; i + 4 < head.length; i++) if (head[i] === 0x25 && head[i + 1] === 0x50 && head[i + 2] === 0x44 && head[i + 3] === 0x46 && head[i + 4] === 0x2d) return true;
+  return false;
 }
 
 export interface Issue {
@@ -193,7 +237,7 @@ function notAnImage(name: string, bytes: Uint8Array, lang: Lang, step: number): 
   return { code: 'NOT_AN_IMAGE', message: t(lang, 'NOT_AN_IMAGE', { name }), step };
 }
 
-const SOURCE_OPS = new Set<Step['op']>(['merge', 'unlock', 'fromImages', 'kdpColoring']);
+const SOURCE_OPS = new Set<Step['op']>(['merge', 'unlock', 'repair', 'fromImages', 'kdpColoring']);
 
 function issueFromError(err: unknown, lang: Lang, step?: number): Issue {
   if (err instanceof HilvanaError) {
@@ -226,6 +270,14 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
   const prepared = await unlockInputs(files, lang);
   files = prepared.files;
   const issues: Issue[] = [...prepared.issues];
+  const repairWarnings: string[] = [];
+  if (recipe.steps[0]!.op === 'repair') {
+    const fixed = await repairInputs(files, lang, prepared.failed);
+    files = fixed.files;
+    issues.push(...fixed.issues);
+    repairWarnings.push(...fixed.warnings);
+    for (const name of fixed.failed) prepared.failed.add(name);
+  }
   const byName = new Map(files.map((f) => [f.name, f]));
   const kinds = new Map(files.map((f) => [f.name, kindOfFile(f)]));
   const docNames = files.filter((f) => ['pdf', 'word'].includes(kinds.get(f.name)!)).map((f) => f.name);
@@ -235,7 +287,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
 
   const pageCounts = new Map<string, number>();
   const forms = new Map<string, core.FormInfo>();
-  const warnings: string[] = [...prepared.warnings];
+  const warnings: string[] = [...prepared.warnings, ...repairWarnings];
   for (const name of docNames) {
     if (prepared.failed.has(name)) continue; // already explained
     try {
@@ -298,6 +350,12 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
           if (!prepared.failed.has(name) && (prepared.protections.get(name) ?? 'none') === 'none') warnings.push(t(lang, 'NOT_PROTECTED', { name }));
           pages = pageCounts.get(name);
         }
+        break;
+      }
+      case 'repair': {
+        const pdfNames = docNames.filter((name) => kinds.get(name) === 'pdf');
+        if (docNames.length !== 1 || pdfNames.length !== 1) issues.push({ code: 'REPAIR_ONE_PDF', message: t(lang, 'REPAIR_ONE_PDF'), step: n });
+        else pages = pageCounts.get(pdfNames[0]!);
         break;
       }
       case 'fromImages': {
@@ -545,6 +603,7 @@ export async function run(
   const recipe = p.recipe;
   const originals = files;
   files = (await unlockInputs(files, lang)).files; // cached: already unlocked during plan()
+  if (recipe.steps[0]!.op === 'repair') files = (await repairInputs(files, lang, new Set())).files; // cached too
   // Word inputs become their converted PDF; everything downstream only sees PDFs.
   const byName = new Map<string, Uint8Array>();
   const docs: InputFile[] = [];
@@ -692,6 +751,12 @@ async function apply(
       return core.merge(parts, ctx.lost);
     }
     case 'unlock': return (await core.removeProtection(ctx.pdfs[0]!.bytes)).bytes; // inputs arrive unlocked
+    case 'repair': {
+      // Inputs arrive repaired (see repairInputs); with nothing to repair the file stays as it is.
+      const bytes = ctx.pdfs[0]!.bytes;
+      if (nothingToRepair.has(bytes) && ctx.noop) ctx.noop.count++;
+      return bytes;
+    }
     case 'fromImages': return core.imagesToPdf(step.files ? step.files.map((n) => ctx.byName.get(n)!) : ctx.images.map((f) => f.bytes), { pageSize: step.pageSize });
     case 'kdpColoring': {
       const { lang } = ctx;

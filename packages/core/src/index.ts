@@ -14,3 +14,4 @@ export * from './images.js';
 export { encodePng } from './png.js';
 export { pdfToWord, fontOf, type ToWordOptions, type ToWordReport } from './toword.js';
 export { emptyLinkReport, type LinkReport } from './links.js';
+export * from './repair.js';
