@@ -1,4 +1,4 @@
-import type { CertificateInfo, CompressionEstimate, KdpSpec, TextMatch } from '@hilvana/core';
+import type { BlankPagesReport, CertificateInfo, CompressionEstimate, KdpSpec, TextMatch } from '@hilvana/core';
 import type { PageWords } from '@hilvana/office';
 import type { Raster } from './thumbs';
 import type { Lang } from '@hilvana/recipes';
@@ -59,6 +59,7 @@ export class Engine {
     else if (m.type === 'described') job.resolve(m.steps);
     else if (m.type === 'found') job.resolve(m.matches);
     else if (m.type === 'kdpReport') job.resolve(m.check);
+    else if (m.type === 'blanks') job.resolve(m.report);
     else if (m.type === 'ocrWords') job.resolve(m.words);
     else if (m.type === 'planned') job.resolve(m.plan);
     else if (m.type === 'estimated') job.resolve(m.estimate);
@@ -133,6 +134,11 @@ export class Engine {
   /** Checks a file already added under `id` against KDP's requirements for a book. */
   kdpCheck(id: string, spec: KdpSpec, lang: Lang) {
     return this.job<KdpCheck>((job) => ({ type: 'kdpCheck', job, id, spec, lang }));
+  }
+
+  /** Finds the blank pages of a file already added under `id`, to show them before any is removed. */
+  findBlanks(id: string, lang: Lang) {
+    return this.job<BlankPagesReport>((job) => ({ type: 'blanks', job, id, lang }));
   }
 
   /** Converts a PDF already added under `id` to a Word document. */

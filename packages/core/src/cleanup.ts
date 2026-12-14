@@ -125,7 +125,7 @@ function atLeast(r: Rect, bounds: Rect, min: number): Rect {
 }
 
 /** Rectangles of a page's visible annotations (fields, comments, stamps), pop-ups and hidden ones aside. */
-function annotationRects(doc: PDFDocument, page: PDFPage): Rect[] {
+export function annotationRects(doc: PDFDocument, page: PDFPage): Rect[] {
   const annots = page.node.Annots();
   const out: Rect[] = [];
   for (let k = 0; k < (annots?.size() ?? 0); k++) {

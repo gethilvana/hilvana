@@ -36,7 +36,8 @@ export interface ExtractImagesOptions {
 
 const isNode = typeof process === 'object' && typeof process.versions === 'object' && !!process.versions.node;
 
-async function pdfjsWasm(given?: string): Promise<string | undefined> {
+/** Folder of pdf.js's WebAssembly decoders: the one given, or in Node the copy in node_modules. */
+export async function pdfjsWasm(given?: string): Promise<string | undefined> {
   if (given || !isNode) return given;
   try {
   // A bundled server (the Claude plugin, scripts/plugin-bundle.mjs) ships its files in one folder, HILVANA_ASSETS.

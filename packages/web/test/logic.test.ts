@@ -56,6 +56,10 @@ const options: fc.Arbitrary<Options> = fc.record({
   cropBottom: fc.integer({ min: 0, max: 60 }),
   cropLeft: fc.integer({ min: 0, max: 60 }),
   cropPages: pagesChoice,
+  scansBlank: fc.boolean(),
+  scansDeskew: fc.boolean(),
+  scansRemove: fc.uniqueArray(fc.integer({ min: 1, max: 50 }), { maxLength: 6 }),
+  scansChecked: fc.constantFrom(null, 'a'),
   flattenForms: fc.boolean(),
   flattenAnnotations: fc.boolean(),
   sanitizeJs: fc.boolean(),
@@ -77,6 +81,7 @@ describe('recipes built by the web tools', () => {
       // Blocked in the page until there is something to do (see app.tsx).
       if (tool === 'crop' && o.cropMode === 'margins' && !(o.cropTop || o.cropRight || o.cropBottom || o.cropLeft)) return;
       if (tool === 'crop' && o.cropPages.mode === 'custom' && !o.cropPages.custom.trim()) return;
+      if (tool === 'scans' && !o.scansDeskew && !(o.scansBlank && o.scansRemove.length)) return;
       if (tool === 'flatten' && !o.flattenForms && !o.flattenAnnotations) return;
       if (tool === 'sanitize' && !o.sanitizeJs && !o.sanitizeFiles && !o.sanitizeLinks) return;
       if ((tool === 'sign' || tool === 'stamp') && (o.signPages.mode === 'custom' || o.stampPages.mode === 'custom') && !o.signPages.custom.trim() && !o.stampPages.custom.trim()) return;

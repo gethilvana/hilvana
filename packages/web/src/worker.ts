@@ -44,6 +44,9 @@ const ocrAssets: OcrAssets = {
   model: (lang) => ocrFile(`../ocr/tessdata-${__TESSDATA_VERSION__}/${lang}.traineddata.gz`),
 };
 
+// pdf.js's JBIG2 and JPEG 2000 decoders come from this site, like the page previews'.
+const pdfjsWasm = () => new URL('../pdfjs/wasm/', self.location.href).href;
+
 let textFonts: Promise<Uint8Array[]> | undefined;
 const loadTextFonts = () => (textFonts ??= fallbackTextFonts(fontLoader).catch((err) => { textFonts = undefined; throw err; }));
 
@@ -153,7 +156,7 @@ async function handle(msg: ToWorker): Promise<void> {
         const provided = msg.ocrWords;
         const res = await run(msg.recipe, inputs, {
           lang: msg.lang, word: convertOnce, textFonts: loadTextFonts, confirmed: true, kdpHints: KDP_HINTS[msg.lang],
-          ocr: { assets: ocrAssets, pageWords: async (page) => provided?.[page] },
+          ocr: { assets: ocrAssets, pageWords: async (page) => provided?.[page] }, wasmUrl: pdfjsWasm(),
         });
         // Nothing to flatten or clean: no copy (on a signed PDF it would only lose the signature).
         if (res.unchanged) return post({ type: 'done', job: msg.job, outputs: [], notes: [...res.notes, t(msg.lang, 'note.unchanged')], warnings: [], unchanged: true });
@@ -170,7 +173,7 @@ async function handle(msg: ToWorker): Promise<void> {
           const file = files.get(f.id)!;
           return { name: f.name, bytes: file.original, password: file.password };
         });
-        const res = await runBatch(msg.recipe, inputs, { lang: msg.lang, kdpHints: KDP_HINTS[msg.lang], word: convertOnce, textFonts: loadTextFonts, confirmed: true, ocr: { assets: ocrAssets } });
+        const res = await runBatch(msg.recipe, inputs, { lang: msg.lang, kdpHints: KDP_HINTS[msg.lang], word: convertOnce, textFonts: loadTextFonts, confirmed: true, ocr: { assets: ocrAssets }, wasmUrl: pdfjsWasm() });
         const outputs: Output[] = res.outputs.map((o) => ({ name: o.filename, bytes: o.bytes, pageCount: o.pageCount }));
         const done = res.items.filter((i) => i.result);
         const same = done.filter((i) => i.result!.unchanged);
@@ -223,12 +226,21 @@ async function handle(msg: ToWorker): Promise<void> {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }
     }
+    case 'blanks': {
+      try {
+        const file = files.get(msg.id);
+        if (!file) return post({ type: 'failed', job: msg.job, error: 'missing file' });
+        const pdf = kindOf(file.bytes) === 'word' ? (await convertOnce(file.bytes)).pdf : file.bytes;
+        return post({ type: 'blanks', job: msg.job, report: await core.findBlankPages(pdf, { wasmUrl: pdfjsWasm() }) });
+      } catch (err) {
+        return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
+      }
+    }
     case 'extractImages': {
       try {
         const file = files.get(msg.id);
         if (!file) return post({ type: 'failed', job: msg.job, error: 'missing file' });
-        // pdf.js's JBIG2 and JPEG 2000 decoders come from this site, like the page previews'.
-        const report = await core.extractImages(file.bytes, { pages: msg.pages, wasmUrl: new URL('../pdfjs/wasm/', self.location.href).href });
+        const report = await core.extractImages(file.bytes, { pages: msg.pages, wasmUrl: pdfjsWasm() });
         const stem = file.name.replace(/\.[^.]+$/, '');
         const outputs: Output[] = report.images.map((img) => ({
           name: msg.lang === 'es' ? `${stem}-pagina-${img.page}-imagen-${img.index}.${img.format}` : `${stem}-page-${img.page}-image-${img.index}.${img.format}`,
@@ -261,7 +273,7 @@ async function handle(msg: ToWorker): Promise<void> {
           ocrNotes.push(...res.notes);
         }
         const recognizedPages = msg.ocr ? Object.keys(msg.ocr.words).map(Number) : undefined;
-        const { bytes, report } = await core.pdfToWord(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: new URL('../pdfjs/wasm/', self.location.href).href });
+        const { bytes, report } = await core.pdfToWord(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: pdfjsWasm() });
         const outputs: Output[] = [{ name: `${stem}.docx`, bytes, pageCount: report.pages, type: DOCX_TYPE }];
         const notes = [...ocrNotes, t(msg.lang, 'note.toWord', { paragraphs: report.paragraphs, tables: report.tables, images: report.images })];
         const warnings = [
@@ -279,7 +291,7 @@ async function handle(msg: ToWorker): Promise<void> {
           const file = files.get(f.id)!;
           return { name: f.name, bytes: file.original, password: file.password };
         });
-        const opts = { word: convertOnce, kdpHints: KDP_HINTS[msg.lang] };
+        const opts = { word: convertOnce, kdpHints: KDP_HINTS[msg.lang], wasmUrl: pdfjsWasm() };
         const p = await plan(msg.recipe, inputs, { ...opts, lang: msg.lang });
         const en = p.ok ? [] : msg.lang === 'en' ? p.issues : (await plan(msg.recipe, inputs, { ...opts, lang: 'en' })).issues;
         return post({ type: 'planned', job: msg.job, plan: {
