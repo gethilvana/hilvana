@@ -165,6 +165,18 @@ export const CropStep = z.object({
   pages: pages.optional(),
 }).strict().describe('Crops pages: the page becomes smaller. What falls outside is hidden but stays in the file; to delete content, use redact.');
 
+export const RemoveBlankStep = z.object({
+  op: z.literal('removeBlank'),
+  maxInk: z.number().min(0).max(5).optional().describe('Most ink a scanned page may carry and still count as blank, as a percentage of its area inside the margins. Defaults to 0.005: dust, page edges and show-through from the back of the sheet never count, a single word does. Raise it (0.05, 0.5) to also drop pages with a stray mark or only a page number.'),
+  pages: pages.optional().describe('Pages to look at. Defaults to all.'),
+}).strict().describe('Removes blank pages: pages that draw nothing, and scans with (almost) no ink. Read on the device; scans pdf.js cannot decode are kept. To see which pages would go first, run recipe_plan with the file: the result lists them.');
+
+export const DeskewStep = z.object({
+  op: z.literal('deskew'),
+  maxAngle: z.number().min(1).max(20).optional().describe('Largest slant corrected, in degrees. Defaults to 10.'),
+  pages: pages.optional(),
+}).strict().describe('Straightens pages scanned at a slant, measured on their lines of text. Only pages that are a single scan change (an OCR layer turns with them); the scan keeps its pixels and quality. Pages scanned sideways or upside down are not turned: use rotate. Put it before ocr.');
+
 export const FlattenStep = z.object({
   op: z.literal('flatten'),
   forms: z.boolean().optional().describe('Draw form fields into the page and remove the form. Defaults to true.'),
@@ -205,6 +217,8 @@ export const Step = z.discriminatedUnion('op', [
   CropStep,
   FlattenStep,
   SanitizeStep,
+  RemoveBlankStep,
+  DeskewStep,
 ]);
 export type Step = z.infer<typeof Step>;
 
@@ -240,7 +254,7 @@ export type Recipe = z.infer<typeof Recipe>;
 export const recipeJsonSchema = () => z.toJSONSchema(Recipe);
 
 /** Steps that drop content or overwrite information; running them requires explicit confirmation. */
-export const DESTRUCTIVE_OPS = new Set<Step['op']>(['select', 'remove', 'stripMetadata', 'setMetadata', 'redact', 'kdpPrepare', 'flatten', 'sanitize']);
+export const DESTRUCTIVE_OPS = new Set<Step['op']>(['select', 'remove', 'removeBlank', 'stripMetadata', 'setMetadata', 'redact', 'kdpPrepare', 'flatten', 'sanitize']);
 
 /** Whether a step drops content or overwrites information: the ops above, and filling a form when it flattens it. */
 export function isDestructive(step: Step): boolean {
@@ -251,7 +265,7 @@ export function isDestructive(step: Step): boolean {
  * Steps the integrated agent's planner does not offer yet: the agent harness has not measured them, and
  * the prompt it measured is pinned (docs/agent-benchmark.md). They still run in recipes, the CLI and MCP.
  */
-export const PLANNER_LATER_OPS = new Set<Step['op']>(['fillForm', 'crop', 'flatten', 'sanitize', 'kdpColoring', 'repair']);
+export const PLANNER_LATER_OPS = new Set<Step['op']>(['fillForm', 'crop', 'flatten', 'sanitize', 'kdpColoring', 'removeBlank', 'deskew', 'repair']);
 
 /** Steps that produce the final file(s); a recipe can end with at most one of them. */
 export const FINAL_OPS = new Set<Step['op']>(['split', 'protect', 'signDigital']);

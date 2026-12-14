@@ -1,6 +1,6 @@
 // Runs the whole engine with the network blocked (node --import ./scripts/deny-net.mjs): Word to PDF,
 // merge, number, stamp, sign with an image and with a certificate, compress (MozJPEG) and its size estimate, OCR (Tesseract, bundled models), redact,
-// protect and unlock, metadata, split, forms, KDP (prepare and coloring book), crop, flatten, sanitize, repair and image extraction (pdf.js WebAssembly decoders included). Prints one JSON line; the test reads it. Run `npm run build` first.
+// protect and unlock, metadata, split, forms, KDP (prepare and coloring book), crop, flatten, sanitize, blank pages, deskew, repair and image extraction (pdf.js WebAssembly decoders included). Prints one JSON line; the test reads it. Run `npm run build` first.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
@@ -38,6 +38,7 @@ const cases = {
   kdpColoring: [{ version: 1, steps: [{ op: 'kdpColoring', binding: 'paperback', trim: '8.5x11' }] }, [['foto.png']]],
   repair: [{ version: 1, steps: [{ op: 'repair' }, { op: 'numberPages' }] }, [['roto.pdf']]],
   cropFlattenSanitize: [{ version: 1, steps: [{ op: 'crop', auto: true }, { op: 'fillForm', values: { nombre: 'Ana' } }, { op: 'flatten' }, { op: 'sanitize' }] }, [['solicitud.pdf']]],
+  blankDeskew: [{ version: 1, steps: [{ op: 'deskew' }, { op: 'removeBlank' }] }, [['escaneo.pdf']]],
 };
 for (const [name, [recipe, files]] of Object.entries(cases)) {
   try {

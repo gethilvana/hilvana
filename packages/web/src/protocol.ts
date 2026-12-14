@@ -1,4 +1,4 @@
-import type { CertificateInfo, CompressionEstimate, KdpReport, KdpSpec, PdfInfo, TextMatch } from '@hilvana/core';
+import type { BlankPagesReport, CertificateInfo, CompressionEstimate, KdpReport, KdpSpec, PdfInfo, TextMatch } from '@hilvana/core';
 import type { PageWords } from '@hilvana/office';
 import type { Lang } from '@hilvana/recipes';
 
@@ -36,6 +36,7 @@ export type ToWorker =
   | { type: 'describe'; job: number; recipe: unknown; lang: Lang }
   | { type: 'find'; job: number; id: string; terms: string[]; patterns: string[]; lang: Lang }
   | { type: 'kdpCheck'; job: number; id: string; spec: KdpSpec; lang: Lang }
+  | { type: 'blanks'; job: number; id: string; lang: Lang }
   | { type: 'extractImages'; job: number; id: string; pages?: string; lang: Lang }
   /** `ocr`: words recognized on the scanned pages; the worker adds them as a text layer before converting. */
   | { type: 'toWord'; job: number; id: string; pages?: string; lang: Lang; ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' } }
@@ -65,6 +66,7 @@ export type FromWorker =
   | { type: 'described'; job: number; steps: string[] }
   | { type: 'found'; job: number; matches: TextMatch[] }
   | { type: 'kdpReport'; job: number; check: KdpCheck }
+  | { type: 'blanks'; job: number; report: BlankPagesReport }
   | { type: 'ocrWords'; job: number; words: PageWords }
   | { type: 'planned'; job: number; plan: CheckedPlan }
   | { type: 'estimated'; job: number; estimate: CompressionEstimate }

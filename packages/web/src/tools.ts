@@ -21,6 +21,7 @@ export const TOOLS: Tool[] = [
   { id: 'split', group: 'arrange', accept: 'docs', single: true },
   { id: 'rotate', group: 'arrange', accept: 'docs', single: true },
   { id: 'crop', group: 'arrange', accept: 'docs', single: true },
+  { id: 'scans', group: 'arrange', accept: 'docs', single: true },
   { id: 'word', group: 'convert', accept: 'word', single: false },
   { id: 'images', group: 'convert', accept: 'images', single: false },
   { id: 'ocr', group: 'convert', accept: 'docs', single: true },
@@ -127,6 +128,12 @@ export interface Options {
   cropBottom: number;
   cropLeft: number;
   cropPages: PagesChoice;
+  /** Blank pages and slanted scans: what to do, and the blank pages to take out (found on the device, then chosen). */
+  scansBlank: boolean;
+  scansDeskew: boolean;
+  scansRemove: number[];
+  /** The file the blank pages were looked for in; null while looking. */
+  scansChecked: string | null;
   /** Flatten: which parts become part of the page. */
   flattenForms: boolean;
   flattenAnnotations: boolean;
@@ -213,6 +220,10 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     cropBottom: 10,
     cropLeft: 10,
     cropPages: { mode: 'all', custom: '' },
+    scansBlank: true,
+    scansDeskew: true,
+    scansRemove: [],
+    scansChecked: null,
     flattenForms: true,
     flattenAnnotations: true,
     sanitizeJs: true,
@@ -250,8 +261,8 @@ export function compactRange(pages: number[]): string {
 }
 
 const SUFFIX: Record<Lang, Partial<Record<ToolId, string>>> = {
-  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', repair: 'reparado', redact: 'tachado', ocr: 'buscable', kdp: 'kdp', coloring: 'kdp-colorear', form: 'lleno', crop: 'recortado', flatten: 'aplanado', sanitize: 'saneado' },
-  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', repair: 'repaired', redact: 'redacted', ocr: 'searchable', kdp: 'kdp', coloring: 'kdp-coloring', form: 'filled', crop: 'cropped', flatten: 'flattened', sanitize: 'sanitized' },
+  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', repair: 'reparado', redact: 'tachado', ocr: 'buscable', kdp: 'kdp', coloring: 'kdp-colorear', form: 'lleno', crop: 'recortado', scans: 'limpio', flatten: 'aplanado', sanitize: 'saneado' },
+  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', repair: 'repaired', redact: 'redacted', ocr: 'searchable', kdp: 'kdp', coloring: 'kdp-coloring', form: 'filled', crop: 'cropped', scans: 'cleaned', flatten: 'flattened', sanitize: 'sanitized' },
 };
 
 /** Names of the extra inputs some tools use, and the new password for "protect" (never kept in Options). */
@@ -304,6 +315,11 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
       return base([{ op: 'crop', margins: Object.fromEntries(Object.entries(m).filter(([, v]) => v > 0)), ...pages }]);
     }
     case 'flatten': return base([{ op: 'flatten', ...(o.flattenForms ? {} : { forms: false }), ...(o.flattenAnnotations ? {} : { annotations: false }) }]);
+    // Straightened first, so the page numbers chosen for removal still name the same pages.
+    case 'scans': return base([
+      ...(o.scansDeskew ? [{ op: 'deskew' as const }] : []),
+      ...(o.scansBlank && o.scansRemove.length ? [{ op: 'remove' as const, pages: compactRange([...o.scansRemove].sort((a, b) => a - b)) }] : []),
+    ]);
     case 'sanitize': return base([{ op: 'sanitize', ...(o.sanitizeJs ? {} : { javascript: false }), ...(o.sanitizeFiles ? {} : { attachments: false }), ...(o.sanitizeLinks ? {} : { links: false }) }]);
     case 'certify': return base([{
       op: 'signDigital',
