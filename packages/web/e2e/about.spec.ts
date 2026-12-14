@@ -136,7 +136,7 @@ test('the product page opens the app in its own language, whatever the browser s
 
 test('each tool card on the product page opens its tool', async ({ page }) => {
   await page.goto('/en/about/');
-  await page.locator('#herramientas').getByRole('link', { name: 'Redact a PDF for real' }).click();
+  await page.locator('#herramientas').getByRole('link', { name: 'Redact a PDF for real', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Redact');
   // Leaving before the service worker script finishes makes WebKit report that the load was blocked.
   await page.evaluate(async () => { if ('serviceWorker' in navigator) await navigator.serviceWorker.ready; });
