@@ -1,7 +1,7 @@
 // R2 · Wrong output that looks right. Every check here reads the downloaded PDF's content,
 // not just its page count.
 import { test, expect } from './test';
-import { addFiles, download, fx, imagePlacements, open, pageTexts, recipe, runTool } from './helpers';
+import { addBuffers, addFiles, download, fx, imagePlacements, makePhotoPdf, open, pageTexts, recipe, runTool } from './helpers';
 import { readFile } from 'node:fs/promises';
 
 const titles = (texts: string[]) => texts.map((t) => /(Factura \w+|Escaneo|Contrato)/.exec(t)?.[1] + ' ' + (/Página (\d+)/.exec(t)?.[1] ?? '-'));
@@ -131,6 +131,27 @@ test('compression that cannot make a file smaller says so and makes no copy', as
   await expect(page.locator('#result-title')).toHaveText('Sin cambios');
   await expect(page.locator('.result')).toContainText('La compresión no logró reducir el archivo');
   await expect(page.locator('.result .btn-download')).toHaveCount(0);
+});
+
+test('compression shows, before running, about how big each level would make the file', async ({ page }) => {
+  await open(page, 'compress');
+  await addBuffers(page, [{ name: 'recibo.pdf', buffer: await makePhotoPdf() }]);
+  const level = page.getByLabel('Nivel');
+  await expect(page.getByRole('status').filter({ hasText: 'Ahora pesa' })).toBeVisible();
+  for (const name of ['Equilibrado', 'Fuerte', 'Máximo']) {
+    await expect(level.locator('option', { hasText: name })).toHaveText(new RegExp(`^${name}: .* · ≈ [\\d.]+ (KB|MB) \\(−\\d+ %\\)$`));
+  }
+  await expect(level).toHaveValue('balanced'); // the default level stays selected
+  // The estimate takes nothing from the person: the level they pick still runs as before.
+  await level.selectOption('max');
+  await runTool(page);
+  expect((await recipe(page)).steps[0]).toEqual({ op: 'compress', level: 'max' });
+});
+
+test('a file with no photos to reduce says every level gives about the same size', async ({ page }) => {
+  await open(page, 'compress');
+  await addFiles(page, 'escaneo.pdf');
+  await expect(page.getByRole('status').filter({ hasText: 'No tiene fotos que se puedan reducir' })).toBeVisible();
 });
 
 test('compression to a target size reports whether it was met', async ({ page }) => {
