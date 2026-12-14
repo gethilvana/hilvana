@@ -126,4 +126,154 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/comprobar-que-no-se-suben/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/check-files-stay-local/"/>
   </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/dividir-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/dividir-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/split-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/split-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/dividir-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/split-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/jpg-a-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/jpg-a-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/jpg-to-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/jpg-to-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/jpg-a-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/jpg-to-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/pdf-a-jpg/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/pdf-a-jpg/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/pdf-to-jpg/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/pdf-to-jpg/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/pdf-a-jpg/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/pdf-to-jpg/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/ocr-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/ocr-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/ocr-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/ocr-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/ocr-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/ocr-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/tachar-datos-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/tachar-datos-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/redact-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/redact-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/tachar-datos-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/redact-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/quitar-contrasena-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/quitar-contrasena-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/remove-pdf-password/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/remove-pdf-password/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/quitar-contrasena-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/remove-pdf-password/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/proteger-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/proteger-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/password-protect-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/password-protect-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/proteger-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/password-protect-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/rellenar-formulario-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/rellenar-formulario-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/fill-pdf-form/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/fill-pdf-form/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/rellenar-formulario-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/fill-pdf-form/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/numerar-paginas-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/numerar-paginas-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/add-page-numbers-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/add-page-numbers-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/numerar-paginas-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/add-page-numbers-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/marca-de-agua-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/marca-de-agua-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/watermark-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/watermark-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/marca-de-agua-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/watermark-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/word-a-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/word-a-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/word-to-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/word-to-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/word-a-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/word-to-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/rotar-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/rotar-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/rotate-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/rotate-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/rotar-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/rotate-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/recortar-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/recortar-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/crop-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/crop-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/recortar-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/crop-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/extraer-paginas-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/extraer-paginas-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/extract-pdf-pages/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/extract-pdf-pages/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/extraer-paginas-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/extract-pdf-pages/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/extraer-imagenes-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/extraer-imagenes-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/extract-images-from-pdf/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/extract-images-from-pdf/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/extraer-imagenes-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/extract-images-from-pdf/"/>
+  </url>
 </urlset>

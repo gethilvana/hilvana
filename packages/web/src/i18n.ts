@@ -52,6 +52,7 @@ const es = {
     ['./firmar-pdf/', 'Cómo firmar un PDF'],
     ['./interior-libro-kdp/', 'Cómo preparar un libro para KDP'],
     ['./comprobar-que-no-se-suben/', 'Cómo comprobar que no se suben'],
+    ['./acerca/#guias', 'Todas las guías'],
   ] as [string, string][],
   browserData: {
     title: 'Tus datos en este navegador',
@@ -576,6 +577,7 @@ const en: Strings = {
     ['./en/sign-pdf/', 'How to sign a PDF'],
     ['./en/kdp-book-interior/', 'How to prepare a KDP book'],
     ['./en/check-files-stay-local/', 'How to check nothing is uploaded'],
+    ['./en/about/#guias', 'All guides'],
   ],
   browserData: {
     title: 'Your data in this browser',
