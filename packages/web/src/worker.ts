@@ -50,6 +50,8 @@ const loadTextFonts = () => (textFonts ??= fallbackTextFonts(fontLoader).catch((
 // Files stay here, by id, so each Word file is converted once and bytes cross threads once.
 // `original` and `password` are kept for signing a protected, signed PDF as it is.
 const files = new Map<string, { name: string; bytes: Uint8Array; original: Uint8Array; password?: string; protection?: core.Protection }>();
+// Size estimates per file, so going back to "Compress" does not measure the same file twice.
+const estimates = new Map<string, Promise<core.CompressionEstimate>>();
 // Offline, before the fonts' first use, a conversion would fail or print letters as "?": it says to
 // connect instead, so the same file converts fully once the fonts are here (QA, 7 December 2026, R13b).
 const word: WordConverter = async (docx) => {
@@ -89,6 +91,7 @@ async function handle(msg: ToWorker): Promise<void> {
     case 'retry':
     case 'add': {
       if (msg.type === 'add') files.set(msg.id, { name: msg.name, bytes: msg.bytes, original: msg.bytes });
+      estimates.delete(msg.id);
       const file = files.get(msg.id);
       if (!file) return;
       const kind = kindOf(file.bytes);
@@ -121,7 +124,24 @@ async function handle(msg: ToWorker): Promise<void> {
     }
     case 'remove':
       files.delete(msg.id);
+      estimates.delete(msg.id);
       return;
+    case 'estimate': {
+      try {
+        const file = files.get(msg.id);
+        if (!file) throw new Error('missing file');
+        let p = estimates.get(msg.id);
+        if (!p) {
+          // A Word file is estimated on the PDF it converts to, the one compression would get.
+          const pdf = kindOf(file.bytes) === 'word' ? convertOnce(file.bytes).then((r) => r.pdf) : Promise.resolve(file.bytes);
+          estimates.set(msg.id, (p = pdf.then((b) => core.estimateCompression(b))));
+          p.catch(() => estimates.delete(msg.id));
+        }
+        return post({ type: 'estimated', job: msg.job, estimate: await p });
+      } catch (err) {
+        return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
+      }
+    }
     case 'run': {
       try {
         // The engine gets each file as it arrived (with its password), so it can say what protection

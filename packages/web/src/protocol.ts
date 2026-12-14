@@ -1,4 +1,4 @@
-import type { CertificateInfo, KdpReport, KdpSpec, PdfInfo, TextMatch } from '@hilvana/core';
+import type { CertificateInfo, CompressionEstimate, KdpReport, KdpSpec, PdfInfo, TextMatch } from '@hilvana/core';
 import type { PageWords } from '@hilvana/office';
 import type { Lang } from '@hilvana/recipes';
 
@@ -39,7 +39,9 @@ export type ToWorker =
   | { type: 'extractImages'; job: number; id: string; pages?: string; lang: Lang }
   /** `ocr`: words recognized on the scanned pages; the worker adds them as a text layer before converting. */
   | { type: 'toWord'; job: number; id: string; pages?: string; lang: Lang; ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' } }
-  | { type: 'plan'; job: number; recipe: unknown; files: { id: string; name: string }[]; lang: Lang };
+  | { type: 'plan'; job: number; recipe: unknown; files: { id: string; name: string }[]; lang: Lang }
+  /** Expected size at each compression level of a file already added; computed here, nothing is sent anywhere. */
+  | { type: 'estimate'; job: number; id: string; lang: Lang };
 
 /** A recipe checked against the real files, as the agent panel shows it. */
 export interface CheckedPlan {
@@ -65,4 +67,5 @@ export type FromWorker =
   | { type: 'kdpReport'; job: number; check: KdpCheck }
   | { type: 'ocrWords'; job: number; words: PageWords }
   | { type: 'planned'; job: number; plan: CheckedPlan }
+  | { type: 'estimated'; job: number; estimate: CompressionEstimate }
   | { type: 'failed'; job: number; error: string; code?: string };
