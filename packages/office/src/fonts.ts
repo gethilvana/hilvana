@@ -24,7 +24,22 @@ const MATH_ONLY = (c: number) =>
   (c >= 0x2190 && c <= 0x23ff) || (c >= 0x27c0 && c <= 0x27ff) || (c >= 0x2900 && c <= 0x2bff) || (c >= 0x1d400 && c <= 0x1d7ff) || c === 0xb1 || c === 0xd7 || c === 0xf7;
 const usableFrom = (family: Family) => (family === 'hilvana-math' ? MATH_ONLY : () => true);
 
-const SUBSETS = ['latin', 'latin-ext', 'greek', 'greek-ext', 'cyrillic', 'cyrillic-ext', 'vietnamese', 'hebrew'];
+/**
+ * Subsets each family actually ships (Fontsource). Caladea is Latin only; Carlito has no Hebrew.
+ * Asking the browser for the others is a 404, even though a missing file is then skipped
+ * (QA, 15 December 2026, HIL-04).
+ */
+const FAMILY_SUBSETS: Record<'carlito' | 'caladea' | 'arimo' | 'tinos' | 'cousine', readonly string[]> = {
+  caladea: ['latin', 'latin-ext'],
+  carlito: ['latin', 'latin-ext', 'greek', 'greek-ext', 'cyrillic', 'cyrillic-ext', 'vietnamese'],
+  arimo: ['latin', 'latin-ext', 'greek', 'greek-ext', 'cyrillic', 'cyrillic-ext', 'vietnamese', 'hebrew'],
+  tinos: ['latin', 'latin-ext', 'greek', 'greek-ext', 'cyrillic', 'cyrillic-ext', 'vietnamese', 'hebrew'],
+  cousine: ['latin', 'latin-ext', 'greek', 'greek-ext', 'cyrillic', 'cyrillic-ext', 'vietnamese', 'hebrew'],
+};
+
+function subsetsFor(family: Family): readonly string[] {
+  return FAMILY_SUBSETS[family as keyof typeof FAMILY_SUBSETS] ?? [];
+}
 
 export function familyFor(name: string): Family {
   const n = name.toLowerCase();
@@ -117,7 +132,7 @@ export class FontManager {
       const italic = style.italic ? 'italic' : 'normal';
       const faces: Face[] = [];
       const pending = new Set([...chars].filter((c) => c > 32));
-      for (const subset of SUBSETS) {
+      for (const subset of subsetsFor(family)) {
         if (faces.length > 0 && pending.size === 0) break;
         const bytes = await this.loader(family, `${family}-${subset}-${weight}-${italic}.woff`);
         if (!bytes) continue;
@@ -134,7 +149,7 @@ export class FontManager {
       // scripts: Hebrew would be drawn in the wrong order.
       const borrow = family === 'caladea' || family === 'tinos' ? 'tinos' : 'arimo';
       if (pending.size && borrow !== family) {
-        for (const subset of ['greek', 'greek-ext', 'cyrillic', 'cyrillic-ext', 'vietnamese', 'latin-ext']) {
+        for (const subset of ['greek', 'greek-ext', 'cyrillic', 'cyrillic-ext', 'vietnamese', 'latin-ext'].filter((s) => subsetsFor(borrow).includes(s))) {
           if (pending.size === 0) break;
           const bytes = await this.loader(borrow, `${borrow}-${subset}-${weight}-${italic}.woff`);
           if (!bytes) continue;

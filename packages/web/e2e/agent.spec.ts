@@ -229,7 +229,7 @@ test('explains what the model cannot do, and when the agent is paused', async ({
   await askFor(page, 'Tradúcelo al inglés');
   await expect(page.locator('.agent-box')).toContainText('No puedo traducir documentos.');
   await page.getByRole('button', { name: 'Armar el plan' }).click();
-  await expect(page.locator('.agent .error')).toHaveText('El asistente se pausó hasta el próximo mes. Las herramientas de la izquierda siguen funcionando.');
+  await expect(page.locator('.agent .error')).toHaveText('El asistente se pausó hasta el próximo mes. Las herramientas de la lista siguen funcionando.');
 });
 
 test('saves the plan as a recipe in My recipes', async ({ page }) => {
@@ -296,7 +296,7 @@ test('when the free plans run out, a license still plans; an empty pack says so'
   await open(page, 'agent');
   await addFiles(page, 'factura-noviembre.pdf');
   await page.getByLabel('¿Qué quieres hacer con estos archivos?').fill('Numera las páginas');
-  await expect(page.getByRole('status').filter({ hasText: 'gratis' })).toHaveText('Usaste los 20 planes gratis de este mes en este navegador. Las herramientas de la izquierda siguen funcionando gratis y sin límite.');
+  await expect(page.getByRole('status').filter({ hasText: 'gratis' })).toHaveText('Usaste los 20 planes gratis de este mes en este navegador. Las herramientas de la lista siguen funcionando gratis y sin límite.');
   await expect(page.getByRole('button', { name: 'Armar el plan' })).toBeDisabled();
   await page.getByText('¿Tienes una licencia?').click();
   await page.getByLabel('Clave de licencia').fill('PACK-2D396C3E-7DF7-4CD8-C9CF-BEC7B8F415EB');

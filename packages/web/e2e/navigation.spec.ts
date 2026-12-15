@@ -1,5 +1,6 @@
 // Moving around the app with a long tool list: on a short window and with the keyboard.
 import { test, expect } from './test';
+import { open } from './helpers';
 
 test('a tool picked low in the list opens in view, with its title focused', async ({ page }) => {
   // 1366 × 620: a laptop with its browser bars. The list of 26 tools is taller than the window.
@@ -55,4 +56,56 @@ test('a direct link to a tool low in the list shows it marked in the list', asyn
     // a direct link does not take the focus away from the page's start
     await expect(page.getByRole('heading', { level: 1 })).not.toBeFocused();
   }
+});
+
+test('an unknown tool address says so and opens Merge', async ({ page }) => {
+  await page.goto('/#/nonexistent');
+  await expect(page.locator('.route-note')).toHaveText('No hay una herramienta en esa dirección. Se abre Unir PDF.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unir PDF');
+  await page.goto('/?lang=en#/not-a-tool');
+  await expect(page.locator('.route-note')).toHaveText('There is no tool at that address. Merge PDF is open instead.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Merge PDF');
+});
+
+test('an unknown address is a page in both languages, and the service worker does not download it', async ({ page }) => {
+  const file = await page.request.get('/404.html');
+  expect(file.status()).toBe(200);
+  const html = await file.text();
+  expect(html).toContain('Página no encontrada');
+  expect(html).toContain('Page not found');
+  expect(html).toContain('href="./"');
+  expect(html).toContain('href="./?lang=en"');
+
+  await page.goto('/#/merge');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  let downloaded = false;
+  page.on('download', () => { downloaded = true; });
+  const response = await page.goto('/does-not-exist/');
+  expect(response?.status()).toBe(404);
+  expect(response?.headers()['content-type'] ?? '').toContain('text/html');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Página no encontrada');
+  await expect(page.getByRole('link', { name: 'Volver a las herramientas' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to the tools' })).toBeVisible();
+  expect(downloaded).toBe(false);
+
+  const en = await page.goto('/en/not-a-page/');
+  expect(en?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+});
+
+test('Arrange pages can save a one-page file before any thumbnail is required', async ({ page }) => {
+  const { PDFDocument, StandardFonts } = await import('pdf-lib');
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  doc.addPage().drawText('Only page', { x: 72, y: 700, size: 24, font });
+  await open(page, 'pages');
+  await page.locator('.drop input[type=file]').setInputFiles({ name: 'solo.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) });
+  await expect(page.locator('.file-meta')).toContainText('1 página');
+  await expect(page.locator('.grid-wrap .hint').last()).toContainText('una sola página');
+  const save = page.getByRole('button', { name: 'Guardar páginas' });
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.locator('#result-title')).toHaveText('Listo');
 });

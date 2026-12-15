@@ -2,6 +2,14 @@
 import { test, expect } from './test';
 import { addBuffers, addFiles, download, makePhotoPdf, open, recipe, runTool } from './helpers';
 
+test('the English app names its own address as canonical', async ({ page }) => {
+  await page.goto('/?lang=en#/merge');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'http://localhost:4173/?lang=en');
+  await page.getByRole('button', { name: 'Español' }).click();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'http://localhost:4173/');
+});
+
 test('engine errors are in English when the page is in English', async ({ page }) => {
   await open(page, 'compress', 'en');
   await addFiles(page, 'con-contrasena.pdf');

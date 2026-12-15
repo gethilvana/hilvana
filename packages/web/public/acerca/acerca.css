@@ -36,6 +36,12 @@
 .guides > h3 { margin-bottom: var(--s-4); }
 .guides__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--s-3) var(--s-6); }
 
+/* Product-mock text at 13px on the sage ground was 3.99:1 (#576572 on #cdd6c6). These two clear 4.5:1 (HIL-09). */
+html[data-ground="sage"] .ui {
+  --u-muted: #3e463c;
+  --u-soft: #3a4438;
+}
+
 /* the logo: the app's own mark (icon.svg) beside the name */
 .nav__logo .logo-mark { width: 26px; height: 26px; flex: none; }
 

@@ -305,6 +305,12 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
         if (info.form) forms.set(name, info.form);
         if (info.signatures > 0) warnings.push(t(lang, inPlace ? 'SIGNATURES_KEPT' : 'SIGNED_INPUT', { name }));
         if (info.missingPages) warnings.push(t(lang, 'MISSING_PAGES', { name, count: info.missingPages }));
+        // A page whose drawing instructions cannot be read is kept, and comes out blank. Repair
+        // already says so in its own report; every other tool says it here (QA, 15 December 2026, HIL-01).
+        if (recipe.steps[0]?.op !== 'repair') {
+          const damaged = await core.unreadableContentPages(byName.get(name)!.bytes);
+          if (damaged.length) warnings.push(t(lang, 'DAMAGED_CONTENT', { name, pages: formatPages(damaged) }));
+        }
         // Signed in place, a protected file keeps its protection: earlier signatures depend on it.
         const protection = prepared.protections.get(name);
         if (inPlace && info.signatures > 0 && protection && protection !== 'none') {
