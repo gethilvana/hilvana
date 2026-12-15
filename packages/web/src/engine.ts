@@ -147,7 +147,7 @@ export class Engine {
   }
 
   /** Converts the tables of a PDF already added under `id` to an Excel workbook. */
-  toExcel(id: string, pages: string | undefined, layout: { sheets: 'page' | 'single'; text: boolean }, lang: Lang, ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' }) {
+  toExcel(id: string, pages: string | undefined, layout: { sheets: 'page' | 'single'; text: boolean; decimal: 'auto' | ',' | '.' }, lang: Lang, ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' }) {
     return this.job((job) => ({ type: 'toExcel', job, id, pages, ...layout, lang, ocr }));
   }
 

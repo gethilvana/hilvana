@@ -373,6 +373,7 @@ export function ToolOptions({ s, tool, o, set }: { s: Strings; tool: string; o: 
           <PagesField s={s} value={o.excelPages} onChange={(v) => set('excelPages', v)} />
           <Select<Options['excelSheets']> label={s.toexcel.sheets} value={o.excelSheets} onChange={(v) => set('excelSheets', v)} options={[['page', s.toexcel.perPage], ['single', s.toexcel.single]]} />
           <Check label={s.toexcel.text} checked={o.excelText} onChange={(v) => set('excelText', v)} />
+          <Select<Options['excelDecimal']> label={s.toexcel.decimal} value={o.excelDecimal} onChange={(v) => set('excelDecimal', v)} options={[['auto', s.toexcel.decimalAuto], [',', s.toexcel.decimalComma], ['.', s.toexcel.decimalDot]]} />
           <p class="hint">{s.toexcel.hint}</p>
         </div>
       );

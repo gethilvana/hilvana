@@ -2,6 +2,8 @@
 
 ## Sin publicar · Unreleased
 
+**PDF to Excel keeps every row on one sheet, and the web lets you choose the decimal mark.** With "Everything on one sheet", a table's first row was dropped as a repeated header whenever it matched the first row of the table before, even on the same page or when it was data: two tables starting with the same row lost one of them (a total of 250 came out as 150). Now only the first table of a page that continues the last table of an earlier page loses its first row, and only when that row has no figures. The web's PDF to Excel gets a **Separador decimal** / **Decimal mark** choice (the document's, comma or dot), as `--decimal` in the CLI, for figures like 1.200 that could be either.
+
 **PDF to Excel, on the device.** A new tool, **PDF a Excel** / **PDF to Excel** (`#/toexcel`), `hilvana to-excel` and the MCP tool `pdf_to_excel` turn the tables of a PDF into an `.xlsx` workbook. Nothing leaves the device.
 
 - Tables with drawn lines are read as in PDF to Word, with merged cells where text crosses a missing line; tables without lines (three or more aligned columns, also statements with only horizontal rules or striped rows) are found too. A cell with two lines keeps both.

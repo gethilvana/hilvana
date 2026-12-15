@@ -150,6 +150,8 @@ export interface Options {
   excelPages: PagesChoice;
   excelSheets: 'page' | 'single';
   excelText: boolean;
+  /** The decimal mark: read from the document, or chosen when its figures leave it in doubt. */
+  excelDecimal: 'auto' | ',' | '.';
 }
 
 export type FormValue = string | boolean | string[];
@@ -239,6 +241,7 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     excelPages: { mode: 'all', custom: '' },
     excelSheets: 'page',
     excelText: true,
+    excelDecimal: 'auto',
   };
 }
 

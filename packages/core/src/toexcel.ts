@@ -252,7 +252,7 @@ export async function pdfToExcel(bytes: Uint8Array, opts: ToExcelOptions = {}): 
   const label = lang === 'es' ? 'Página' : 'Page';
   const sheets: XlsxSheet[] = [];
   let current: XlsxSheet | undefined;
-  let lastTable: { key: string; cols: number } | undefined;
+  let lastTable: { key: string; cols: number; page: number } | undefined;
   let lastWasTable = false;
   const start = (name: string) => { current = { name, rows: [], merges: [] }; sheets.push(current); lastTable = undefined; lastWasTable = false; };
   if (opts.sheets === 'single') start(opts.title || (lang === 'es' ? 'Tablas' : 'Tables'));
@@ -266,12 +266,17 @@ export async function pdfToExcel(bytes: Uint8Array, opts: ToExcelOptions = {}): 
         report.tables++;
         const cols = Math.max(...rows.map((r) => r.length));
         const key = rowKey(rows[0] ?? []);
-        // A statement that runs over pages repeats its header on each one: once is enough.
-        if (opts.sheets === 'single' && lastTable && lastTable.cols === cols && lastTable.key === key && key.replace(/\u0001/g, '') && !merges.some((m) => m.row === 0)) {
+        // A statement that runs over pages repeats its header on each one: once is enough. Only the
+        // first table of a page that continues the last table of an earlier page, and only a row
+        // with no figures in it: a row of data is never taken for a header, even if it repeats.
+        const header = (rows[0] ?? []).every((c) => !c || !parseFigure(c.text, decimal));
+        if (opts.sheets === 'single' && lastTable && lastTable.page < index && lastTable.cols === cols && lastTable.key === key
+          && key.replace(/\u0001/g, '') && header && !merges.some((m) => m.row === 0)) {
           rows = rows.slice(1);
           merges = merges.map((m) => ({ ...m, row: m.row - 1 }));
           report.repeatedHeaders++;
-        } else lastTable = { key, cols };
+          lastTable.page = index;
+        } else lastTable = { key, cols, page: index };
         if (sheet.rows.length && !(lastWasTable && rows !== b.rows)) sheet.rows.push([]);
       } else {
         if (lastWasTable) sheet.rows.push([]);

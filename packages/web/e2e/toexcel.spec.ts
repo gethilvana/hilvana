@@ -49,3 +49,20 @@ test('points scans to OCR first', async ({ page }) => {
   await runTool(page);
   await expect(page.locator('.result')).toContainText('Recognize text and convert again');
 });
+
+test('lets the decimal mark be chosen when the figures leave it in doubt', async ({ page }) => {
+  await open(page, 'toexcel');
+  // Only figures like 1.200: read as thousands unless the person says the dot is decimal.
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const p = doc.addPage([612, 792]);
+  [['Medida', 'Lote', 'Valor'], ['Ancho', 'A', '1.200'], ['Alto', 'B', '2.300']].forEach((row, r) => row.forEach((t, c) => p.drawText(t, { x: 90 + c * 160, y: 700 - r * 14, size: 10, font })));
+  await addBuffers(page, [{ name: 'medidas.pdf', buffer: Buffer.from(await doc.save()) }]);
+  await page.getByLabel('Separador decimal').selectOption('.');
+  await runTool(page);
+  await expect(page.locator('.result')).toContainText('Libro de Excel listo');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn-download').first().click()]);
+  const sheet = strFromU8(unzipSync(new Uint8Array(await readFile((await dl.path())!)))['xl/worksheets/sheet1.xml']!);
+  expect(sheet).toContain('<v>1.2</v>');
+  expect(sheet).toContain('<v>2.3</v>');
+});
