@@ -33,6 +33,7 @@ describe('tool pages', () => {
       'recortar-pdf/index.html', 'en/crop-pdf/index.html',
       'extraer-paginas-pdf/index.html', 'en/extract-pdf-pages/index.html',
       'extraer-imagenes-pdf/index.html', 'en/extract-images-from-pdf/index.html',
+      'pdf-a-excel/index.html', 'en/pdf-to-excel/index.html',
     ]);
   });
 

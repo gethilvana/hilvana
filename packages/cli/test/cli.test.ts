@@ -84,6 +84,18 @@ describe('hilvana CLI', { timeout: 60_000 }, () => {
     expect((await hilvana('extract-images', 'foto.pdf', '--min-size', '1')).code).toBe(2); // exists: needs --force
   });
 
+  it('turns a PDF into an Excel workbook', async () => {
+    const r = await hilvana('to-excel', 'a.pdf', '--sheets', 'single');
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/a\.xlsx · 3 páginas/);
+    expect(r.out).toContain('No encontré tablas');
+    const xlsx = await fs.readFile(path.join(dir, 'a.xlsx'));
+    expect([...xlsx.subarray(0, 2)]).toEqual([0x50, 0x4b]); // a zip, as every .xlsx
+    expect((await hilvana('to-excel', 'a.pdf')).code).toBe(2); // exists: needs --force
+    expect((await hilvana('to-excel', 'a.pdf', '--sheets', 'tabs', '-o', 'x.xlsx')).code).toBe(2);
+    expect((await hilvana('to-excel', 'a.pdf', '--decimal', 'semicolon', '-o', 'x.xlsx')).code).toBe(2);
+  });
+
   it('never overwrites an input, not even with --force or through a link', async () => {
     const before = await md5('a.pdf');
     expect((await hilvana('rotate', 'a.pdf', '-o', './a.pdf', '--force')).err).toMatch(/No sobrescribo archivos de entrada/);

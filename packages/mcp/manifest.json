@@ -45,6 +45,10 @@
       "description": "Convert a PDF to a new editable Word document (.docx)."
     },
     {
+      "name": "pdf_to_excel",
+      "description": "Convert the tables of a PDF to a new Excel workbook (.xlsx), with figures as numbers."
+    },
+    {
       "name": "kdp_check",
       "description": "Only for Amazon KDP books: check a print interior against KDP's requirements and say what to fix."
     },

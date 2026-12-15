@@ -86,7 +86,7 @@ describe('what a shared link carries', () => {
     for (const lang of ['es', 'en'] as const) {
       const options = { ...defaultOptions(strings[lang]), pagesOrder: [2, 1] };
       for (const tool of TOOLS) {
-        if (['agent', 'recipes', 'toimages', 'extract', 'toword'].includes(tool.id)) continue; // no recipe of their own
+        if (['agent', 'recipes', 'toimages', 'extract', 'toword', 'toexcel'].includes(tool.id)) continue; // no recipe of their own
         const names = ['estado-de-cuenta-marzo.pdf', 'otro-archivo-privado.pdf'];
         const recipe = buildRecipe(tool.id, options, names, lang, { signature: '__firma.png', certificate: 'cert-privado.p12', password: tool.id === 'protect' ? 'clave' : undefined }) as R;
         const made = shareLink(BASE, recipe);

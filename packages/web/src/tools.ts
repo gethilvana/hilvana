@@ -28,6 +28,7 @@ export const TOOLS: Tool[] = [
   { id: 'toimages', group: 'convert', accept: 'docs', single: true },
   { id: 'extract', group: 'convert', accept: 'pdf', single: true },
   { id: 'toword', group: 'convert', accept: 'pdf', single: true },
+  { id: 'toexcel', group: 'convert', accept: 'pdf', single: true },
   { id: 'kdp', group: 'convert', accept: 'docs', single: true },
   { id: 'coloring', group: 'convert', accept: 'images', single: false },
   { id: 'sign', group: 'mark', accept: 'docs', single: true },
@@ -145,6 +146,10 @@ export interface Options {
   extractPages: PagesChoice;
   /** PDF to Word: which pages. */
   wordPages: PagesChoice;
+  /** PDF to Excel: which pages, one sheet per page or all on one, and the text outside tables. */
+  excelPages: PagesChoice;
+  excelSheets: 'page' | 'single';
+  excelText: boolean;
 }
 
 export type FormValue = string | boolean | string[];
@@ -231,6 +236,9 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     sanitizeLinks: true,
     extractPages: { mode: 'all', custom: '' },
     wordPages: { mode: 'all', custom: '' },
+    excelPages: { mode: 'all', custom: '' },
+    excelSheets: 'page',
+    excelText: true,
   };
 }
 
@@ -353,6 +361,7 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
     case 'toimages': throw new Error('Pages are drawn on this page, not by a recipe.');
     case 'extract': throw new Error('Images are extracted to image files, not by a recipe.');
     case 'toword': throw new Error('PDF to Word makes a .docx, not a PDF recipe.');
+    case 'toexcel': throw new Error('PDF to Excel makes an .xlsx, not a PDF recipe.');
     case 'split': {
       const ranges = splitRanges(o);
       return { version: 1, steps: [{ op: 'split', ...(ranges ? { ranges } : {}) }], output: out() };

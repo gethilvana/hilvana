@@ -47,6 +47,8 @@ const PAGES = [
   { url: '/en/extract-pdf-pages/', lang: 'en', open: 'Open Arrange pages', tool: '#/pages', heading: 'Arrange pages' },
   { url: '/extraer-imagenes-pdf/', lang: 'es', open: 'Abrir Extraer imágenes', tool: '#/extract', heading: 'Extraer imágenes' },
   { url: '/en/extract-images-from-pdf/', lang: 'en', open: 'Open Extract images', tool: '#/extract', heading: 'Extract images' },
+  { url: '/pdf-a-excel/', lang: 'es', open: 'Abrir PDF a Excel', tool: '#/toexcel', heading: 'PDF a Excel' },
+  { url: '/en/pdf-to-excel/', lang: 'en', open: 'Open PDF to Excel', tool: '#/toexcel', heading: 'PDF to Excel' },
 ];
 const CHECK = [
   { url: '/comprobar-que-no-se-suben/', lang: 'es', h1: 'Cómo comprobar que una web no sube tus archivos' },

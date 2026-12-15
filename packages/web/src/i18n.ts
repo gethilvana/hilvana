@@ -5,7 +5,7 @@ const reasonText = (reason?: string) => reason?.trim().replace(/\.$/, '') || und
 
 export type ToolId =
   | 'merge' | 'pages' | 'split' | 'rotate' | 'crop' | 'scans'
-  | 'word' | 'images' | 'ocr' | 'kdp' | 'coloring' | 'toimages' | 'extract' | 'toword'
+  | 'word' | 'images' | 'ocr' | 'kdp' | 'coloring' | 'toimages' | 'extract' | 'toword' | 'toexcel'
   | 'sign' | 'form' | 'certify' | 'stamp' | 'number' | 'watermark'
   | 'compress' | 'metadata' | 'redact' | 'protect' | 'unlock' | 'repair' | 'flatten' | 'sanitize'
   | 'recipes' | 'agent';
@@ -232,6 +232,13 @@ const es = {
   },
   toword: {
     hint: 'Crea un documento de Word editable con los párrafos, títulos, listas, tablas e imágenes del PDF. Funciona mejor con PDF hechos desde Word o similares; si es un escaneo, pásalo antes por «Reconocer texto (OCR)». Todo ocurre en este equipo.',
+  },
+  toexcel: {
+    sheets: 'Hojas',
+    perPage: 'Una hoja por página',
+    single: 'Todo en una hoja',
+    text: 'Incluir el texto fuera de las tablas',
+    hint: 'Las tablas pasan a celdas, con sus celdas combinadas, y las cifras a números que Excel puede sumar, con el separador decimal del documento. Sirve con tablas con bordes y con columnas alineadas sin bordes. «Todo en una hoja» junta un extracto de varias páginas y deja su encabezado una sola vez. Todo ocurre en este equipo.',
   },
   extract: {
     hint: 'Las fotos JPEG salen tal como están en el PDF, sin perder calidad; las demás imágenes, en PNG. Se omiten las muy pequeñas (líneas, puntos). Todo ocurre en este equipo.',
@@ -525,6 +532,7 @@ const es = {
     downloadZip: 'Descargar todo (.zip)',
     pixels: (w: number, h: number) => `${w} × ${h} px`,
     pages: (n: number) => (n === 1 ? '1 página' : `${n} páginas`),
+    sheets: (n: number) => (n === 1 ? '1 hoja' : `${n} hojas`),
     skipped: (used: number, items: { name: string; reason?: string }[]) =>
       `${used === 1 ? 'Se usó 1 archivo' : `Se usaron ${used} archivos`}. ${items.length === 1 ? 'Se omitió' : 'Se omitieron'} ${items.map((i) => `${i.name} (${reasonText(i.reason) ?? 'esta herramienta no admite este tipo de archivo'})`).join('; ')}.`,
     again: 'Empezar de nuevo',
@@ -554,6 +562,7 @@ const es = {
     watermark: { name: 'Marca de agua', purpose: 'Escribe un texto en diagonal sobre las páginas.', action: 'Agregar marca de agua', busy: 'Marcando…' },
     toimages: { name: 'PDF a imágenes', purpose: 'Guarda cada página como imagen JPG o PNG: para vistas previas, redes, la ficha de tu libro en Amazon o para enviar una página suelta.', action: 'Convertir en imágenes', busy: 'Dibujando páginas…' },
     toword: { name: 'PDF a Word', purpose: 'Convierte un PDF en un documento de Word que puedes editar, con sus tablas e imágenes.', action: 'Convertir a Word', busy: 'Convirtiendo…' },
+    toexcel: { name: 'PDF a Excel', purpose: 'Pasa las tablas de un PDF a una hoja de Excel, con las cifras como números.', action: 'Convertir a Excel', busy: 'Convirtiendo…' },
     extract: { name: 'Extraer imágenes', purpose: 'Saca las fotos e ilustraciones que trae el PDF como archivos sueltos, en su calidad original.', action: 'Extraer imágenes', busy: 'Extrayendo…' },
     kdp: { name: 'Preparar para KDP', purpose: 'Revisa el interior de tu libro con los requisitos de impresión de Amazon KDP y lo corrige: tamaño de corte, márgenes, número de páginas y limpieza.', action: 'Preparar para KDP', busy: 'Preparando…' },
     coloring: { name: 'Libro para colorear (KDP)', purpose: 'Arma el interior de un libro para colorear con tus dibujos, listo para Amazon KDP: cada dibujo en su página, dentro de los márgenes y con el reverso en blanco.', action: 'Armar el libro', busy: 'Armando…' },
@@ -788,6 +797,13 @@ const en: Strings = {
   },
   toword: {
     hint: 'Creates an editable Word document with the PDF\'s paragraphs, headings, lists, tables and pictures. Works best with PDFs made from Word and similar apps; for a scan, run "Recognize text (OCR)" first. Everything happens on this device.',
+  },
+  toexcel: {
+    sheets: 'Sheets',
+    perPage: 'One sheet per page',
+    single: 'Everything on one sheet',
+    text: 'Include the text outside tables',
+    hint: 'Tables become cells, with their merged cells, and figures become numbers Excel can add up, with the document\'s decimal mark. Works with ruled tables and with columns lined up without rules. "Everything on one sheet" joins a statement that runs over several pages and keeps its header once. Everything happens on this device.',
   },
   extract: {
     hint: 'JPEG photos come out exactly as they are in the PDF, with no quality loss; other images as PNG. Very small ones (lines, dots) are left out. Everything happens on this device.',
@@ -1081,6 +1097,7 @@ const en: Strings = {
     downloadZip: 'Download all (.zip)',
     pixels: (w: number, h: number) => `${w} × ${h} px`,
     pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+    sheets: (n: number) => (n === 1 ? '1 sheet' : `${n} sheets`),
     skipped: (used: number, items: { name: string; reason?: string }[]) =>
       `${used === 1 ? '1 file was used' : `${used} files were used`}. Skipped: ${items.map((i) => `${i.name} (${reasonText(i.reason) ?? 'this tool does not take this kind of file'})`).join('; ')}.`,
     again: 'Start over',
@@ -1110,6 +1127,7 @@ const en: Strings = {
     watermark: { name: 'Watermark', purpose: 'Write a diagonal text across the pages.', action: 'Add watermark', busy: 'Marking…' },
     toimages: { name: 'PDF to images', purpose: 'Save each page as a JPG or PNG image: for previews, social posts, your book\'s Amazon listing, or to send a single page.', action: 'Convert to images', busy: 'Drawing pages…' },
     toword: { name: 'PDF to Word', purpose: 'Turn a PDF into a Word document you can edit, with its tables and pictures.', action: 'Convert to Word', busy: 'Converting…' },
+    toexcel: { name: 'PDF to Excel', purpose: 'Put the tables of a PDF in an Excel sheet, with the figures as numbers.', action: 'Convert to Excel', busy: 'Converting…' },
     extract: { name: 'Extract images', purpose: 'Save the photos and illustrations inside the PDF as separate files, at their original quality.', action: 'Extract images', busy: 'Extracting…' },
     kdp: { name: 'Prepare for KDP', purpose: 'Check your book interior against Amazon KDP print requirements and fix it: trim size, margins, page count and clean-up.', action: 'Prepare for KDP', busy: 'Preparing…' },
     coloring: { name: 'Coloring book (KDP)', purpose: 'Build a coloring book interior from your drawings, ready for Amazon KDP: one drawing per page, inside the margins, with a blank back.', action: 'Build the book', busy: 'Building…' },

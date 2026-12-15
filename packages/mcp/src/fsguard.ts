@@ -62,7 +62,7 @@ export class FolderGuard {
    * the target must not be one of the inputs, and an existing file is only replaced
    * when `overwrite` is true.
    */
-  async writable(p: string, opts: { inputs: string[]; overwrite?: boolean; extension?: '.pdf' | '.docx' }): Promise<string> {
+  async writable(p: string, opts: { inputs: string[]; overwrite?: boolean; extension?: '.pdf' | '.docx' | '.xlsx' }): Promise<string> {
     const target = this.expand(p);
     const ext = opts.extension ?? '.pdf';
     if (!target.toLowerCase().endsWith(ext)) throw new Error(`The output must be a ${ext} file.`);

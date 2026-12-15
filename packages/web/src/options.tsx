@@ -367,6 +367,15 @@ export function ToolOptions({ s, tool, o, set }: { s: Strings; tool: string; o: 
           <p class="hint">{s.toword.hint}</p>
         </div>
       );
+    case 'toexcel':
+      return (
+        <div class="field-group">
+          <PagesField s={s} value={o.excelPages} onChange={(v) => set('excelPages', v)} />
+          <Select<Options['excelSheets']> label={s.toexcel.sheets} value={o.excelSheets} onChange={(v) => set('excelSheets', v)} options={[['page', s.toexcel.perPage], ['single', s.toexcel.single]]} />
+          <Check label={s.toexcel.text} checked={o.excelText} onChange={(v) => set('excelText', v)} />
+          <p class="hint">{s.toexcel.hint}</p>
+        </div>
+      );
     case 'extract':
       return (
         <div class="field-group">

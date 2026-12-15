@@ -323,6 +323,7 @@ export function App() {
   else if (tool.id === 'crop' && first?.preview && !pagesOf(options.cropPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'extract' && first?.preview && !pagesOf(options.extractPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'toword' && first?.preview && !pagesOf(options.wordPages, first.preview.pageCount)) blocker = s.toimages.badPages;
+  else if (tool.id === 'toexcel' && first?.preview && !pagesOf(options.excelPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'flatten' && !options.flattenForms && !options.flattenAnnotations) blocker = s.flatten.nothing;
   else if (tool.id === 'scans' && !options.scansBlank && !options.scansDeskew) blocker = s.scans.neither;
   else if (tool.id === 'scans' && options.scansBlank && first && options.scansChecked !== first.id) blocker = s.scans.wait;
@@ -347,7 +348,7 @@ export function App() {
     return words;
   }
 
-  /** `ocrPages`: PDF to Word again, after recognizing the text of these scanned pages. */
+  /** `ocrPages`: PDF to Word or Excel again, after recognizing the text of these scanned pages. */
   async function runTool(ocrPages?: number[]) {
     if (!canRun) return;
     const mine = ++runId.current;
@@ -394,6 +395,13 @@ export function App() {
         if (ocrPages && !words) return;
         const r = await engine.toWord(first!.id, where && where !== 'all' ? where : undefined, lang, words && { words, language: options.ocrLanguage });
         // Scanned pages came out as pictures: the result offers to read them and convert again.
+        res = { ...r, ...(!ocrPages && r.scanned?.length ? { ocrPages: r.scanned } : {}) };
+      } else if (tool.id === 'toexcel') {
+        const where = pagesExpr(options.excelPages);
+        const words = ocrPages ? await recognize(ocrPages, mine) : undefined;
+        if (ocrPages && !words) return;
+        const r = await engine.toExcel(first!.id, where && where !== 'all' ? where : undefined, { sheets: options.excelSheets, text: options.excelText }, lang, words && { words, language: options.ocrLanguage });
+        // Scanned pages were left out: the result offers to read them and convert again.
         res = { ...r, ...(!ocrPages && r.scanned?.length ? { ocrPages: r.scanned } : {}) };
       } else if (tool.id === 'agent') {
         const recipe = agentReady.recipe!;
