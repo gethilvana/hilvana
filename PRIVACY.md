@@ -1,6 +1,6 @@
 # Privacidad · Privacy
 
-*Última actualización: 6 de diciembre de 2026 · Last updated: 6 December 2026*
+*Última actualización: 15 de diciembre de 2026 · Last updated: 15 December 2026*
 
 ## Español
 
@@ -40,6 +40,15 @@ Es la única parte de Hilvana que usa internet, y solo cuando tú pides un plan.
 | GitHub | Aloja el código, los reportes de errores y las donaciones (Sponsors) | Lo que tú publiques allí o, si donas, lo que GitHub pida para el pago. |
 
 Nadie más. Hilvana no vende ni cede datos a nadie.
+
+**Compartir una receta por enlace**
+
+Una receta guardada se puede compartir con un enlace. El enlace se arma en tu navegador y Hilvana no guarda la receta en ningún servidor.
+
+- **Qué lleva el enlace:** el nombre de la receta, sus pasos y sus opciones: el texto de sellos, marcas de agua y numeración, lo que pongas en los metadatos (título, autor, asunto), el nombre del archivo de resultado y los objetivos. Quien tenga el enlace puede leer todo eso, y también el servicio donde lo pegues (un chat, un correo). Antes de copiarlo, la web te muestra los pasos que viajan.
+- **Qué no lleva nunca:** tus archivos, sus nombres ni la imagen de tu firma (el paso de firma pide una imagen llamada `firma.png`). No se pueden compartir recetas con contraseña o certificado, con datos de formulario ni con palabras o números para tachar.
+- **Qué llega al servidor:** la receta va después del `#` de la dirección, una parte que el navegador no envía. A Cloudflare solo llega la marca `?r=1` con la visita, como el resto de la dirección: dice que la visita viene de un enlace compartido y nada de lo que hace la receta.
+- **Al abrir un enlace:** la web quita la receta y la marca de la dirección, muestra los pasos y no ejecuta nada. La receta se guarda en este navegador solo si pulsas el botón, y se aplica solo cuando eliges tus archivos.
 
 **Cookies y almacenamiento del navegador**
 
@@ -96,6 +105,15 @@ Hilvana is designed so your documents never leave your machine.
 | GitHub | Hosts the code, bug reports and donations (Sponsors) | What you post there or, if you donate, what GitHub asks for the payment. |
 
 Nobody else. Hilvana does not sell or hand data to anyone.
+
+**Sharing a recipe as a link**
+
+A saved recipe can be shared as a link. The link is built in your browser, and Hilvana keeps the recipe on no server.
+
+- **What the link carries:** the recipe's name, steps and options: the text of stamps, watermarks and page numbers, what you put in the metadata (title, author, subject), the result's file name and the goals. Anyone with the link can read all of that, and so can the service where you paste it (a chat, an e-mail). Before you copy it, the web shows you the steps that travel.
+- **What it never carries:** your files, their names or your signature image (the signature step asks for an image named `firma.png`). Recipes with a password or certificate, form data, or words or numbers to redact cannot be shared.
+- **What reaches the server:** the recipe comes after the `#` in the address, a part the browser does not send. Only the `?r=1` marker reaches Cloudflare with the visit, like the rest of the address: it says the visit came from a shared link and nothing about what the recipe does.
+- **When you open a link:** the web takes the recipe and the marker out of the address, lists the steps and runs nothing. The recipe is saved in this browser only if you press the button, and it runs only when you choose your files.
 
 **Cookies and browser storage**
 
