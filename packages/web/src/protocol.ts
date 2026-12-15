@@ -5,13 +5,14 @@ import type { Lang } from '@hilvana/recipes';
 export type Kind = 'pdf' | 'word' | 'image' | 'certificate' | 'other';
 
 export const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 export interface Output {
   name: string;
   bytes: Uint8Array;
   pageCount: number;
-  /** Set for images (PDF to images) and Word documents (PDF to Word); PDFs leave it out. */
-  type?: 'image/jpeg' | 'image/png' | typeof DOCX_TYPE;
+  /** Set for images (PDF to images), Word documents (PDF to Word) and Excel workbooks (PDF to Excel, where pageCount counts sheets); PDFs leave it out. */
+  type?: 'image/jpeg' | 'image/png' | typeof DOCX_TYPE | typeof XLSX_TYPE;
   width?: number;
   height?: number;
 }
@@ -40,6 +41,7 @@ export type ToWorker =
   | { type: 'extractImages'; job: number; id: string; pages?: string; lang: Lang }
   /** `ocr`: words recognized on the scanned pages; the worker adds them as a text layer before converting. */
   | { type: 'toWord'; job: number; id: string; pages?: string; lang: Lang; ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' } }
+  | { type: 'toExcel'; job: number; id: string; pages?: string; sheets: 'page' | 'single'; text: boolean; lang: Lang; ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' } }
   | { type: 'plan'; job: number; recipe: unknown; files: { id: string; name: string }[]; lang: Lang }
   /** Expected size at each compression level of a file already added; computed here, nothing is sent anywhere. */
   | { type: 'estimate'; job: number; id: string; lang: Lang };

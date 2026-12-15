@@ -146,6 +146,11 @@ export class Engine {
     return this.job((job) => ({ type: 'toWord', job, id, pages, lang, ocr }));
   }
 
+  /** Converts the tables of a PDF already added under `id` to an Excel workbook. */
+  toExcel(id: string, pages: string | undefined, layout: { sheets: 'page' | 'single'; text: boolean }, lang: Lang, ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' }) {
+    return this.job((job) => ({ type: 'toExcel', job, id, pages, ...layout, lang, ocr }));
+  }
+
   /** Extracts the images embedded in a file already added under `id`. */
   extractImages(id: string, pages: string | undefined, lang: Lang) {
     return this.job<{ outputs: Output[]; notes: string[]; warnings: string[] }>((job) => ({ type: 'extractImages', job, id, pages, lang }));

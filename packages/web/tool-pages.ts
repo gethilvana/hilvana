@@ -16,7 +16,7 @@ import type { ToolId } from './src/i18n';
 export type ToolPageId =
   | 'check' | 'merge' | 'compress' | 'toword' | 'sign' | 'kdp'
   | 'split' | 'images' | 'toimages' | 'ocr' | 'redact' | 'unlock'
-  | 'protect' | 'form' | 'number' | 'watermark' | 'word' | 'rotate' | 'crop' | 'pages' | 'extract';
+  | 'protect' | 'form' | 'number' | 'watermark' | 'word' | 'rotate' | 'crop' | 'pages' | 'extract' | 'toexcel';
 
 export interface ToolPageInfo {
   id: ToolPageId;
@@ -272,6 +272,17 @@ export const TOOL_PAGES: readonly ToolPageInfo[] = [
     },
     nav: { es: 'Extraer imágenes', en: 'Extract images' },
     open: { es: 'Abrir Extraer imágenes', en: 'Open Extract images' },
+  },
+  {
+    id: 'toexcel', tool: 'toexcel', file: 'pdf-a-excel.md',
+    path: { es: 'pdf-a-excel/', en: 'en/pdf-to-excel/' },
+    title: { es: 'PDF a Excel gratis, sin subir el archivo', en: 'PDF to Excel for free, without uploading the file' },
+    description: {
+      es: 'Pasa las tablas de un PDF a Excel, con las cifras como números. Para extractos, facturas y reportes. La conversión ocurre en tu equipo.',
+      en: 'Turn the tables in a PDF into Excel, with the figures as numbers. For statements, invoices and reports. The conversion happens on your device.',
+    },
+    nav: { es: 'PDF a Excel', en: 'PDF to Excel' },
+    open: { es: 'Abrir PDF a Excel', en: 'Open PDF to Excel' },
   },
 ];
 

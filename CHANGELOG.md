@@ -2,6 +2,13 @@
 
 ## Sin publicar · Unreleased
 
+**PDF to Excel, on the device.** A new tool, **PDF a Excel** / **PDF to Excel** (`#/toexcel`), `hilvana to-excel` and the MCP tool `pdf_to_excel` turn the tables of a PDF into an `.xlsx` workbook. Nothing leaves the device.
+
+- Tables with drawn lines are read as in PDF to Word, with merged cells where text crosses a missing line; tables without lines (three or more aligned columns, also statements with only horizontal rules or striped rows) are found too. A cell with two lines keeps both.
+- Figures become real numbers with their format: thousands and decimal marks, currency before or after, percents, and negatives with a sign, parentheses or a trailing minus. The decimal mark is decided for the whole document from figures that leave no doubt (or set with `--decimal`); codes with leading zeros and numbers over 15 digits stay text.
+- One sheet per page, or one sheet for everything, where a header repeated on each page of a long table is kept once. Text outside tables comes along, one line per row, unless "tables only" is chosen.
+- Scanned pages have no tables to read: the web offers to recognize the text first, as PDF to Word does. Not a recipe step (it makes a workbook, not a PDF); the MCP tool returns counts only, never the content. `scripts/no-network-check.mjs` converts a table with the network blocked. Docs: `docs/pdf-a-excel.md`.
+
 **The privacy policy now covers recipe links.** PRIVACY.md (and the site's /privacidad/ and /en/privacy/ pages built from it) says what a shared recipe link carries, what it never carries, that only the `?r=1` marker reaches the server, and what happens when a link is opened.
 
 **Repair damaged PDFs (F-33), in the browser.** A new tool, **Reparar PDF** / **Repair PDF** (`#/repair`), a recipe step, `repair`, and `hilvana repair` recover the pages of a PDF that does not open, and save a clean copy. Nothing leaves the device.

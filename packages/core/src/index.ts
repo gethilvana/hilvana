@@ -14,5 +14,6 @@ export * from './images.js';
 export * from './scans.js';
 export { encodePng } from './png.js';
 export { pdfToWord, fontOf, type ToWordOptions, type ToWordReport } from './toword.js';
+export { pdfToExcel, parseFigure, type ToExcelOptions, type ToExcelReport } from './toexcel.js';
 export { emptyLinkReport, type LinkReport } from './links.js';
 export * from './repair.js';

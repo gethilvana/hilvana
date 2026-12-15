@@ -6,7 +6,7 @@ import * as core from '@hilvana/core';
 import { HilvanaError } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, placeWords, recognize, wordToPdf, type FontLoader, type OcrAssets } from '@hilvana/office';
 import { Recipe, describeStep, plan, kdpGoals, kindOf, run, runBatch, RecipeError, t, wordWarning, type InputFile, type KdpHints, type Lang, type WordConverter } from '@hilvana/recipes';
-import { DOCX_TYPE, type FromWorker, type KdpCheck, type ToWorker, type Output } from './protocol';
+import { DOCX_TYPE, XLSX_TYPE, type FromWorker, type KdpCheck, type ToWorker, type Output } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -278,7 +278,8 @@ async function handle(msg: ToWorker): Promise<void> {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }
     }
-    case 'toWord': {
+    case 'toWord':
+    case 'toExcel': {
       try {
         const file = files.get(msg.id);
         if (!file) return post({ type: 'failed', job: msg.job, error: 'missing file' });
@@ -295,6 +296,22 @@ async function handle(msg: ToWorker): Promise<void> {
           ocrNotes.push(...res.notes);
         }
         const recognizedPages = msg.ocr ? Object.keys(msg.ocr.words).map(Number) : undefined;
+        if (msg.type === 'toExcel') {
+          const { bytes, report } = await core.pdfToExcel(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: pdfjsWasm(), sheets: msg.sheets, text: msg.text, lang: msg.lang });
+          const outputs: Output[] = [{ name: `${stem}.xlsx`, bytes, pageCount: Math.max(1, report.sheets), type: XLSX_TYPE }];
+          const notes = [
+            ...ocrNotes,
+            t(msg.lang, 'note.toExcel', { sheets: report.sheets, tables: report.tables, numbers: report.numbers }),
+            ...(report.decimal && report.numbers ? [t(msg.lang, 'note.toExcelDecimal', { mark: report.decimal, example: report.decimal === ',' ? '1.234,56' : '1,234.56' })] : []),
+            ...(!report.tables && report.rows ? [t(msg.lang, 'note.toExcelNoTables')] : []),
+            ...(report.repeatedHeaders ? [t(msg.lang, 'note.toExcelHeaders', { count: report.repeatedHeaders })] : []),
+          ];
+          const warnings = [
+            ...(report.scannedPages.length ? [t(msg.lang, msg.ocr ? 'note.toExcelStillScanned' : 'note.toExcelScannedWeb', { pages: report.scannedPages.join(', ') })] : []),
+            ...(report.unreadablePages.length ? [t(msg.lang, 'note.toExcelUnreadable', { pages: report.unreadablePages.join(', ') })] : []),
+          ];
+          return post({ type: 'done', job: msg.job, outputs, notes, warnings, scanned: report.scannedPages }, [bytes.buffer]);
+        }
         const { bytes, report } = await core.pdfToWord(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: pdfjsWasm() });
         const outputs: Output[] = [{ name: `${stem}.docx`, bytes, pageCount: report.pages, type: DOCX_TYPE }];
         const notes = [...ocrNotes, t(msg.lang, 'note.toWord', { paragraphs: report.paragraphs, tables: report.tables, images: report.images })];

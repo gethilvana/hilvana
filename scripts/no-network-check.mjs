@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
 import { run } from '@hilvana/recipes';
-import { estimateCompression, extractImages, pdfToWord } from '@hilvana/core';
+import { estimateCompression, extractImages, pdfToExcel, pdfToWord } from '@hilvana/core';
 
 const fx = (name) => readFileSync(fileURLToPath(new URL(name.endsWith('.p12') ? `../packages/core/test/fixtures/certificates/${name}` : `../packages/web/e2e/fixtures/${name}`, import.meta.url)));
 const results = {};
@@ -69,6 +69,16 @@ try {
   results.pdfToWord = { ok: r.report.paragraphs === 1 && r.report.images === 1 && r.bytes.byteLength > 0, paragraphs: r.report.paragraphs, images: r.report.images };
 } catch (e) {
   results.pdfToWord = { ok: false, error: String(e.message).slice(0, 300) };
+}
+// PDF to Excel is not a recipe step either: a table and an .xlsx out.
+try {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 300]);
+  [['Item', 'Cant', 'Valor'], ['A', '1', '1.250,50'], ['B', '2', '300,00'], ['C', '3', '12,00']].forEach((row, r) => row.forEach((t, c) => page.drawText(t, { x: 40 + c * 110, y: 240 - r * 16, size: 11 })));
+  const r = await pdfToExcel(await doc.save());
+  results.pdfToExcel = { ok: r.report.tables === 1 && r.report.numbers === 6 && r.bytes.byteLength > 0, tables: r.report.tables, numbers: r.report.numbers };
+} catch (e) {
+  results.pdfToExcel = { ok: false, error: String(e.message).slice(0, 300) };
 }
 // The size estimate the compress tool shows before running is not a recipe step either.
 try {

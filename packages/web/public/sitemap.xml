@@ -276,4 +276,14 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/extraer-imagenes-pdf/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/extract-images-from-pdf/"/>
   </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/pdf-a-excel/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/pdf-a-excel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/pdf-to-excel/"/>
+  </url>
+  <url>
+    <loc>https://pdf.jorgegrajales.dev/en/pdf-to-excel/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://pdf.jorgegrajales.dev/pdf-a-excel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.jorgegrajales.dev/en/pdf-to-excel/"/>
+  </url>
 </urlset>
