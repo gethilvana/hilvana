@@ -701,41 +701,57 @@ export async function optimize(bytes: PdfBytes): Promise<PdfBytes> {
   return (await compress(bytes, { level: 'lossless' })).bytes;
 }
 
+/** A PNG or JPEG embedded in a document, with the turn its EXIF tag asks for and its size as shown. */
+export interface PlacedImage {
+  image: Awaited<ReturnType<PDFDocument['embedPng']>>;
+  /** Clockwise turn phones apply when showing the photo (EXIF 3, 6 and 8; mirrored ones stay as stored). */
+  turn: 0 | 90 | 180 | 270;
+  /** Pixel size as shown, after the turn. */
+  width: number;
+  height: number;
+}
+
+/** Embeds an image for drawing with drawPlacedImage(). Raises UNSUPPORTED_IMAGE or HEIC_NOT_SUPPORTED for other formats. */
+export async function embedPlacedImage(doc: PDFDocument, bytes: Uint8Array): Promise<PlacedImage> {
+  const image = await embedImage(doc, bytes);
+  const turn = (({ 3: 180, 6: 90, 8: 270 } as Record<number, 0 | 90 | 180 | 270>)[jpegOrientation(bytes) ?? 1] ?? 0);
+  const sideways = turn === 90 || turn === 270;
+  return { image, turn, width: sideways ? image.height : image.width, height: sideways ? image.width : image.height };
+}
+
+/** Draws an embedded image as shown, its shown box at (x, y) and `scale` points per pixel. */
+export function drawPlacedImage(page: PDFPage, p: PlacedImage, x: number, y: number, scale: number): void {
+  const bw = p.width * scale;
+  const bh = p.height * scale;
+  const w = p.image.width * scale;
+  const h = p.image.height * scale;
+  // pdf-lib rotates counterclockwise around (x, y); a clockwise turn is a negative angle.
+  if (p.turn === 90) page.drawImage(p.image, { x, y: y + bh, width: w, height: h, rotate: degrees(-90) });
+  else if (p.turn === 270) page.drawImage(p.image, { x: x + bw, y, width: w, height: h, rotate: degrees(90) });
+  else if (p.turn === 180) page.drawImage(p.image, { x: x + bw, y: y + bh, width: w, height: h, rotate: degrees(180) });
+  else page.drawImage(p.image, { x, y, width: w, height: h });
+}
+
 /** Builds a PDF with one image per page, each page sized to the image (or to A4/Letter with fit). */
 export async function imagesToPdf(images: Uint8Array[], opts: { pageSize?: 'image' | 'a4' | 'letter'; margin?: number } = {}): Promise<PdfBytes> {
   if (images.length === 0) throw new HilvanaError('NO_INPUTS');
   const doc = await PDFDocument.create({ updateMetadata: false });
   const sizes = { a4: [595.28, 841.89], letter: [612, 792] } as const;
   for (const bytes of images) {
-    const img = await embedImage(doc, bytes);
-    // Photos stored sideways are turned as phones show them (EXIF 3, 6 and 8; mirrored ones stay as stored).
-    const turn = ({ 3: 180, 6: 90, 8: 270 } as Record<number, number>)[jpegOrientation(bytes) ?? 1] ?? 0;
-    const sideways = turn === 90 || turn === 270;
-    const shownW = sideways ? img.height : img.width;
-    const shownH = sideways ? img.width : img.height;
+    const img = await embedPlacedImage(doc, bytes);
     let W: number, H: number, scale: number;
     if ((opts.pageSize ?? 'image') === 'image') {
-      [W, H, scale] = [shownW, shownH, 1];
+      [W, H, scale] = [img.width, img.height, 1];
     } else {
       // Landscape images get a landscape page, as other converters do.
       const [a, b] = sizes[opts.pageSize as 'a4' | 'letter'];
-      [W, H] = shownW > shownH ? [b, a] : [a, b];
+      [W, H] = img.width > img.height ? [b, a] : [a, b];
       const m = opts.margin ?? 36;
-      scale = Math.min((W - 2 * m) / shownW, (H - 2 * m) / shownH, 1);
+      scale = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height, 1);
     }
     const page = doc.addPage([W, H]);
-    // The box the image occupies as shown, centered; then where its stored lower-left corner goes.
-    const bw = shownW * scale;
-    const bh = shownH * scale;
-    const X = (W - bw) / 2;
-    const Y = (H - bh) / 2;
-    const w = img.width * scale;
-    const h = img.height * scale;
-    // pdf-lib rotates counterclockwise around (x, y); a clockwise turn is a negative angle.
-    if (turn === 90) page.drawImage(img, { x: X, y: Y + bh, width: w, height: h, rotate: degrees(-90) });
-    else if (turn === 270) page.drawImage(img, { x: X + bw, y: Y, width: w, height: h, rotate: degrees(90) });
-    else if (turn === 180) page.drawImage(img, { x: X + bw, y: Y + bh, width: w, height: h, rotate: degrees(180) });
-    else page.drawImage(img, { x: X, y: Y, width: w, height: h });
+    // The box the image occupies as shown, centered.
+    drawPlacedImage(page, img, (W - img.width * scale) / 2, (H - img.height * scale) / 2, scale);
   }
   return save(doc);
 }

@@ -24,10 +24,12 @@ Para verlos, con la clave de prueba (la misma de `AGENT_TEST_KEY`):
 curl -s https://pdf.jorgegrajales.dev/api/stats -H "x-hilvana-test-key: $HILVANA_TEST_KEY" | jq '.days | with_entries(select(.value.errors))'
 ```
 
-Da los últimos 31 días: planes gratis y pagados por día, y `errors` cuando hubo alguno.
+Da los últimos 31 días: planes gratis y pagados por día, lo que gastó la bolsa gratis ese día en USD (`spentFree`), y `errors` cuando hubo alguno.
 
 ## Qué revisar si suena una alerta
 
 - `503` en `/api/health`: el Durable Object no responde. Revisa el estado de Cloudflare y los despliegues recientes del Worker.
 - Muchos `BUDGET`: se agotó la bolsa del mes (D33). Es intencional; sube `BUDGET_USD` o `PAID_BUDGET_USD` si corresponde.
+- Muchos `BUDGET_DAY`: la bolsa gratis gastó su parte del día. Vuelve sola al día siguiente (UTC). Si pasa varios días seguidos con `spentFree` alto, alguien está usando el asistente a toda velocidad; si es uso real, sube `BUDGET_USD`.
+- `UNAVAILABLE` muchas veces en pocos minutos: puede ser el corte automático tras 5 fallas seguidas de Workers AI; se reabre solo al minuto.
 - `UNAVAILABLE` o `EXCEPTION`: Workers AI o el contador fallan, o hay un error del Worker. Reprodúcelo con `npm test -w @hilvana/worker` y los registros de `wrangler tail` (la observabilidad está apagada a propósito; `tail` es en vivo y no guarda nada).

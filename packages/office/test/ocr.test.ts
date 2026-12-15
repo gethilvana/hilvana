@@ -44,6 +44,14 @@ describe('makeSearchable', { timeout: 60_000 }, () => {
     expect(m!.areas[0]!.y).toBeLessThan(712);
   });
 
+  it('reads the amount columns of an invoice scanned at 150 ppi', async () => {
+    // From the benchmark (bench/scans.mjs, baja-150/factura-02, invented data). Told the scan's real
+    // resolution, Tesseract dropped both price columns; Hilvana now tells it 72 ppi (see ocr.ts).
+    const { bytes } = await makeSearchable(fixture('factura-baja-150.pdf'));
+    const [page] = await text(bytes);
+    for (const s of ['FE-35329', '1.012.900.336', '$ 194.234,60', '$ 582.702,30', '$ 116.859,93', '$ 350.578,21', '$ 829.525,36', 'Total: $ 4.274.238,43']) expect(page).toContain(s);
+  });
+
   it('reads a scan drawn sideways on a rotated page', async () => {
     const { bytes, report } = await makeSearchable(fixture('escaneo-rotado.pdf'));
     expect(report.pages).toEqual([1]);

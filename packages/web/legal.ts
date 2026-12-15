@@ -72,12 +72,16 @@ function rewriteHref(href: string, lang: LegalLang, depth: number): string {
   return href;
 }
 
+/** Maps a link written in a Markdown file to its address on the site; undefined leaves it as written. */
+export type LinkMap = (href: string) => string | undefined;
+
 /** Bold, italic, code and links, on text that is escaped first. */
-export function inline(text: string, lang: LegalLang = 'es', depth = 1): string {
+export function inline(text: string, lang: LegalLang = 'es', depth = 1, links?: LinkMap): string {
   const codes: string[] = [];
   let s = escape(text).replace(/`([^`]+)`/g, (_, c: string) => `\u0000${codes.push(c) - 1}\u0000`);
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => {
-    const target = rewriteHref(href.replace(/&amp;/g, '&'), lang, depth);
+    const raw = href.replace(/&amp;/g, '&');
+    const target = links?.(raw) ?? rewriteHref(raw, lang, depth);
     const safe = /^(https?:|mailto:|\.\.?\/|#|[a-z0-9-]+\/)/i.test(target) ? target : '#';
     const external = /^https?:/i.test(safe);
     return `<a href="${escape(safe)}"${external ? ' rel="noopener"' : ''}>${label}</a>`;
@@ -87,7 +91,7 @@ export function inline(text: string, lang: LegalLang = 'es', depth = 1): string 
 }
 
 /** Markdown blocks to HTML: headings, paragraphs, nested lists and pipe tables. */
-export function markdown(md: string, lang: LegalLang = 'es', depth = 1): string {
+export function markdown(md: string, lang: LegalLang = 'es', depth = 1, links?: LinkMap): string {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const out: string[] = [];
   let para: string[] = [];
@@ -96,7 +100,7 @@ export function markdown(md: string, lang: LegalLang = 'es', depth = 1): string 
     const text = para.join(' ');
     // A paragraph that is only bold text is a section title in these files ("**Con quién se comparte**").
     const title = /^\*\*([^*]+)\*\*$/.exec(text);
-    out.push(title ? `<h2>${inline(title[1]!, lang, depth)}</h2>` : `<p>${inline(text, lang, depth)}</p>`);
+    out.push(title ? `<h2>${inline(title[1]!, lang, depth, links)}</h2>` : `<p>${inline(text, lang, depth, links)}</p>`);
     para = [];
   };
   for (let i = 0; i < lines.length; i++) {
@@ -106,7 +110,7 @@ export function markdown(md: string, lang: LegalLang = 'es', depth = 1): string 
       flush();
       // The page title is the h1; the file's own headings start one level below it.
       const level = Math.min(6, heading[1]!.length + 1);
-      out.push(`<h${level}>${inline(heading[2]!, lang, depth)}</h${level}>`);
+      out.push(`<h${level}>${inline(heading[2]!, lang, depth, links)}</h${level}>`);
       continue;
     }
     if (/^\s*[-*]\s+/.test(line)) {
@@ -122,7 +126,7 @@ export function markdown(md: string, lang: LegalLang = 'es', depth = 1): string 
           while (stack.length > 1 && indent < stack[stack.length - 1]!) { html += '</li></ul>'; stack.pop(); }
           html += '</li>';
         }
-        html += `<li>${inline(m[2]!, lang, depth)}`;
+        html += `<li>${inline(m[2]!, lang, depth, links)}`;
       }
       while (stack.length) { html += '</li></ul>'; stack.pop(); }
       out.push(html);
@@ -133,9 +137,9 @@ export function markdown(md: string, lang: LegalLang = 'es', depth = 1): string 
       flush();
       const cells = (row: string) => row.trim().slice(1, -1).split('|').map((c) => c.trim());
       const head = cells(line);
-      let html = `<div class="table"><table><thead><tr>${head.map((c) => `<th scope="col">${inline(c, lang, depth)}</th>`).join('')}</tr></thead><tbody>`;
+      let html = `<div class="table"><table><thead><tr>${head.map((c) => `<th scope="col">${inline(c, lang, depth, links)}</th>`).join('')}</tr></thead><tbody>`;
       for (i += 2; i < lines.length && /^\|.*\|\s*$/.test(lines[i]!); i++) {
-        html += `<tr>${cells(lines[i]!).map((c, k) => (k === 0 ? `<th scope="row">${inline(c, lang, depth)}</th>` : `<td>${inline(c, lang, depth)}</td>`)).join('')}</tr>`;
+        html += `<tr>${cells(lines[i]!).map((c, k) => (k === 0 ? `<th scope="row">${inline(c, lang, depth, links)}</th>` : `<td>${inline(c, lang, depth, links)}</td>`)).join('')}</tr>`;
       }
       out.push(`${html}</tbody></table></div>`);
       i--;

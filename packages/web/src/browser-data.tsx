@@ -1,7 +1,8 @@
 /**
  * "Delete this browser's data" (PRIVACY.md, "Tus datos y cómo borrarlos"): everything Hilvana keeps in
  * this browser's localStorage, all under the "hilvana." prefix. When a license key is saved, the
- * Worker is first asked to forget its fingerprint and count; if it cannot be reached, the key stays
+ * Worker is first asked to drop its cached check of the key. The month's plan count stays. If the
+ * Worker cannot be reached, the key stays
  * so the person can try again, and the rest is deleted anyway.
  */
 import { useState } from 'preact/hooks';

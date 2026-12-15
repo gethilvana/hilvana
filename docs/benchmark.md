@@ -46,7 +46,7 @@ El resultado completo, documento por documento, queda en `bench/results/latest.j
 ## Resultados · Results
 
 <!-- results:start -->
-Última ejecución: 2026-11-28 · Hilvana 0.13.0 · Node v22.23.5 · Intel(R) Xeon(R) Processor @ 2.10GHz · Word → PDF: 2026-12-07 · Hilvana 0.29.15
+Última ejecución: 2026-11-28 · Hilvana 0.13.0 · Node v22.23.5 · Intel(R) Xeon(R) Processor @ 2.10GHz · OCR y tachado: 2026-12-13 · Hilvana 0.29.19 con el OCR a 72 ppp · Word → PDF: 2026-12-07 · Hilvana 0.29.15
 
 ### OCR en español (12 documentos sintéticos por condición)
 
@@ -54,18 +54,18 @@ Palabras: F1 de las palabras leídas frente al texto exacto, sin importar el ord
 
 | Condición | Palabras (Hilvana) | Números (Hilvana) | Errores por carácter (Hilvana) | Tiempo por página (Hilvana) | Palabras (Tesseract nativo) | Números (Tesseract nativo) | Errores por carácter (Tesseract nativo) |
 |---|---|---|---|---|---|---|---|
-| limpio-300 | 94.1 % | 88.4 % | 0.3 % | 1.85 s | 96.1 % | 89.9 % | 0.3 % |
-| movil-200 | 94.1 % | 86.1 % | 0.3 % | 1.36 s | 94.1 % | 86.7 % | 0.3 % |
-| torcido-200 | 94.4 % | 87.8 % | 0.3 % | 1.32 s | 94.8 % | 88.9 % | 0.4 % |
-| byn-200 | 93.5 % | 84.1 % | 0.4 % | 1.40 s | 94.6 % | 86.6 % | 0.3 % |
-| baja-150 | 93.0 % | 83.1 % | 0.3 % | 1.17 s | 95.4 % | 87.7 % | 0.4 % |
+| limpio-300 | 98.2 % | 94.2 % | 0.3 % | 2.29 s | 96.1 % | 89.9 % | 0.3 % |
+| movil-200 | 97.7 % | 93.8 % | 0.3 % | 1.86 s | 94.1 % | 86.6 % | 0.3 % |
+| torcido-200 | 96.2 % | 91.7 % | 0.3 % | 1.76 s | 95.2 % | 89.6 % | 0.4 % |
+| byn-200 | 96.8 % | 92.7 % | 0.4 % | 1.81 s | 94.6 % | 86.6 % | 0.3 % |
+| baja-150 | 97.1 % | 91.6 % | 0.3 % | 1.83 s | 95.4 % | 87.7 % | 0.4 % |
 
 ### Tachado (nombre, cédula, cuenta, correo y celular de cada documento)
 
 | Origen | Documentos | Datos que siguen legibles | Resto del texto conservado | Tiempo |
 |---|---|---|---|---|
-| PDF digital | 12 | 0 de 60 | 100.0 % | 38 ms |
-| Escaneo de celular, con OCR | 12 | 0 de 60 | 100.0 % | 1.68 s |
+| PDF digital | 12 | 0 de 60 | 100.0 % | 27 ms |
+| Escaneo de celular, con OCR | 12 | 0 de 60 | 100.0 % | 1.91 s |
 
 ### Word a PDF (130 documentos de prueba de Apache POI)
 
@@ -114,5 +114,6 @@ Tamaño del resultado frente al original, y F1 de las palabras al volver a leer 
 Cada hallazgo quedó con una prueba automática que lo reproduce.
 
 - **Tachado de escaneos:** en la primera ejecución quedaban legibles 8 de 60 datos sensibles. El OCR leía la "@" de los correos como "(D", "0", "Q" o la omitía, y les daba confianza casi nula; además la capa de texto descartaba las palabras dudosas, así que el tachado no las veía. Ahora la capa conserva todas las palabras, el patrón de correos reconoce esas formas dañadas, y al tachar un nombre también se tachan los usuarios y correos que lo contienen (como `ana.perez` o `ana.64`). Resultado: 0 de 60.
+- **OCR, resolución declarada:** Hilvana le decía a Tesseract la resolución real del escaneo, y con ella el análisis de la página a veces no reconocía como texto las columnas de montos de una tabla: en una factura a 150 ppp se perdían las dos columnas de precios. Tesseract nativo lee mejor porque las imágenes que recibe dicen 72 ppp. Ahora Hilvana le declara siempre 72 ppp: las palabras pasan de 93.6 % a 97.2 % y los números exactos de 85.6 % a 92.8 % (antes 2.9 y 6.1 puntos por debajo de Tesseract nativo con el mismo modelo, ahora 0.7 y 1.0 por encima). El tiempo por página no cambia: medido antes y después en el mismo equipo, difiere menos de 10 %, en uno y otro sentido. Los tiempos de la tabla no se comparan con los de la corrida anterior, que fue en otro momento y con otra carga. Detalle en [ocr-comparativa.md](ocr-comparativa.md). La columna "OCR" de la tabla de compresión de escaneos es de antes de este cambio.
 - **Word a PDF:** 5 documentos que LibreOffice sí convertía fallaban. Tres por espacios de no separación (algunas fuentes no los traen; ahora se dibujan como espacio normal), dos por párrafos sin texto (solo una imagen) cuya fuente de respaldo no se preparaba. Además, las filas y celdas de tabla envueltas en controles de contenido (`w:sdt`, comunes en formularios) se perdían.
 - **PDF reales:** un archivo con los recursos de la página guardados como flujo en vez de diccionario hacía fallar sellar, comprimir y tachar; ahora se repara al abrirlo. Una entrada de fuente dañada hacía fallar el tachado; ahora se usa un ancho promedio. Y un archivo con el árbol de páginas dañado perdía una página sin avisar: ahora se informa (`missingPages`) antes de procesarlo.

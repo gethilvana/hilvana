@@ -56,7 +56,7 @@ function batchIssues(raw: unknown, lang: Lang): Issue[] {
   const issues: Issue[] = [];
   parsed.data.steps.forEach((s, i) => {
     if (s.op === 'merge' && s.files) issues.push({ code: 'BATCH_NAMED_FILES', message: t(lang, 'BATCH_NAMED_FILES', { index: i + 1 }), step: i + 1 });
-    if (s.op === 'fromImages') issues.push({ code: 'BATCH_FROM_IMAGES', message: t(lang, 'BATCH_FROM_IMAGES', { index: i + 1 }), step: i + 1 });
+    if (s.op === 'fromImages' || s.op === 'kdpColoring') issues.push({ code: 'BATCH_FROM_IMAGES', message: t(lang, 'BATCH_FROM_IMAGES', { index: i + 1 }), step: i + 1 });
   });
   return issues;
 }

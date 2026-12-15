@@ -8,7 +8,7 @@
 
 **2. Qué se paga.** El asistente «Pídelo en palabras» tiene un cupo gratis de planes al mes por navegador. Por encima de él, o para no contarlos, puedes comprar **Hilvana Pro**, una suscripción mensual: hasta 500 planes al mes, por uso justo, mientras la suscripción esté activa.
 
-El precio vigente está en [la página de precios](PRICING.md) y en el pago. Un «plan» es cada consulta al asistente, incluidas sus preguntas de vuelta y los reintentos automáticos. El servicio empieza apenas pagas.
+El precio vigente está en [la página de precios](PRICING.md) y en el pago. Un «plan» es cada consulta al asistente. Una pregunta de vuelta cuenta como otro plan. Si el asistente corrige solo un plan que no encajaba con tus archivos, esa corrección no cuenta. El servicio empieza apenas pagas.
 
 **3. Cómo se paga.** Polar (polar.sh) procesa los pagos como comerciante registrado: emite el recibo, cobra los impuestos que correspondan y gestiona reembolsos y cancelaciones según sus condiciones. Esas condiciones no rebajan los derechos mínimos que te da la ley colombiana de protección al consumidor. Recibes una clave de licencia por correo; no hay cuenta en Hilvana.
 
@@ -41,7 +41,7 @@ El precio vigente está en [la página de precios](PRICING.md) y en el pago. Un 
 
 **2. What is paid.** "Ask in words" has a monthly quota of free plans per browser. Beyond it, or to stop counting, you can buy **Hilvana Pro**, a monthly subscription: up to 500 plans a month under fair use, while the subscription is active.
 
-The current price is on [the pricing page](PRICING.md) and at checkout. A "plan" is each call to the assistant, including its follow-up questions and automatic retries. The service starts as soon as you pay.
+The current price is on [the pricing page](PRICING.md) and at checkout. A "plan" is each request to the assistant. A follow-up question counts as another plan. If the assistant fixes a plan that did not fit your files on its own, that correction does not count. The service starts as soon as you pay.
 
 **3. Payment.** Polar (polar.sh) handles payments as merchant of record: it issues the receipt, charges applicable taxes and handles refunds and cancellations under its terms. Those terms do not lower the minimum rights that Colombian consumer protection law gives you. You get a license key by e-mail; there is no Hilvana account.
 

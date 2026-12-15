@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { HilvanaError, inspect, kdpCheck, pdfToWord } from '@hilvana/core';
+import { HilvanaError, inspect, kdpCheck, pdfToExcel, pdfToWord } from '@hilvana/core';
 import { convertWord, type WordEngine } from '@hilvana/office';
 import { DESTRUCTIVE_OPS, RecipeError, Step, contentTokens, describeStep, kdpGoals, kindOf, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type InputFile, type Lang, type WordConverter } from '@hilvana/recipes';
 import { FolderGuard } from './fsguard.js';
@@ -96,15 +96,17 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
     {
       instructions: [
         `Hilvana runs PDF workflows locally as recipes: a JSON list of steps (${STEP_OPS.join(', ')}) plus optional goals (maxBytes, pageCount, maxPages, noMetadata). The full schema is the hilvana://recipe-schema resource.`,
-        'Many tasks are a recipe with one step, run with recipe_run: sanitize (remove scripts, attachments and external links) {"op":"sanitize"}; flatten forms and annotations {"op":"flatten"}; remove usage restrictions {"op":"unlock"}; compress {"op":"compress"}; make a scan searchable {"op":"ocr"}; remove metadata {"op":"stripMetadata"}; crop blank borders {"op":"crop","auto":true}; number pages {"op":"numberPages"}. Use recipe_plan first to show the person what will happen.',
-        'There is deliberately no tool that returns page text or images: the content would end up in the model\'s context, and Hilvana\'s promise is that the agent sees structure, never content. When the person wants to read, edit or copy the text, use pdf_to_word: it writes an editable .docx into their folder without the text passing through the chat. To search or redact text, use a recipe (redact with terms or patterns), which matches on the device.',
+        'Many tasks are a recipe with one step, run with recipe_run: sanitize (remove scripts, attachments and external links) {"op":"sanitize"}; flatten forms and annotations {"op":"flatten"}; remove usage restrictions {"op":"unlock"}; repair a damaged PDF {"op":"repair"}; compress {"op":"compress"}; make a scan searchable {"op":"ocr"}; remove metadata {"op":"stripMetadata"}; crop blank borders {"op":"crop","auto":true}; straighten slanted scans {"op":"deskew"} (before ocr); number pages {"op":"numberPages"}. Use recipe_plan first to show the person what will happen.',
+        'There is deliberately no tool that returns page text or images: the content would end up in the model\'s context, and Hilvana\'s promise is that the agent sees structure, never content. When the person wants to read, edit or copy the text, use pdf_to_word: it writes an editable .docx into their folder without the text passing through the chat. For tables and figures (statements, invoices, reports), use pdf_to_excel: it writes an .xlsx with the tables in cells and the figures as numbers, also without the content passing through the chat. To search or redact text, use a recipe (redact with terms or patterns), which matches on the device.',
         'Scanned PDFs have no text until OCR: {"op":"ocr"} (language "spa" default, or "eng") adds an invisible text layer on this machine, after which pdf text can be searched and redacted by terms. OCR can misread: mention it when figures matter.',
         'To redact for real use the redact step: {"op":"redact","terms":["123456789"],"patterns":["email","number"]} removes the text, image pixels and shapes under each match from the file (not just covers them) and checks the result; "areas" (page, x, y, width, height in points from the bottom-left) covers scanned parts. It is destructive: show the plan and get the user\'s agreement first.',
+        'To remove blank pages (empty pages, or scans with only dust or the faint show-through of the back) use {"op":"removeBlank"}. It is destructive: recipe_plan with the file lists the pages it would remove (in warnings and blankPages); show them and get the user\'s agreement first. Pages whose scan cannot be read always stay.',
         'To make files smaller use the compress step: {"op":"compress"} with goals.maxBytes aims for that size automatically; levels are lossless, balanced (150 dpi images, default), strong (110 dpi) and max (72 dpi). Text is never rasterized.',
         'Word documents (.docx) are accepted anywhere a PDF is: they are converted locally first. Use word_to_pdf for a plain conversion, or include .docx files in a recipe (e.g. merge a .docx with PDFs).',
         'Recipes can end with protect (allowPrint/allowCopy/allowModify false restricts use). Password protection and signDigital (certificate signatures) need a secret and are refused here: never ask for passwords in the chat; point the person to https://pdf.jorgegrajales.dev or `npx hilvana protect` / `npx hilvana certify`.',
         'Amazon KDP print books: kdp_check reports what KDP would reject (trim size, page count, margins and gutter, unembedded fonts, images under 300 DPI, annotations, bookmarks, metadata). To fix it, run a recipe with {"op":"kdpPrepare","binding":"paperback","trim":"8.5x11"} (binding paperback or hardcover; bleed true when art reaches the page edge; padToMinimum to add blank pages up to KDP\'s minimum). It is destructive (it scales content into the margins and removes bookmarks and metadata): show the plan and get the user\'s agreement first. The result is checked against KDP automatically.',
         'To remove usage restrictions from one PDF and change nothing else, use {"op":"unlock"} as the only step. Files that need a password to open cannot be unlocked here (see below).',
+        'When a PDF is reported as damaged or not valid (INVALID_PDF), or pdf_inspect says pages could not be read, start the recipe with {"op":"repair"}: it rebuilds a broken cross-reference table, recovers what is left of a file cut short and rebuilds a broken page tree, locally. The run says which pages were recovered, left blank or lost: tell the person. Later steps work on the clean copy. If not a single page can be recovered it fails with UNREPAIRABLE.',
         ...(shelf ? [`The person keeps saved recipes in ${shelf.folder}: call recipe_list to see them, and pass saved="<id>" to recipe_plan and recipe_run instead of writing the recipe again. Prefer a saved recipe when one fits the request.`] : []),
         `Workflow: 1) pdf_list or pdf_inspect to learn page counts; 2) recipe_plan to validate and show the user the steps; 3) recipe_run. Destructive steps (${[...DESTRUCTIVE_OPS].join(', ')}, and fillForm with flatten) need confirm=true, and you should only set it after the user agrees.`,
         'Inputs are never modified; results are written to a new file. ' + PRIVACY_NOTE,
@@ -300,7 +302,7 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
     {
       title: 'Run a recipe',
       description:
-        'Runs a recipe locally and writes the result to a NEW file (or, when the recipe ends with split, one new file per part in the output folder), then verifies the goals. Single operations are one-step recipes, e.g. {"version":1,"steps":[{"op":"sanitize"}]} removes scripts, attachments and external links; {"op":"flatten"}, {"op":"unlock"}, {"op":"compress"} and {"op":"ocr"} work the same way. Inputs are never modified. If the recipe has destructive steps it returns the plan and asks for confirmation instead of running; set confirm=true only after the user agreed.',
+        'Runs a recipe locally and writes the result to a NEW file (or, when the recipe ends with split, one new file per part in the output folder), then verifies the goals. Single operations are one-step recipes, e.g. {"version":1,"steps":[{"op":"sanitize"}]} removes scripts, attachments and external links; {"op":"flatten"}, {"op":"unlock"}, {"op":"repair"}, {"op":"compress"} and {"op":"ocr"} work the same way. Inputs are never modified. If the recipe has destructive steps it returns the plan and asks for confirmation instead of running; set confirm=true only after the user agreed.',
       inputSchema: {
         recipe: recipeInput,
         saved: savedInput,
@@ -460,6 +462,51 @@ export function createServer(guard: FolderGuard, defaults: { lang?: Lang; engine
           notes: [
             ...(report.scannedPages.length ? [t(l, 'note.toWordScanned', { pages: report.scannedPages.join(', ') })] : []),
             ...(report.unreadablePages.length ? [t(l, 'note.toWordUnreadable', { pages: report.unreadablePages.join(', ') })] : []),
+          ],
+        });
+      } catch (err) {
+        if (err instanceof HilvanaError) return fail(JSON.stringify({ code: err.code, message: t(l, err.code, err.details), ...(err.code === 'PASSWORD_REQUIRED' ? { hint: PASSWORD_HINT[l] } : {}) }, null, 2));
+        return fail(String((err as Error).message));
+      }
+    },
+  );
+
+  server.registerTool(
+    'pdf_to_excel',
+    {
+      title: 'Convert PDF to Excel',
+      description: 'Converts the tables of a PDF to a NEW Excel workbook (.xlsx) on this computer: cells, merged cells, and figures as numbers with the decimal mark the document uses. Tables with rules and tables set in columns without rules both count; text outside tables comes along one row per line unless tablesOnly. Returns counts only, never the content. Scanned pages without text are left out (run a recipe with the ocr step first). Never uploads the file.',
+      inputSchema: {
+        path: z.string().describe('The PDF, inside an allowed folder.'),
+        output: z.string().optional().describe('Path of the new .xlsx. Defaults to the same name with .xlsx.'),
+        pages: z.string().optional().describe('Pages to convert, e.g. "1-3,7" or "all" (default).'),
+        sheets: z.enum(['page', 'single']).optional().describe('"page" (default): one sheet per page. "single": everything on one sheet, without the header a table repeats on each page.'),
+        tablesOnly: z.boolean().optional().describe('Leave out the text outside tables.'),
+        decimal: z.enum(['auto', 'comma', 'dot']).optional().describe('Decimal mark of the figures: "comma" as in 1.234,56, "dot" as in 1,234.56, or "auto" (default) to work it out from the document.'),
+        overwrite: z.boolean().optional(),
+        lang: langInput,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ path: p, output, pages, sheets, tablesOnly, decimal, overwrite, lang }) => {
+      const l = lang ?? defaults.lang ?? 'es';
+      try {
+        const input = await guard.readable(p);
+        const bytes = new Uint8Array(await fs.readFile(input));
+        if (kindOf(bytes) !== 'pdf') return fail(t(l, 'INVALID_PDF', { name: path.basename(input) }));
+        const target = await guard.writable(output ?? input.replace(/\.pdf$/i, '') + '.xlsx', { inputs: [input], overwrite, extension: '.xlsx' });
+        const mark = decimal === 'comma' ? ',' : decimal === 'dot' ? '.' : 'auto';
+        const { bytes: xlsx, report } = await pdfToExcel(bytes, { pages, sheets, text: !tablesOnly, decimal: mark, lang: l, title: path.parse(input).name });
+        await safeWrite(target, xlsx, { inputs: [input], overwrite });
+        return text({
+          output: target,
+          bytes: xlsx.byteLength,
+          ...report,
+          notes: [
+            ...(!report.tables && report.rows ? [t(l, 'note.toExcelNoTables')] : []),
+            ...(report.repeatedHeaders ? [t(l, 'note.toExcelHeaders', { count: report.repeatedHeaders })] : []),
+            ...(report.scannedPages.length ? [t(l, 'note.toExcelScanned', { pages: report.scannedPages.join(', ') })] : []),
+            ...(report.unreadablePages.length ? [t(l, 'note.toExcelUnreadable', { pages: report.unreadablePages.join(', ') })] : []),
           ],
         });
       } catch (err) {

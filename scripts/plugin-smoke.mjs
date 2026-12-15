@@ -44,6 +44,7 @@ try {
   await check('reads a PDF (pdf.js)', 'pdf_inspect', { path: 'factura-octubre.pdf' }, (t) => t.includes('"pageCount": 2'));
   await check('Word to PDF (fonts)', 'word_to_pdf', { path: 'contrato.docx' }, () => existsSync(path.join(project, 'contrato.pdf')));
   await check('PDF to Word', 'pdf_to_word', { path: 'factura-octubre.pdf' }, () => existsSync(path.join(project, 'factura-octubre.docx')));
+  await check('PDF to Excel', 'pdf_to_excel', { path: 'factura-octubre.pdf' }, () => existsSync(path.join(project, 'factura-octubre.xlsx')));
   await check('OCR and JPEG compression (WebAssembly, models)', 'recipe_run', {
     files: [{ path: 'escaneo.pdf' }], output: 'escaneo-ocr.pdf',
     recipe: { version: 1, steps: [{ op: 'ocr', language: 'spa' }, { op: 'compress', level: 'max' }] },

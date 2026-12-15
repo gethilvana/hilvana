@@ -1,0 +1,51 @@
+// PDF to Excel: an .xlsx built in the worker, on the device; scans get a pointer to OCR.
+import { test, expect } from './test';
+import { readFile } from 'node:fs/promises';
+import { unzipSync, strFromU8 } from 'fflate';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { addBuffers, open, runTool } from './helpers';
+
+/** A statement over two pages: a ruled table whose header repeats on each page. */
+async function statement() {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const xs = [72, 222, 372, 522];
+  for (let p = 0; p < 2; p++) {
+    const page = doc.addPage([612, 792]);
+    const rows = [['Concepto', 'Fecha', 'Valor'], ...[1, 2, 3].map((i) => [`Movimiento ${p * 3 + i}`, `0${i}/0${p + 1}/2026`, `${p * 3 + i}.250,00`])];
+    const ys = rows.map((_, i) => 700 - i * 20).concat(700 - rows.length * 20);
+    for (const y of ys) page.drawLine({ start: { x: xs[0]!, y }, end: { x: xs[3]!, y }, thickness: 0.7 });
+    for (const x of xs) page.drawLine({ start: { x, y: ys[0]! }, end: { x, y: ys[ys.length - 1]! }, thickness: 0.7 });
+    rows.forEach((row, r) => row.forEach((t, c) => page.drawText(t, { x: xs[c]! + 4, y: ys[r]! - 14, size: 10, font })));
+  }
+  return Buffer.from(await doc.save());
+}
+
+test('turns the tables of a PDF into an Excel workbook without network', async ({ page }) => {
+  const net = await open(page, 'toexcel');
+  await addBuffers(page, [{ name: 'extracto.pdf', buffer: await statement() }]);
+  await expect(page.locator('.hint', { hasText: 'cifras a números' })).toBeVisible();
+  await page.getByLabel('Hojas').selectOption('single');
+  await runTool(page);
+  await expect(page.locator('.result')).toContainText('Libro de Excel listo');
+  await expect(page.locator('.result')).toContainText('Encabezados repetidos que quité');
+  await expect(page.locator('.result .output .file-meta')).toContainText('1 hoja');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .output .btn-download').first().click()]);
+  expect(dl.suggestedFilename()).toBe('extracto.xlsx');
+  const files = unzipSync(new Uint8Array(await readFile((await dl.path())!)));
+  const sheet = strFromU8(files['xl/worksheets/sheet1.xml']!);
+  expect(sheet).toContain('<v>6250</v>');
+  expect(strFromU8(files['xl/sharedStrings.xml']!).match(/Concepto/g)).toHaveLength(1);
+  expect(net.external()).toEqual([]);
+});
+
+test('points scans to OCR first', async ({ page }) => {
+  await open(page, 'toexcel', 'en');
+  // A page that is only a picture, like a scanner's output.
+  const doc = await PDFDocument.create();
+  const png = await doc.embedPng(await readFile(new URL('./fixtures/foto.png', import.meta.url)));
+  doc.addPage([400, 500]).drawImage(png, { x: 0, y: 0, width: 400, height: 500 });
+  await addBuffers(page, [{ name: 'scan.pdf', buffer: Buffer.from(await doc.save()) }]);
+  await runTool(page);
+  await expect(page.locator('.result')).toContainText('Recognize text and convert again');
+});

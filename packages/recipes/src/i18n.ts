@@ -1,3 +1,4 @@
+import type { RepairReport } from '@hilvana/core';
 import type { Step } from './schema.js';
 
 export type Lang = 'es' | 'en';
@@ -176,6 +177,11 @@ const messages: Record<Lang, Dict> = {
     OCR_ASSETS_UNAVAILABLE: 'Conéctate a internet para descargar el idioma elegido. Después podrás usarlo sin conexión.',
     WORD_FONTS_UNAVAILABLE: 'Para convertir Word sin conexión, antes hay que descargar sus fuentes una vez. Conéctate a internet: se volverá a intentar solo. Después funcionará sin conexión.',
     CROP_HIDES: 'Recortar oculta lo que queda fuera, pero no lo borra del archivo. Para borrar contenido de verdad, usa «Tachar».',
+    BLANK_PAGES: 'Se quitarán las páginas {list}: están en blanco.',
+    BLANK_PAGES1: 'Se quitará la página {list}: está en blanco.',
+    BLANK_PAGES_NONE: 'No hay páginas en blanco: el documento quedará igual.',
+    BLANK_PAGES_UNMEASURED: 'Páginas {list}: no se pudo leer su imagen, así que se quedan.',
+    BLANK_PAGES_LATER: 'Las páginas en blanco se buscarán al aplicar este paso; el resultado dirá cuáles se quitaron.',
     'step.cropAuto': 'Recortar los bordes en blanco en {pages}',
     'step.cropMargins': 'Recortar {margins} en {pages}',
     'side.top': 'arriba', 'side.right': 'a la derecha', 'side.bottom': 'abajo', 'side.left': 'a la izquierda',
@@ -187,6 +193,20 @@ const messages: Record<Lang, Dict> = {
     'sanitize.javascript': '{count} scripts o acciones automáticas', 'sanitize.attachments': '{count} archivos adjuntos', 'sanitize.links': '{count} enlaces externos',
     'note.crop': 'Se recortaron las páginas {list}.',
     'note.cropNothing': 'Ninguna página cambió: no había nada que recortar.',
+    'step.removeBlank': 'Quitar las páginas en blanco',
+    'step.removeBlankIn': 'Quitar las páginas en blanco ({pages})',
+    'step.deskew': 'Enderezar las páginas escaneadas torcidas',
+    'step.deskewIn': 'Enderezar las páginas escaneadas torcidas ({pages})',
+    'note.blankRemoved': 'Se quitaron las páginas en blanco {list}.',
+    'note.blankRemoved1': 'Se quitó la página en blanco {list}.',
+    'note.blankNone': 'No había páginas en blanco.',
+    'note.blankUnmeasured': 'Páginas {list}: no se pudo leer su imagen, así que se quedaron.',
+    'note.deskew': 'Se enderezaron {list}.',
+    'note.deskewPage': 'la página {page} ({degrees}°)',
+    'note.deskewNothing': 'Ninguna página estaba torcida.',
+    'note.deskewNoScans': 'No había páginas escaneadas que enderezar: solo se enderezan páginas que son una imagen escaneada.',
+    'note.deskewSkipped': 'Páginas {list}: no son solo un escaneo (tienen texto o dibujos encima) y quedaron como estaban.',
+    'note.deskewUnmeasured': 'Páginas {list}: no se pudo medir su inclinación y quedaron como estaban.',
     'note.cropBlank': 'Páginas {list}: están en blanco y quedaron como estaban.',
     'note.cropUnmeasured': 'Páginas {list}: no se pudo medir su contenido (parecen dañadas) y quedaron como estaban.',
     'note.flatten': 'Se aplanaron {fields} campos y {annotations} anotaciones: se ven igual, pero ya no se pueden editar.',
@@ -197,6 +217,27 @@ const messages: Record<Lang, Dict> = {
     'note.flattenKeptNoAppearance': '{count} anotaciones quedaron igual y se pueden seguir editando: no traen su propia apariencia, así que Hilvana no puede dibujarlas tal como las ves.',
     'note.unchanged': 'No se generó una copia, porque no había nada que cambiar.',
     'note.sanitize': 'Se quitaron {what}.',
+    'step.repair': 'Reparar el PDF dañado y seguir con una copia limpia',
+    REPAIR_ONE_PDF: 'Reparar funciona con un solo PDF a la vez.',
+    UNREPAIRABLE: 'No se pudo recuperar ninguna página de este PDF: está demasiado dañado.',
+    DAMAGED_PDF: '"{name}" está dañado y no se abre. «Reparar PDF» puede recuperar sus páginas.',
+    'repair.none': '"{name}" no tenía nada que reparar: se usa tal como está.',
+    'repair.done': 'Se reparó "{name}" ({what}). Quedan {pages} página(s).',
+    'repair.lost': '"{name}": faltan {count} de sus {declared} página(s); no se encontraron en el archivo.',
+    'repair.blank': '"{name}": el contenido de la(s) página(s) {pages} se perdió; quedan en blanco.',
+    'repair.partial': '"{name}": de la(s) página(s) {pages} solo se recuperó una parte; revísalas.',
+    'repair.added': '"{name}": {count} página(s) que estaban fuera del índice del documento se añadieron al final; puede que su orden no sea el original.',
+    'repair.size': '"{name}": la(s) página(s) {pages} perdieron su tamaño; se les dio el de las demás páginas.',
+    'repair.streams': '"{name}": {count} imagen(es), fuente(s) u otros elementos internos estaban dañados; se conservó lo que se pudo leer.',
+    'problem.header': 'datos extraños antes del inicio',
+    'problem.xref': 'tabla de referencias rota',
+    'problem.trailer': 'faltaba el cierre del archivo',
+    'problem.truncated': 'archivo cortado',
+    'problem.objects': 'objetos ilegibles',
+    'problem.streams': 'contenido comprimido dañado',
+    'problem.missingObjects': 'referencias a partes que faltan',
+    'problem.catalog': 'faltaba el catálogo del documento',
+    'problem.pageTree': 'índice de páginas roto',
     'note.sanitizeNothing': 'El archivo no tenía scripts, adjuntos ni enlaces externos.',
     'note.extract': 'Se extrajeron {count} imágenes.',
     'note.extract1': 'Se extrajo 1 imagen.',
@@ -208,12 +249,26 @@ const messages: Record<Lang, Dict> = {
     'note.toWordScannedWeb': 'Las páginas {pages} son escaneos sin texto: salen como imagen. Usa «Reconocer texto y volver a convertir» para poder editarlas.',
     'note.toWordStillScanned': 'En las páginas {pages} no se reconoció texto: siguen saliendo como imagen.',
     'note.toWordUnreadable': 'Las páginas {pages} están dañadas y salen en blanco.',
+    'note.toExcel': 'Libro de Excel listo. Hojas: {sheets} · tablas: {tables} · cifras convertidas en números: {numbers}. Revisa las tablas sin bordes y las celdas combinadas: pueden quedar distintas.',
+    'note.toExcelDecimal': 'Leí las cifras con «{mark}» como separador decimal, como en {example}.',
+    'note.toExcelNoTables': 'No encontré tablas: cada línea de texto va en una fila.',
+    'note.toExcelHeaders': 'Encabezados repetidos que quité, de tablas que siguen de una página a otra: {count}.',
+    'note.toExcelScanned': 'Las páginas {pages} son escaneos sin texto y quedan fuera. Pásalas antes por «Reconocer texto (OCR)».',
+    'note.toExcelScannedWeb': 'Las páginas {pages} son escaneos sin texto y quedan fuera. Usa «Reconocer texto y volver a convertir».',
+    'note.toExcelStillScanned': 'En las páginas {pages} no se reconoció texto: siguen fuera.',
+    'note.toExcelUnreadable': 'Las páginas {pages} están dañadas y quedan fuera.',
     'note.extractNone': 'Este PDF no tiene imágenes que extraer en esas páginas. Si es un escaneo hecho de texto, usa «PDF a imágenes».',
     FORM_XFA: 'El formulario tiene una versión XFA (de Adobe LiveCycle). Se llena la versión estándar y la XFA se quita del resultado.',
     FORM_REQUIRED_EMPTY: 'Campos obligatorios que quedarán vacíos: {fields}.',
     FORM_MIXED_SCRIPTS: 'Cada campo se dibuja con una sola fuente, y ninguna de las incluidas tiene a la vez todos sus caracteres. Faltan: {chars}. Separa los alfabetos en campos distintos.',
     // Amazon KDP
     'step.kdpPrepare': 'Preparar el interior para KDP ({book}): tamaño de corte, márgenes, número par de páginas, sin anotaciones, marcadores ni metadatos',
+    'step.kdpColoring': 'Armar el interior de un libro para colorear para KDP ({book}) con las imágenes {files}: {sides}, dentro de los márgenes',
+    'step.kdpColoringAll': 'Armar el interior de un libro para colorear para KDP ({book}) con todas las imágenes: {sides}, dentro de los márgenes',
+    'kdp.sides.single': 'cada dibujo en una página derecha con el reverso en blanco',
+    'kdp.sides.double': 'un dibujo en cada página',
+    'note.kdpColoring': '{count} dibujos en {pages} páginas, ajustados a los márgenes de KDP (medianil {inside}", exteriores {outside}").',
+    'note.kdpColoring1': 'Un dibujo en {pages} páginas, ajustado a los márgenes de KDP (medianil {inside}", exteriores {outside}").',
     'goal.kdp': 'Cumple los requisitos de KDP para {book}',
     'goal.kdpOk': 'Cumple los requisitos de KDP para {book}',
     'kdp.book': '{binding} {trim}" {bleed}',
@@ -235,6 +290,7 @@ const messages: Record<Lang, Dict> = {
     'kdp.KDP_PAGE_COUNT_LOW': 'Tiene {count} páginas y KDP pide al menos {min}. Se pueden completar con páginas en blanco: {pad}.',
     'kdp.KDP_PAGE_COUNT_HIGH': 'Tiene {count} páginas y KDP admite como máximo {max} para este formato.',
     'kdp.KDP_PAGE_COUNT_ODD': 'Tiene {count} páginas: KDP agrega una en blanco al final para que sean pares.',
+    'kdp.KDP_TRAILING_BLANK_PAGES': 'El PDF termina con {count} páginas en blanco seguidas; KDP permite hasta {max}. Agrega dibujos o contenido antes de subirlo.',
     'kdp.KDP_MARGINS': 'Páginas {list}: hay contenido fuera de los márgenes (medianil {inside}", exteriores {outside}"). Sin sangrado, se ajusta con {fix}.',
     'kdp.KDP_FONTS_NOT_EMBEDDED': 'Páginas {list}: fuentes sin incrustar ({fonts}). Expórtalo de nuevo con las fuentes incrustadas.',
     'kdp.KDP_FONTS_DECLARED': 'Páginas {list}: declaran una fuente sin incrustar ({fonts}) con la que no escriben nada; todo el texto visible usa fuentes incrustadas. Si la revisión de KDP la señala, exporta de nuevo con todas las fuentes incrustadas.',
@@ -429,6 +485,11 @@ const messages: Record<Lang, Dict> = {
     OCR_ASSETS_UNAVAILABLE: 'Connect to the internet to download the chosen language. After that you can use it offline.',
     WORD_FONTS_UNAVAILABLE: 'To convert Word offline, its fonts must be downloaded once first. Connect to the internet: it will try again by itself. After that it works offline.',
     CROP_HIDES: 'Cropping hides what falls outside, but does not delete it from the file. To really delete content, use "Redact".',
+    BLANK_PAGES: 'Pages {list} will be removed: they are blank.',
+    BLANK_PAGES1: 'Page {list} will be removed: it is blank.',
+    BLANK_PAGES_NONE: 'There are no blank pages: the document will stay the same.',
+    BLANK_PAGES_UNMEASURED: 'Pages {list}: their image could not be read, so they stay.',
+    BLANK_PAGES_LATER: 'Blank pages are looked for when this step runs; the result says which ones were removed.',
     'step.cropAuto': 'Trim blank borders on {pages}',
     'step.cropMargins': 'Crop {margins} on {pages}',
     'side.top': 'from the top', 'side.right': 'from the right', 'side.bottom': 'from the bottom', 'side.left': 'from the left',
@@ -440,6 +501,20 @@ const messages: Record<Lang, Dict> = {
     'sanitize.javascript': '{count} scripts or automatic actions', 'sanitize.attachments': '{count} attached files', 'sanitize.links': '{count} external links',
     'note.crop': 'Cropped pages {list}.',
     'note.cropNothing': 'No page changed: there was nothing to crop.',
+    'step.removeBlank': 'Remove the blank pages',
+    'step.removeBlankIn': 'Remove the blank pages ({pages})',
+    'step.deskew': 'Straighten the slanted scanned pages',
+    'step.deskewIn': 'Straighten the slanted scanned pages ({pages})',
+    'note.blankRemoved': 'Removed blank pages {list}.',
+    'note.blankRemoved1': 'Removed blank page {list}.',
+    'note.blankNone': 'There were no blank pages.',
+    'note.blankUnmeasured': 'Pages {list}: their image could not be read, so they stayed.',
+    'note.deskew': 'Straightened {list}.',
+    'note.deskewPage': 'page {page} ({degrees}°)',
+    'note.deskewNothing': 'No page was slanted.',
+    'note.deskewNoScans': 'There were no scanned pages to straighten: only pages that are a scanned image are straightened.',
+    'note.deskewSkipped': 'Pages {list}: they are not just a scan (they have text or drawings on top) and were left as they were.',
+    'note.deskewUnmeasured': 'Pages {list}: their slant could not be measured and they were left as they were.',
     'note.cropBlank': 'Pages {list}: they are blank and were left as they were.',
     'note.cropUnmeasured': 'Pages {list}: their content could not be measured (they look damaged) and they were left as they were.',
     'note.flatten': 'Flattened {fields} fields and {annotations} annotations: they look the same but can no longer be edited.',
@@ -450,6 +525,27 @@ const messages: Record<Lang, Dict> = {
     'note.flattenKeptNoAppearance': '{count} annotations were left as they were and can still be edited: they carry no appearance of their own, so Hilvana cannot draw them as you see them.',
     'note.unchanged': 'No copy was made, because there was nothing to change.',
     'note.sanitize': 'Removed {what}.',
+    'step.repair': 'Repair the damaged PDF and continue with a clean copy',
+    REPAIR_ONE_PDF: 'Repairing works on one PDF at a time.',
+    UNREPAIRABLE: 'Not a single page of this PDF could be recovered: it is too damaged.',
+    DAMAGED_PDF: '"{name}" is damaged and does not open. “Repair PDF” can recover its pages.',
+    'repair.none': '"{name}" had nothing to repair: it is used as it is.',
+    'repair.done': 'Repaired "{name}" ({what}). It has {pages} page(s).',
+    'repair.lost': '"{name}": {count} of its {declared} page(s) are missing; they could not be found in the file.',
+    'repair.blank': '"{name}": the content of page(s) {pages} was lost; they come out blank.',
+    'repair.partial': '"{name}": only part of page(s) {pages} could be recovered; check them.',
+    'repair.added': '"{name}": {count} page(s) that were outside the document\'s page index were added at the end; their order may not be the original one.',
+    'repair.size': '"{name}": page(s) {pages} lost their size; they were given the size of the other pages.',
+    'repair.streams': '"{name}": {count} image(s), font(s) or other internal parts were damaged; what could be read was kept.',
+    'problem.header': 'junk before the start',
+    'problem.xref': 'broken cross-reference table',
+    'problem.trailer': 'missing end of file',
+    'problem.truncated': 'file cut short',
+    'problem.objects': 'unreadable objects',
+    'problem.streams': 'damaged compressed content',
+    'problem.missingObjects': 'references to missing parts',
+    'problem.catalog': 'missing document catalog',
+    'problem.pageTree': 'broken page index',
     'note.sanitizeNothing': 'The file had no scripts, attachments or external links.',
     'note.extract': 'Extracted {count} images.',
     'note.extract1': 'Extracted 1 image.',
@@ -461,12 +557,26 @@ const messages: Record<Lang, Dict> = {
     'note.toWordScannedWeb': 'Pages {pages} are scans with no text: they come out as a picture. Use "Recognize text and convert again" to edit them.',
     'note.toWordStillScanned': 'No text was recognized on pages {pages}: they still come out as a picture.',
     'note.toWordUnreadable': 'Pages {pages} are damaged and come out blank.',
+    'note.toExcel': 'Excel workbook ready. Sheets: {sheets} · tables: {tables} · figures turned into numbers: {numbers}. Check tables without borders and merged cells: they may come out different.',
+    'note.toExcelDecimal': 'Figures were read with "{mark}" as the decimal mark, as in {example}.',
+    'note.toExcelNoTables': 'No tables were found: each line of text goes in a row.',
+    'note.toExcelHeaders': 'Repeated headers left out, of tables that run from one page to the next: {count}.',
+    'note.toExcelScanned': 'Pages {pages} are scans with no text and are left out. Run "Recognize text (OCR)" first.',
+    'note.toExcelScannedWeb': 'Pages {pages} are scans with no text and are left out. Use "Recognize text and convert again".',
+    'note.toExcelStillScanned': 'No text was recognized on pages {pages}: they are still left out.',
+    'note.toExcelUnreadable': 'Pages {pages} are damaged and are left out.',
     'note.extractNone': 'This PDF has no images to extract on those pages. For a page made of text, use "PDF to images".',
     FORM_XFA: 'The form has an XFA version (from Adobe LiveCycle). The standard version is filled, and the XFA part is removed from the result.',
     FORM_REQUIRED_EMPTY: 'Required fields that will stay empty: {fields}.',
     FORM_MIXED_SCRIPTS: 'Each field is drawn with one font, and none of the bundled ones has all of its characters. Missing: {chars}. Put each alphabet in its own field.',
     // Amazon KDP
     'step.kdpPrepare': 'Prepare the KDP interior ({book}): trim size, margins, even page count, no annotations, bookmarks or metadata',
+    'step.kdpColoring': 'Build a KDP coloring book interior ({book}) from the images {files}: {sides}, inside the margins',
+    'step.kdpColoringAll': 'Build a KDP coloring book interior ({book}) from every image: {sides}, inside the margins',
+    'kdp.sides.single': 'each drawing on a right-hand page with a blank back',
+    'kdp.sides.double': 'one drawing on every page',
+    'note.kdpColoring': '{count} drawings on {pages} pages, fitted to KDP\'s margins (gutter {inside}", outside {outside}").',
+    'note.kdpColoring1': 'One drawing on {pages} pages, fitted to KDP\'s margins (gutter {inside}", outside {outside}").',
     'goal.kdp': 'Meets KDP requirements for {book}',
     'goal.kdpOk': 'Meets KDP requirements for {book}',
     'kdp.book': '{trim}" {binding}, {bleed}',
@@ -488,6 +598,7 @@ const messages: Record<Lang, Dict> = {
     'kdp.KDP_PAGE_COUNT_LOW': 'It has {count} pages and KDP needs at least {min}. Blank pages can be added with {pad}.',
     'kdp.KDP_PAGE_COUNT_HIGH': 'It has {count} pages and KDP allows at most {max} for this format.',
     'kdp.KDP_PAGE_COUNT_ODD': 'It has {count} pages: KDP adds a blank one at the end to make them even.',
+    'kdp.KDP_TRAILING_BLANK_PAGES': 'The PDF ends with {count} consecutive blank pages; KDP allows up to {max}. Add drawings or content before uploading.',
     'kdp.KDP_MARGINS': 'Pages {list}: content crosses the margins (gutter {inside}", outside {outside}"). Without bleed, it is fitted with {fix}.',
     'kdp.KDP_FONTS_NOT_EMBEDDED': 'Pages {list}: fonts not embedded ({fonts}). Export it again with fonts embedded.',
     'kdp.KDP_FONTS_DECLARED': 'Pages {list}: they declare a font that is not embedded ({fonts}) but write nothing with it; all visible text uses embedded fonts. If KDP\'s review flags it, export again with all fonts embedded.',
@@ -616,11 +727,28 @@ function ordinal(n: number): string {
   return `${n}${s}`;
 }
 
+/** What repair() recovered and what it lost, in plain language: one line each. */
+export function describeRepair(lang: Lang, name: string, report: RepairReport): string[] {
+  if (!report.repaired) return [t(lang, 'repair.none', { name })];
+  const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')}${t(lang, 'list.and')}${xs.at(-1)}` : xs[0] ?? '');
+  const pages = (ns: number[]) => list(ns.map(String));
+  const out = [t(lang, 'repair.done', { name, what: list(report.problems.map((p) => t(lang, `problem.${p}`))), pages: report.pages })];
+  if (report.lostPages) out.push(t(lang, 'repair.lost', { name, count: report.lostPages, declared: report.declaredPages ?? report.pages + report.lostPages }));
+  if (report.blankPages.length) out.push(t(lang, 'repair.blank', { name, pages: pages(report.blankPages) }));
+  if (report.partialPages.length) out.push(t(lang, 'repair.partial', { name, pages: pages(report.partialPages) }));
+  if (report.addedPages) out.push(t(lang, 'repair.added', { name, count: report.addedPages }));
+  if (report.guessedSize.length) out.push(t(lang, 'repair.size', { name, pages: pages(report.guessedSize) }));
+  const other = report.damagedStreams - report.partialPages.length;
+  if (other > 0) out.push(t(lang, 'repair.streams', { name, count: other }));
+  return out;
+}
+
 export function describeStep(step: Step, lang: Lang): string {
   const pages = (p: string | undefined, fallback: string) => describePages(p ?? fallback, lang);
   switch (step.op) {
     case 'merge': return step.files ? t(lang, 'step.merge', { files: step.files.join(', ') }) : t(lang, 'step.mergeAll');
     case 'unlock': return t(lang, 'step.unlock');
+    case 'repair': return t(lang, 'step.repair');
     case 'fromImages': return step.files ? t(lang, 'step.fromImages', { files: step.files.join(', ') }) : t(lang, 'step.fromImagesAll');
     case 'select': return t(lang, 'step.select', { pages: pages(step.pages, 'all') });
     case 'remove': return t(lang, 'step.remove', { pages: pages(step.pages, 'all') });
@@ -648,7 +776,13 @@ export function describeStep(step: Step, lang: Lang): string {
     case 'signDigital': return t(lang, 'step.signDigital', { certificate: step.certificate });
     case 'ocr': return t(lang, step.force ? 'step.ocrForce' : 'step.ocr', { language: t(lang, `lang.${step.language ?? 'spa'}`) });
     case 'kdpPrepare': return t(lang, 'step.kdpPrepare', { book: kdpBook(step, lang) });
+    case 'kdpColoring': {
+      const sides = t(lang, (step.singleSided ?? true) ? 'kdp.sides.single' : 'kdp.sides.double');
+      return step.files ? t(lang, 'step.kdpColoring', { book: kdpBook(step, lang), files: step.files.join(', '), sides }) : t(lang, 'step.kdpColoringAll', { book: kdpBook(step, lang), sides });
+    }
     case 'fillForm': return describeFillForm(step, lang, (name) => name);
+    case 'removeBlank': return step.pages ? t(lang, 'step.removeBlankIn', { pages: pages(step.pages, 'all') }) : t(lang, 'step.removeBlank');
+    case 'deskew': return step.pages ? t(lang, 'step.deskewIn', { pages: pages(step.pages, 'all') }) : t(lang, 'step.deskew');
     case 'crop': {
       const where = pages(step.pages, 'all');
       if (step.auto) return t(lang, 'step.cropAuto', { pages: where });

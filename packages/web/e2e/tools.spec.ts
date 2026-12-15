@@ -215,7 +215,8 @@ test('gives the same reason for a damaged file in the list and in the result', a
 test('keeps compatible files when switching tools', async ({ page }) => {
   await open(page, 'merge');
   await addFiles(page, 'factura-octubre.pdf', 'factura-noviembre.pdf');
-  await page.getByRole('link', { name: 'Comprimir' }).click();
+  // the tools' own list: the footer also links to the guide on how to compress a PDF
+  await page.getByRole('navigation', { name: 'Herramientas' }).getByRole('link', { name: 'Comprimir', exact: true }).click();
   await expect(page.locator('.file')).toHaveCount(1);
   await page.getByRole('link', { name: 'Imágenes a PDF' }).click();
   await expect(page.locator('.file')).toHaveCount(0);

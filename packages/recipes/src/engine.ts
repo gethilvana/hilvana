@@ -3,7 +3,7 @@ import * as core from '@hilvana/core';
 import { HilvanaError, parsePageRange } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, isDocx, makeSearchable, wordToPdf, type OcrAssets, type PageWords } from '@hilvana/office';
 import { FINAL_OPS, Recipe, isDestructive, type Goals, type Step } from './schema.js';
-import { describeFillForm, describeStep, formFieldName, formatBytes, kdpBook, localDate, t, wordWarning, type Lang } from './i18n.js';
+import { describeFillForm, describeRepair, describeStep, formFieldName, formatBytes, kdpBook, localDate, t, wordWarning, type Lang } from './i18n.js';
 
 export type FileKind = 'pdf' | 'word' | 'image' | 'certificate' | 'other';
 
@@ -23,6 +23,8 @@ export interface EngineOptions {
   kdpHints?: KdpHints;
   /** Position of this run in a batch (1-based), for "{n}" in output names. Set by runBatch. */
   index?: number;
+  /** Folder of pdf.js's WebAssembly image decoders, for removeBlank and deskew in a browser. Node finds its own. */
+  wasmUrl?: string;
 }
 
 /** Already-translated words for the fixes in KDP messages: `fix` corrects size, margins and clean-up; `pad` adds blank pages. */
@@ -86,6 +88,50 @@ async function unlockInputs(files: InputFile[], lang: Lang): Promise<{ files: In
   return { files: out, warnings, issues, failed, protections };
 }
 
+// Each damaged file is repaired once, even though plan() and run() both need it.
+const repaired = new WeakMap<Uint8Array, Promise<core.RepairResult>>();
+function repairOnce(bytes: Uint8Array): Promise<core.RepairResult> {
+  let p = repaired.get(bytes);
+  if (!p) repaired.set(bytes, (p = core.repair(bytes)));
+  return p;
+}
+/** Inputs that repair() gave back unchanged: there was nothing to repair. */
+const nothingToRepair = new WeakSet<Uint8Array>();
+
+/**
+ * Replaces each (already unlocked) PDF with its repaired copy, for recipes that start with `repair`.
+ * Says what was recovered and what was lost.
+ */
+async function repairInputs(files: InputFile[], lang: Lang, skip: Set<string>): Promise<{ files: InputFile[]; warnings: string[]; issues: Issue[]; failed: Set<string> }> {
+  const out: InputFile[] = [];
+  const warnings: string[] = [];
+  const issues: Issue[] = [];
+  const failed = new Set<string>();
+  for (const f of files) {
+    if (kindOf(f.bytes) !== 'pdf' && !looksLikeDamagedPdf(f.bytes)) { out.push(f); continue; }
+    if (skip.has(f.name)) { out.push(f); continue; }
+    try {
+      const res = await repairOnce(f.bytes);
+      if (!res.report.repaired) nothingToRepair.add(res.bytes);
+      warnings.push(...describeRepair(lang, f.name, res.report));
+      out.push({ name: f.name, bytes: res.bytes, password: f.password });
+    } catch (err) {
+      failed.add(f.name);
+      const issue = issueFromError(err, lang);
+      issues.push({ ...issue, message: `"${f.name}": ${issue.message}` });
+      out.push(f);
+    }
+  }
+  return { files: out, warnings, issues, failed };
+}
+
+/** A file that may be a PDF with junk before its header (kindOf() only looks at the first bytes). */
+function looksLikeDamagedPdf(bytes: Uint8Array): boolean {
+  const head = bytes.subarray(0, 1024);
+  for (let i = 0; i + 4 < head.length; i++) if (head[i] === 0x25 && head[i + 1] === 0x50 && head[i + 2] === 0x44 && head[i + 3] === 0x46 && head[i + 4] === 0x2d) return true;
+  return false;
+}
+
 export interface Issue {
   code: string;
   message: string;
@@ -109,6 +155,8 @@ export interface Plan {
   warnings: string[];
   /** Who will sign, when the recipe ends with `signDigital` and the certificate opened. */
   signer?: core.CertificateInfo;
+  /** Pages a removeBlank step will take out, when it works on the inputs as they are (numbered in the merged document). */
+  blankPages?: { step: number; pages: number[]; unmeasured: number[] };
 }
 
 export interface GoalResult {
@@ -193,7 +241,7 @@ function notAnImage(name: string, bytes: Uint8Array, lang: Lang, step: number): 
   return { code: 'NOT_AN_IMAGE', message: t(lang, 'NOT_AN_IMAGE', { name }), step };
 }
 
-const SOURCE_OPS = new Set<Step['op']>(['merge', 'unlock', 'fromImages']);
+const SOURCE_OPS = new Set<Step['op']>(['merge', 'unlock', 'repair', 'fromImages', 'kdpColoring']);
 
 function issueFromError(err: unknown, lang: Lang, step?: number): Issue {
   if (err instanceof HilvanaError) {
@@ -213,7 +261,7 @@ function withSource(steps: Step[]): Step[] {
  * schema, file references, page ranges (by simulating page counts) and destructive steps.
  * Only file names, kinds and page counts are read.
  */
-export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | EngineOptions = 'es'): Promise<Plan> {
+export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | EngineOptions = 'es', internal: { findBlanks?: boolean } = {}): Promise<Plan> {
   const opts: EngineOptions = typeof langOrOpts === 'string' ? { lang: langOrOpts } : langOrOpts;
   const lang = opts.lang ?? 'es';
   const convert = opts.word ?? defaultWord;
@@ -226,6 +274,14 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
   const prepared = await unlockInputs(files, lang);
   files = prepared.files;
   const issues: Issue[] = [...prepared.issues];
+  const repairWarnings: string[] = [];
+  if (recipe.steps[0]!.op === 'repair') {
+    const fixed = await repairInputs(files, lang, prepared.failed);
+    files = fixed.files;
+    issues.push(...fixed.issues);
+    repairWarnings.push(...fixed.warnings);
+    for (const name of fixed.failed) prepared.failed.add(name);
+  }
   const byName = new Map(files.map((f) => [f.name, f]));
   const kinds = new Map(files.map((f) => [f.name, kindOfFile(f)]));
   const docNames = files.filter((f) => ['pdf', 'word'].includes(kinds.get(f.name)!)).map((f) => f.name);
@@ -235,7 +291,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
 
   const pageCounts = new Map<string, number>();
   const forms = new Map<string, core.FormInfo>();
-  const warnings: string[] = [...prepared.warnings];
+  const warnings: string[] = [...prepared.warnings, ...repairWarnings];
   for (const name of docNames) {
     if (prepared.failed.has(name)) continue; // already explained
     try {
@@ -270,6 +326,32 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
   let certificateCheck: { name: string; step: number } | undefined;
   let fillFormLabels: ((name: string) => string) | undefined;
 
+  // A removeBlank step right after the source can say now which pages it will take out.
+  // That reads the pages, so run() skips it: it finds them again when it applies the step.
+  let blanks: { blank: number[]; unmeasured: number[]; pageCount: number } | undefined;
+  const blankAt = steps.findIndex((s) => s.op === 'removeBlank');
+  if (internal.findBlanks !== false && blankAt === 1 && steps[0]!.op === 'merge' && issues.length === 0) {
+    const step = steps[1] as Extract<Step, { op: 'removeBlank' }>;
+    const names = (steps[0] as Extract<Step, { op: 'merge' }>).files ?? docNames;
+    try {
+      const found = { blank: [] as number[], unmeasured: [] as number[] };
+      let start = 0;
+      for (const name of names) {
+        const f = byName.get(name)!;
+        const bytes = kinds.get(name) === 'word' ? (await convertOnce(convert, f.bytes)).pdf : f.bytes;
+        const r = await core.findBlankPages(bytes, { maxInk: step.maxInk, wasmUrl: opts.wasmUrl });
+        found.blank.push(...r.blank.map((b) => b.page + start));
+        found.unmeasured.push(...r.unmeasured.map((p) => p + start));
+        start += pageCounts.get(name) ?? 0;
+      }
+      const within = step.pages ? new Set(parsePageRange(step.pages, start)) : undefined;
+      const keep = (p: number) => !within || within.has(p);
+      blanks = { blank: found.blank.filter(keep), unmeasured: found.unmeasured.filter(keep), pageCount: start };
+    } catch {
+      blanks = undefined; // the range or a file is wrong: the checks below say so
+    }
+  }
+
   steps.forEach((step, i) => {
     const n = i + 1 - offset; // step number as the user wrote it (0 = implicit merge)
     if (i > 0 && SOURCE_OPS.has(step.op)) issues.push({ code: 'SOURCE_NOT_FIRST', message: t(lang, 'SOURCE_NOT_FIRST', { index: n }), step: n });
@@ -300,6 +382,12 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
         }
         break;
       }
+      case 'repair': {
+        const pdfNames = docNames.filter((name) => kinds.get(name) === 'pdf');
+        if (docNames.length !== 1 || pdfNames.length !== 1) issues.push({ code: 'REPAIR_ONE_PDF', message: t(lang, 'REPAIR_ONE_PDF'), step: n });
+        else pages = pageCounts.get(pdfNames[0]!);
+        break;
+      }
       case 'fromImages': {
         const names = step.files ?? imageNames;
         if (names.length === 0) issues.push({ code: 'NO_INPUTS', message: t(lang, 'NO_INPUTS'), step: n });
@@ -308,6 +396,25 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
           else if (kinds.get(name) !== 'image') issues.push(notAnImage(name, byName.get(name)!.bytes, lang, n));
         }
         pages = names.length || undefined;
+        break;
+      }
+      case 'kdpColoring': {
+        const names = step.files ?? imageNames;
+        if (names.length === 0) issues.push({ code: 'NO_INPUTS', message: t(lang, 'NO_INPUTS'), step: n });
+        for (const name of names) {
+          if (!byName.has(name)) issues.push({ code: 'UNKNOWN_INPUT', message: t(lang, 'UNKNOWN_INPUT', { name }), step: n });
+          else if (kinds.get(name) !== 'image') issues.push(notAnImage(name, byName.get(name)!.bytes, lang, n));
+        }
+        let range: ReturnType<typeof core.kdpPageRange>;
+        try { range = core.kdpPageRange(step); } catch { range = undefined; }
+        if (!range) {
+          issues.push({ code: 'KDP_UNSUPPORTED', message: t(lang, 'KDP_UNSUPPORTED', { binding: t(lang, `kdp.binding.${step.binding}`), trim: step.trim, ink: t(lang, `kdp.ink.${step.ink ?? 'black-white'}`) }), step: n });
+        }
+        // The same count kdpColoringBook makes: a blank back per drawing, the minimum, then even.
+        let count = names.length * ((step.singleSided ?? true) ? 2 : 1);
+        if ((step.padToMinimum ?? true) && range && count < range.min) count = range.min;
+        if (count % 2 === 1) count += 1;
+        pages = count || undefined;
         break;
       }
       case 'select': {
@@ -384,6 +491,23 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
         outputCount = step.ranges ? step.ranges.length : pages;
         break;
       }
+      case 'removeBlank': {
+        checkRange(step.pages);
+        if (blanks && i === blankAt) {
+          const list = blanks.blank;
+          if (list.length && list.length >= blanks.pageCount) issues.push({ code: 'WOULD_REMOVE_ALL_PAGES', message: t(lang, 'WOULD_REMOVE_ALL_PAGES'), step: n });
+          warnings.push(list.length ? t(lang, list.length === 1 ? 'BLANK_PAGES1' : 'BLANK_PAGES', { list: formatPages(list) }) : t(lang, 'BLANK_PAGES_NONE'));
+          if (blanks.unmeasured.length) warnings.push(t(lang, 'BLANK_PAGES_UNMEASURED', { list: formatPages(blanks.unmeasured) }));
+          if (pages !== undefined) pages -= list.length;
+        } else {
+          warnings.push(t(lang, 'BLANK_PAGES_LATER'));
+          pages = undefined;
+        }
+        break;
+      }
+      case 'deskew':
+        checkRange(step.pages);
+        break;
       case 'crop': {
         const margins = step.margins ? Object.values(step.margins).filter((v) => v !== undefined) : [];
         if (!!step.auto === !!step.margins || (step.margins && !margins.some((v) => v > 0))) issues.push({ code: 'CROP_MODE', message: t(lang, 'CROP_MODE'), step: n });
@@ -470,6 +594,7 @@ export async function plan(raw: unknown, files: InputFile[], langOrOpts: Lang | 
     predictedPages: predicted,
     outputCount,
     signer,
+    ...(blanks ? { blankPages: { step: blankAt + 1 - offset, pages: blanks.blank, unmeasured: blanks.unmeasured } } : {}),
   };
 }
 
@@ -518,7 +643,7 @@ export async function run(
   const lang = opts.lang ?? 'es';
   const convert = opts.word ?? defaultWord;
   const kdpHints = opts.kdpHints;
-  const p = await plan(raw, files, { lang, word: convert });
+  const p = await plan(raw, files, { lang, word: convert }, { findBlanks: false });
   if (!p.ok || !p.recipe) throw new RecipeError(p.issues);
   if (p.destructiveSteps.length > 0 && !opts.confirmed) {
     throw new RecipeError([{ code: 'CONFIRMATION_REQUIRED', message: t(lang, 'CONFIRMATION_REQUIRED', { steps: p.destructiveSteps.join(', ') }) }]);
@@ -526,6 +651,7 @@ export async function run(
   const recipe = p.recipe;
   const originals = files;
   files = (await unlockInputs(files, lang)).files; // cached: already unlocked during plan()
+  if (recipe.steps[0]!.op === 'repair') files = (await repairInputs(files, lang, new Set())).files; // cached too
   // Word inputs become their converted PDF; everything downstream only sees PDFs.
   const byName = new Map<string, Uint8Array>();
   const docs: InputFile[] = [];
@@ -549,7 +675,7 @@ export async function run(
   for (const [i, step] of steps.entries()) {
     if (inPlace && step.op === 'merge') { doc = originals.find((f) => f.name === docs[0]!.name)!.bytes; continue; }
     try {
-      doc = await apply(step, doc, { byName, pdfs, images, notes, noop, lost, lang, goals: recipe.goals, fonts: opts.textFonts ?? (() => fallbackTextFonts()), passwords, ocr: opts.ocr });
+      doc = await apply(step, doc, { byName, pdfs, images, notes, noop, lost, lang, goals: recipe.goals, fonts: opts.textFonts ?? (() => fallbackTextFonts()), passwords, ocr: opts.ocr, wasmUrl: opts.wasmUrl });
     } catch (err) {
       throw new RecipeError([issueFromError(err, lang, i + 1)]);
     }
@@ -604,7 +730,7 @@ export async function run(
     outputs.push({ bytes: part.bytes, filename, pageCount: info.pageCount, byteLength: part.bytes.byteLength });
     for (const g of verify(recipe.goals, part.bytes, info, lang)) goals.push(parts.length > 1 ? { ...g, message: `${filename}: ${g.message}` } : g);
     // KDP: the goal, or the spec of a kdpPrepare step, checked on the result.
-    const kdpSpec = recipe.goals?.kdp ?? [...recipe.steps].reverse().find((s): s is Extract<Step, { op: 'kdpPrepare' }> => s.op === 'kdpPrepare');
+    const kdpSpec = recipe.goals?.kdp ?? [...recipe.steps].reverse().find((s): s is Extract<Step, { op: 'kdpPrepare' | 'kdpColoring' }> => s.op === 'kdpPrepare' || s.op === 'kdpColoring');
     if (kdpSpec) {
       const spec = { binding: kdpSpec.binding, trim: kdpSpec.trim, bleed: kdpSpec.bleed, ink: kdpSpec.ink };
       const report = await core.kdpCheck(part.bytes, spec);
@@ -661,7 +787,7 @@ export function formatPages(pages: number[]): string {
 async function apply(
   step: Step,
   doc: Uint8Array | undefined,
-  ctx: { byName: Map<string, Uint8Array>; pdfs: InputFile[]; images: InputFile[]; notes: string[]; noop?: { count: number; kept: number; missed: number; barely: number }; lost?: core.LinkReport; lang: Lang; goals?: Goals; fonts: core.FontSource; passwords: Map<string, string | undefined>; ocr?: EngineOptions['ocr'] },
+  ctx: { byName: Map<string, Uint8Array>; pdfs: InputFile[]; images: InputFile[]; notes: string[]; noop?: { count: number; kept: number; missed: number; barely: number }; lost?: core.LinkReport; lang: Lang; goals?: Goals; fonts: core.FontSource; passwords: Map<string, string | undefined>; ocr?: EngineOptions['ocr']; wasmUrl?: string },
 ): Promise<Uint8Array> {
   const need = () => doc as Uint8Array;
   switch (step.op) {
@@ -673,7 +799,21 @@ async function apply(
       return core.merge(parts, ctx.lost);
     }
     case 'unlock': return (await core.removeProtection(ctx.pdfs[0]!.bytes)).bytes; // inputs arrive unlocked
+    case 'repair': {
+      // Inputs arrive repaired (see repairInputs); with nothing to repair the file stays as it is.
+      const bytes = ctx.pdfs[0]!.bytes;
+      if (nothingToRepair.has(bytes) && ctx.noop) ctx.noop.count++;
+      return bytes;
+    }
     case 'fromImages': return core.imagesToPdf(step.files ? step.files.map((n) => ctx.byName.get(n)!) : ctx.images.map((f) => f.bytes), { pageSize: step.pageSize });
+    case 'kdpColoring': {
+      const { lang } = ctx;
+      const images = step.files ? step.files.map((n) => ctx.byName.get(n)!) : ctx.images.map((f) => f.bytes);
+      const { bytes, report } = await core.kdpColoringBook(images, { binding: step.binding, trim: step.trim, bleed: step.bleed, ink: step.ink }, { singleSided: step.singleSided, padToMinimum: step.padToMinimum });
+      ctx.notes.push(t(lang, report.drawings.length === 1 ? 'note.kdpColoring1' : 'note.kdpColoring', { count: report.drawings.length, pages: report.pageCount, inside: report.margins.inside, outside: report.margins.outside }));
+      if (report.added) ctx.notes.push(t(lang, report.added === 1 ? 'note.kdpAdded1' : 'note.kdpAdded', { count: report.added }));
+      return bytes;
+    }
     case 'select': return core.selectPages(need(), step.pages, ctx.lost);
     case 'remove': return core.removePages(need(), step.pages, ctx.lost);
     case 'rotate': return core.rotate(need(), step.angle, step.pages);
@@ -754,6 +894,33 @@ async function apply(
       ctx.notes.push(report.cropped.length ? t(ctx.lang, 'note.crop', { list: formatPages(report.cropped) }) : t(ctx.lang, 'note.cropNothing'));
       if (report.blank.length) ctx.notes.push(t(ctx.lang, 'note.cropBlank', { list: formatPages(report.blank) }));
       if (report.unmeasured.length) ctx.notes.push(t(ctx.lang, 'note.cropUnmeasured', { list: formatPages(report.unmeasured) }));
+      return bytes;
+    }
+    case 'removeBlank': {
+      const { lang } = ctx;
+      const found = await core.findBlankPages(need(), { pages: step.pages, maxInk: step.maxInk, wasmUrl: ctx.wasmUrl });
+      const list = found.blank.map((b) => b.page);
+      if (found.unmeasured.length) ctx.notes.push(t(lang, 'note.blankUnmeasured', { list: formatPages(found.unmeasured) }));
+      if (!list.length) {
+        ctx.notes.push(t(lang, 'note.blankNone'));
+        if (ctx.noop) ctx.noop.count++;
+        return need();
+      }
+      ctx.notes.push(t(lang, list.length === 1 ? 'note.blankRemoved1' : 'note.blankRemoved', { list: formatPages(list) }));
+      return core.removePages(need(), list.join(','), ctx.lost);
+    }
+    case 'deskew': {
+      const { lang } = ctx;
+      const { bytes, report } = await core.deskew(need(), { pages: step.pages, maxAngle: step.maxAngle, wasmUrl: ctx.wasmUrl });
+      if (report.straightened.length) {
+        const list = report.straightened.map((s) => t(lang, 'note.deskewPage', { page: s.page, degrees: Math.abs(s.degrees).toFixed(1) })).join(', ');
+        ctx.notes.push(t(lang, 'note.deskew', { list }));
+      } else {
+        ctx.notes.push(t(lang, report.skipped.length && !report.level.length ? 'note.deskewNoScans' : 'note.deskewNothing'));
+        if (ctx.noop) ctx.noop.count++;
+      }
+      if (report.skipped.length && report.straightened.length + report.level.length) ctx.notes.push(t(lang, 'note.deskewSkipped', { list: formatPages(report.skipped) }));
+      if (report.unmeasured.length) ctx.notes.push(t(lang, 'note.deskewUnmeasured', { list: formatPages(report.unmeasured) }));
       return bytes;
     }
     case 'flatten': {

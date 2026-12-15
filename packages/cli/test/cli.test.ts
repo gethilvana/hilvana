@@ -84,6 +84,18 @@ describe('hilvana CLI', { timeout: 60_000 }, () => {
     expect((await hilvana('extract-images', 'foto.pdf', '--min-size', '1')).code).toBe(2); // exists: needs --force
   });
 
+  it('turns a PDF into an Excel workbook', async () => {
+    const r = await hilvana('to-excel', 'a.pdf', '--sheets', 'single');
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/a\.xlsx · 3 páginas/);
+    expect(r.out).toContain('No encontré tablas');
+    const xlsx = await fs.readFile(path.join(dir, 'a.xlsx'));
+    expect([...xlsx.subarray(0, 2)]).toEqual([0x50, 0x4b]); // a zip, as every .xlsx
+    expect((await hilvana('to-excel', 'a.pdf')).code).toBe(2); // exists: needs --force
+    expect((await hilvana('to-excel', 'a.pdf', '--sheets', 'tabs', '-o', 'x.xlsx')).code).toBe(2);
+    expect((await hilvana('to-excel', 'a.pdf', '--decimal', 'semicolon', '-o', 'x.xlsx')).code).toBe(2);
+  });
+
   it('never overwrites an input, not even with --force or through a link', async () => {
     const before = await md5('a.pdf');
     expect((await hilvana('rotate', 'a.pdf', '-o', './a.pdf', '--force')).err).toMatch(/No sobrescribo archivos de entrada/);
@@ -178,6 +190,19 @@ describe('protected PDFs', () => {
     const plain = await hilvana('unlock', 'a.pdf', '-o', 'a-libre.pdf');
     expect(plain.code).toBe(0);
     expect(plain.err).toMatch(/no tiene contraseña ni restricciones/);
+  });
+  it('repair recovers a file with junk before its header and leaves a healthy one alone', async () => {
+    const good = await fs.readFile(path.join(dir, 'a.pdf'));
+    const junk = new Uint8Array([...new TextEncoder().encode('basura\n'), ...good]);
+    await fs.writeFile(path.join(dir, 'roto.pdf'), junk);
+    const fixed = await hilvana('repair', 'roto.pdf', '-o', 'roto-ok.pdf');
+    expect(fixed.code).toBe(0);
+    expect(fixed.out).toMatch(/Se reparó "roto.pdf"/);
+    expect((await hilvana('inspect', 'roto-ok.pdf')).out).toMatch(/Páginas: \d/);
+    const healthy = await hilvana('repair', 'a.pdf', '-o', 'a-ok.pdf');
+    expect(healthy.code).toBe(0);
+    expect(healthy.out).toMatch(/no tenía nada que reparar/);
+    await expect(fs.access(path.join(dir, 'a-ok.pdf'))).rejects.toThrow();
   });
 });
 

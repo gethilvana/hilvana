@@ -1,4 +1,4 @@
-import type { CertificateInfo, KdpSpec, TextMatch } from '@hilvana/core';
+import type { BlankPagesReport, CertificateInfo, CompressionEstimate, KdpSpec, TextMatch } from '@hilvana/core';
 import type { PageWords } from '@hilvana/office';
 import type { Raster } from './thumbs';
 import type { Lang } from '@hilvana/recipes';
@@ -59,8 +59,10 @@ export class Engine {
     else if (m.type === 'described') job.resolve(m.steps);
     else if (m.type === 'found') job.resolve(m.matches);
     else if (m.type === 'kdpReport') job.resolve(m.check);
+    else if (m.type === 'blanks') job.resolve(m.report);
     else if (m.type === 'ocrWords') job.resolve(m.words);
     else if (m.type === 'planned') job.resolve(m.plan);
+    else if (m.type === 'estimated') job.resolve(m.estimate);
     else job.reject(Object.assign(new Error(m.error), { code: m.code }));
   }
 
@@ -134,9 +136,19 @@ export class Engine {
     return this.job<KdpCheck>((job) => ({ type: 'kdpCheck', job, id, spec, lang }));
   }
 
+  /** Finds the blank pages of a file already added under `id`, to show them before any is removed. */
+  findBlanks(id: string, lang: Lang) {
+    return this.job<BlankPagesReport>((job) => ({ type: 'blanks', job, id, lang }));
+  }
+
   /** Converts a PDF already added under `id` to a Word document. */
   toWord(id: string, pages: string | undefined, lang: Lang, ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' }) {
     return this.job((job) => ({ type: 'toWord', job, id, pages, lang, ocr }));
+  }
+
+  /** Converts the tables of a PDF already added under `id` to an Excel workbook. */
+  toExcel(id: string, pages: string | undefined, layout: { sheets: 'page' | 'single'; text: boolean }, lang: Lang, ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' }) {
+    return this.job((job) => ({ type: 'toExcel', job, id, pages, ...layout, lang, ocr }));
   }
 
   /** Extracts the images embedded in a file already added under `id`. */
@@ -147,6 +159,11 @@ export class Engine {
   /** Checks a recipe against files already added (the agent's answer), without running it. */
   plan(recipe: unknown, files: { id: string; name: string }[], lang: Lang) {
     return this.job<CheckedPlan>((job) => ({ type: 'plan', job, recipe, files, lang }));
+  }
+
+  /** Expected size at each compression level of a PDF already added under `id`. */
+  estimate(id: string, lang: Lang) {
+    return this.job<CompressionEstimate>((job) => ({ type: 'estimate', job, id, lang }));
   }
 
   /** Validates a recipe and describes its steps, without any file. */

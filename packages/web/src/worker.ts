@@ -6,7 +6,7 @@ import * as core from '@hilvana/core';
 import { HilvanaError } from '@hilvana/core';
 import { DocxError, fallbackTextFonts, placeWords, recognize, wordToPdf, type FontLoader, type OcrAssets } from '@hilvana/office';
 import { Recipe, describeStep, plan, kdpGoals, kindOf, run, runBatch, RecipeError, t, wordWarning, type InputFile, type KdpHints, type Lang, type WordConverter } from '@hilvana/recipes';
-import { DOCX_TYPE, type FromWorker, type KdpCheck, type ToWorker, type Output } from './protocol';
+import { DOCX_TYPE, XLSX_TYPE, type FromWorker, type KdpCheck, type ToWorker, type Output } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -44,12 +44,17 @@ const ocrAssets: OcrAssets = {
   model: (lang) => ocrFile(`../ocr/tessdata-${__TESSDATA_VERSION__}/${lang}.traineddata.gz`),
 };
 
+// pdf.js's JBIG2 and JPEG 2000 decoders come from this site, like the page previews'.
+const pdfjsWasm = () => new URL('../pdfjs/wasm/', self.location.href).href;
+
 let textFonts: Promise<Uint8Array[]> | undefined;
 const loadTextFonts = () => (textFonts ??= fallbackTextFonts(fontLoader).catch((err) => { textFonts = undefined; throw err; }));
 
 // Files stay here, by id, so each Word file is converted once and bytes cross threads once.
 // `original` and `password` are kept for signing a protected, signed PDF as it is.
 const files = new Map<string, { name: string; bytes: Uint8Array; original: Uint8Array; password?: string; protection?: core.Protection }>();
+// Size estimates per file, so going back to "Compress" does not measure the same file twice.
+const estimates = new Map<string, Promise<core.CompressionEstimate>>();
 // Offline, before the fonts' first use, a conversion would fail or print letters as "?": it says to
 // connect instead, so the same file converts fully once the fonts are here (QA, 7 December 2026, R13b).
 const word: WordConverter = async (docx) => {
@@ -79,6 +84,23 @@ function message(err: unknown, lang: Lang, name = ''): string {
   return String((err as Error)?.message ?? err);
 }
 
+/** "%PDF-" within the first kilobyte: what readers accept, and what a broken download or a mail gateway leaves. */
+function pdfHeaderNear(bytes: Uint8Array): boolean {
+  const end = Math.min(bytes.length - 5, 1024);
+  for (let i = 1; i < end; i++) {
+    if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46 && bytes[i + 4] === 0x2d) return true;
+  }
+  return false;
+}
+
+async function repairable(bytes: Uint8Array): Promise<boolean> {
+  try {
+    return (await core.repair(bytes)).report.repaired;
+  } catch {
+    return false;
+  }
+}
+
 function post(msg: FromWorker, transfer: Transferable[] = []) {
   self.postMessage(msg, transfer);
 }
@@ -89,9 +111,11 @@ async function handle(msg: ToWorker): Promise<void> {
     case 'retry':
     case 'add': {
       if (msg.type === 'add') files.set(msg.id, { name: msg.name, bytes: msg.bytes, original: msg.bytes });
+      estimates.delete(msg.id);
       const file = files.get(msg.id);
       if (!file) return;
-      const kind = kindOf(file.bytes);
+      // A PDF with something before its header is still a PDF, only a damaged one.
+      const kind = kindOf(file.bytes) === 'other' && pdfHeaderNear(file.bytes) ? 'pdf' : kindOf(file.bytes);
       try {
         if (kind === 'pdf') {
           // Protected PDFs are unlocked here, once; the worker keeps the unlocked copy, so recipes
@@ -116,12 +140,33 @@ async function handle(msg: ToWorker): Promise<void> {
       } catch (err) {
         const needsPassword = err instanceof HilvanaError && (err.code === 'PASSWORD_REQUIRED' || err.code === 'WRONG_PASSWORD');
         const retryOnline = err instanceof HilvanaError && err.code === 'WORD_FONTS_UNAVAILABLE';
+        // A PDF that does not open is offered to "Repair PDF" when the repair can recover pages from it.
+        if (kind === 'pdf' && !needsPassword && await repairable(file.original)) {
+          return post({ type: 'added', id: msg.id, kind, error: t(msg.lang, 'DAMAGED_PDF', { name: file.name }), damaged: true });
+        }
         return post({ type: 'added', id: msg.id, kind, error: message(err, msg.lang, file.name), needsPassword, ...(retryOnline ? { retryOnline } : {}) });
       }
     }
     case 'remove':
       files.delete(msg.id);
+      estimates.delete(msg.id);
       return;
+    case 'estimate': {
+      try {
+        const file = files.get(msg.id);
+        if (!file) throw new Error('missing file');
+        let p = estimates.get(msg.id);
+        if (!p) {
+          // A Word file is estimated on the PDF it converts to, the one compression would get.
+          const pdf = kindOf(file.bytes) === 'word' ? convertOnce(file.bytes).then((r) => r.pdf) : Promise.resolve(file.bytes);
+          estimates.set(msg.id, (p = pdf.then((b) => core.estimateCompression(b))));
+          p.catch(() => estimates.delete(msg.id));
+        }
+        return post({ type: 'estimated', job: msg.job, estimate: await p });
+      } catch (err) {
+        return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
+      }
+    }
     case 'run': {
       try {
         // The engine gets each file as it arrived (with its password), so it can say what protection
@@ -133,7 +178,7 @@ async function handle(msg: ToWorker): Promise<void> {
         const provided = msg.ocrWords;
         const res = await run(msg.recipe, inputs, {
           lang: msg.lang, word: convertOnce, textFonts: loadTextFonts, confirmed: true, kdpHints: KDP_HINTS[msg.lang],
-          ocr: { assets: ocrAssets, pageWords: async (page) => provided?.[page] },
+          ocr: { assets: ocrAssets, pageWords: async (page) => provided?.[page] }, wasmUrl: pdfjsWasm(),
         });
         // Nothing to flatten or clean: no copy (on a signed PDF it would only lose the signature).
         if (res.unchanged) return post({ type: 'done', job: msg.job, outputs: [], notes: [...res.notes, t(msg.lang, 'note.unchanged')], warnings: [], unchanged: true });
@@ -150,7 +195,7 @@ async function handle(msg: ToWorker): Promise<void> {
           const file = files.get(f.id)!;
           return { name: f.name, bytes: file.original, password: file.password };
         });
-        const res = await runBatch(msg.recipe, inputs, { lang: msg.lang, kdpHints: KDP_HINTS[msg.lang], word: convertOnce, textFonts: loadTextFonts, confirmed: true, ocr: { assets: ocrAssets } });
+        const res = await runBatch(msg.recipe, inputs, { lang: msg.lang, kdpHints: KDP_HINTS[msg.lang], word: convertOnce, textFonts: loadTextFonts, confirmed: true, ocr: { assets: ocrAssets }, wasmUrl: pdfjsWasm() });
         const outputs: Output[] = res.outputs.map((o) => ({ name: o.filename, bytes: o.bytes, pageCount: o.pageCount }));
         const done = res.items.filter((i) => i.result);
         const same = done.filter((i) => i.result!.unchanged);
@@ -203,12 +248,21 @@ async function handle(msg: ToWorker): Promise<void> {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }
     }
+    case 'blanks': {
+      try {
+        const file = files.get(msg.id);
+        if (!file) return post({ type: 'failed', job: msg.job, error: 'missing file' });
+        const pdf = kindOf(file.bytes) === 'word' ? (await convertOnce(file.bytes)).pdf : file.bytes;
+        return post({ type: 'blanks', job: msg.job, report: await core.findBlankPages(pdf, { wasmUrl: pdfjsWasm() }) });
+      } catch (err) {
+        return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
+      }
+    }
     case 'extractImages': {
       try {
         const file = files.get(msg.id);
         if (!file) return post({ type: 'failed', job: msg.job, error: 'missing file' });
-        // pdf.js's JBIG2 and JPEG 2000 decoders come from this site, like the page previews'.
-        const report = await core.extractImages(file.bytes, { pages: msg.pages, wasmUrl: new URL('../pdfjs/wasm/', self.location.href).href });
+        const report = await core.extractImages(file.bytes, { pages: msg.pages, wasmUrl: pdfjsWasm() });
         const stem = file.name.replace(/\.[^.]+$/, '');
         const outputs: Output[] = report.images.map((img) => ({
           name: msg.lang === 'es' ? `${stem}-pagina-${img.page}-imagen-${img.index}.${img.format}` : `${stem}-page-${img.page}-image-${img.index}.${img.format}`,
@@ -224,7 +278,8 @@ async function handle(msg: ToWorker): Promise<void> {
         return post({ type: 'failed', job: msg.job, error: message(err, msg.lang) });
       }
     }
-    case 'toWord': {
+    case 'toWord':
+    case 'toExcel': {
       try {
         const file = files.get(msg.id);
         if (!file) return post({ type: 'failed', job: msg.job, error: 'missing file' });
@@ -241,7 +296,23 @@ async function handle(msg: ToWorker): Promise<void> {
           ocrNotes.push(...res.notes);
         }
         const recognizedPages = msg.ocr ? Object.keys(msg.ocr.words).map(Number) : undefined;
-        const { bytes, report } = await core.pdfToWord(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: new URL('../pdfjs/wasm/', self.location.href).href });
+        if (msg.type === 'toExcel') {
+          const { bytes, report } = await core.pdfToExcel(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: pdfjsWasm(), sheets: msg.sheets, text: msg.text, lang: msg.lang });
+          const outputs: Output[] = [{ name: `${stem}.xlsx`, bytes, pageCount: Math.max(1, report.sheets), type: XLSX_TYPE }];
+          const notes = [
+            ...ocrNotes,
+            t(msg.lang, 'note.toExcel', { sheets: report.sheets, tables: report.tables, numbers: report.numbers }),
+            ...(report.decimal && report.numbers ? [t(msg.lang, 'note.toExcelDecimal', { mark: report.decimal, example: report.decimal === ',' ? '1.234,56' : '1,234.56' })] : []),
+            ...(!report.tables && report.rows ? [t(msg.lang, 'note.toExcelNoTables')] : []),
+            ...(report.repeatedHeaders ? [t(msg.lang, 'note.toExcelHeaders', { count: report.repeatedHeaders })] : []),
+          ];
+          const warnings = [
+            ...(report.scannedPages.length ? [t(msg.lang, msg.ocr ? 'note.toExcelStillScanned' : 'note.toExcelScannedWeb', { pages: report.scannedPages.join(', ') })] : []),
+            ...(report.unreadablePages.length ? [t(msg.lang, 'note.toExcelUnreadable', { pages: report.unreadablePages.join(', ') })] : []),
+          ];
+          return post({ type: 'done', job: msg.job, outputs, notes, warnings, scanned: report.scannedPages }, [bytes.buffer]);
+        }
+        const { bytes, report } = await core.pdfToWord(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: pdfjsWasm() });
         const outputs: Output[] = [{ name: `${stem}.docx`, bytes, pageCount: report.pages, type: DOCX_TYPE }];
         const notes = [...ocrNotes, t(msg.lang, 'note.toWord', { paragraphs: report.paragraphs, tables: report.tables, images: report.images })];
         const warnings = [
@@ -259,7 +330,7 @@ async function handle(msg: ToWorker): Promise<void> {
           const file = files.get(f.id)!;
           return { name: f.name, bytes: file.original, password: file.password };
         });
-        const opts = { word: convertOnce, kdpHints: KDP_HINTS[msg.lang] };
+        const opts = { word: convertOnce, kdpHints: KDP_HINTS[msg.lang], wasmUrl: pdfjsWasm() };
         const p = await plan(msg.recipe, inputs, { ...opts, lang: msg.lang });
         const en = p.ok ? [] : msg.lang === 'en' ? p.issues : (await plan(msg.recipe, inputs, { ...opts, lang: 'en' })).issues;
         return post({ type: 'planned', job: msg.job, plan: {

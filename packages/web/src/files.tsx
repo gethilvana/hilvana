@@ -22,6 +22,8 @@ export interface Doc {
   retryOnline?: boolean;
   /** A Word file whose conversion replaced characters with "?". */
   lossy?: boolean;
+  /** A PDF that does not open but that "Repair PDF" can recover: only that tool takes it. */
+  damaged?: boolean;
 }
 
 export function DropZone({ s, tool, compact, onFiles }: { s: Strings; tool: Tool; compact: boolean; onFiles: (files: File[]) => void }) {

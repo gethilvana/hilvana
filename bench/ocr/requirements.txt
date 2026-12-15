@@ -1,0 +1,6 @@
+# Python packages for the OCR comparison only (bench/ocr). Not part of any Hilvana package.
+# python3 -m venv .venv && .venv/bin/pip install -r bench/ocr/requirements.txt
+docling-rs==2.100.1   # MIT. Its models: scripts/install/download_dependencies.sh in docling-project/docling.rs (GitHub release models-v1)
+img2pdf==0.6.3        # LGPL-3.0. Wraps each rasterized olmOCR-Bench page in a PDF without re-encoding it
+olmocr[bench]==0.4.27 # Apache-2.0. olmOCR-Bench's own scorer
+# Mistral OCR and Reducto adapters use the standard library only.

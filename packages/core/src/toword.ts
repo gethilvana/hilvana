@@ -48,12 +48,12 @@ export interface ToWordReport {
 
 /* ------------------------------------------------------------------ reading the page */
 
-interface Font { family: string; bold: boolean; italic: boolean }
-interface Item { text: string; x: number; y: number; w: number; size: number; font: Font; color?: string }
-interface Line { items: Item[]; left: number; right: number; baseline: number; top: number; bottom: number; size: number }
-interface Seg { x1: number; y1: number; x2: number; y2: number }
-interface Pic { x: number; y: number; w: number; h: number; data: Uint8Array; format: 'png' | 'jpeg' }
-interface PageData { width: number; height: number; items: Item[]; h: Seg[]; v: Seg[]; pics: Pic[]; fills: { x: number; y: number; w: number; h: number; color: string }[] }
+export interface Font { family: string; bold: boolean; italic: boolean }
+export interface Item { text: string; x: number; y: number; w: number; size: number; font: Font; color?: string }
+export interface Line { items: Item[]; left: number; right: number; baseline: number; top: number; bottom: number; size: number }
+export interface Seg { x1: number; y1: number; x2: number; y2: number }
+export interface Pic { x: number; y: number; w: number; h: number; data: Uint8Array; format: 'png' | 'jpeg' }
+export interface PageData { width: number; height: number; items: Item[]; h: Seg[]; v: Seg[]; pics: Pic[]; fills: { x: number; y: number; w: number; h: number; color: string }[] }
 
 /** Metric-compatible fonts that PDFs embed in place of the Office ones, and PDF base fonts. */
 const FONT_NAMES: [RegExp, string][] = [
@@ -226,9 +226,9 @@ function encodePicture(img: any): { data: Uint8Array; format: 'png' | 'jpeg' } |
 
 /* ------------------------------------------------------------------ lines */
 
-const isSpace = (s: string) => /^\s+$/.test(s);
+export const isSpace = (s: string) => /^\s+$/.test(s);
 
-function buildLines(items: Item[]): Line[] {
+export function buildLines(items: Item[]): Line[] {
   const sorted = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
   const lines: Line[] = [];
   for (const it of sorted) {
@@ -255,7 +255,7 @@ function buildLines(items: Item[]): Line[] {
 }
 
 /** The runs of a line: neighbors with the same look merge; gaps become spaces or tabs. */
-function lineRuns(line: Line, regionLeft: number): { runs: DocxRun[]; tabs: number[] } {
+export function lineRuns(line: Line, regionLeft: number): { runs: DocxRun[]; tabs: number[] } {
   const runs: DocxRun[] = [];
   const tabs: number[] = [];
   let prevEnd: number | undefined;
@@ -278,7 +278,7 @@ function lineRuns(line: Line, regionLeft: number): { runs: DocxRun[]; tabs: numb
   return { runs: runs.filter((r) => r.text !== ''), tabs };
 }
 
-const round1 = (n: number) => Math.round(n * 2) / 2;
+export const round1 = (n: number) => Math.round(n * 2) / 2;
 const lineText = (l: Line) => l.items.map((i) => i.text).join('').trim();
 const LIST_MARK = /^(?:[•●○■□▪▫◦‣∙·\-–—*➢➤►▶✓✔]|\(?\d{1,3}[.)]|\(?[a-zA-Z][.)]|\(?[ivxlcIVXLC]{1,5}[.)])$/;
 
@@ -413,7 +413,7 @@ function paragraphs(lines: Line[], region: Region, bodySize: number): { blocks: 
 
 /* ------------------------------------------------------------------ tables */
 
-interface Grid { xs: number[]; ys: number[]; h: Seg[]; v: Seg[]; box: { x0: number; y0: number; x1: number; y1: number } }
+export interface Grid { xs: number[]; ys: number[]; h: Seg[]; v: Seg[]; box: { x0: number; y0: number; x1: number; y1: number } }
 
 function cluster(values: number[], tol: number): number[] {
   const sorted = [...values].sort((a, b) => a - b);
@@ -427,7 +427,7 @@ function cluster(values: number[], tol: number): number[] {
 }
 
 /** Groups rules that touch into grids: each grid with at least two columns or two rows is a table. */
-function findGrids(h: Seg[], v: Seg[]): Grid[] {
+export function findGrids(h: Seg[], v: Seg[]): Grid[] {
   const tol = 2.5;
   const segs = [...h.map((s) => ({ s, kind: 'h' as const })), ...v.map((s) => ({ s, kind: 'v' as const }))];
   const parent = segs.map((_, i) => i);
@@ -489,7 +489,7 @@ function splitRows(grid: Grid, items: Item[]): number[] {
   return out;
 }
 
-function buildTable(grid: Grid, page: PageData, bodySize: number, marginLeft: number): { table: DocxTable; used: Set<Item>; usedPics: Set<Pic>; paragraphs: number } {
+export function buildTable(grid: Grid, page: PageData, bodySize: number, marginLeft: number): { table: DocxTable; used: Set<Item>; usedPics: Set<Pic>; paragraphs: number } {
   const xs = grid.xs;
   const ys = splitRows(grid, page.items);
   const rows = ys.length - 1, cols = xs.length - 1;
@@ -569,7 +569,7 @@ function lineCells(l: Line): { x0: number; x1: number; items: Item[] }[] {
  * Tables drawn without rules: runs of at least three lines that split into three or more cells,
  * whose cells line up in columns (no ink crosses a column gap).
  */
-function ruleless(lines: Line[], marginLeft: number): { table: DocxTable; top: number; bottom: number; lines: Line[] }[] {
+export function ruleless(lines: Line[], marginLeft: number): { table: DocxTable; top: number; bottom: number; lines: Line[] }[] {
   const out: { table: DocxTable; top: number; bottom: number; lines: Line[] }[] = [];
   const cellsOf = new Map(lines.map((l) => [l, lineCells(l)]));
   let i = 0;
@@ -693,7 +693,19 @@ function spaceOut(blocks: Placed[], top: number, bodySize: number): DocxParagrap
   });
 }
 
-export async function pdfToWord(bytes: Uint8Array, opts: ToWordOptions = {}): Promise<{ bytes: Uint8Array; report: ToWordReport }> {
+/** What both converters (Word and Excel) need from the document: each page read, and its usual look. */
+export interface ReadDocument {
+  pages: PageData[];
+  /** 1-based page numbers, one per entry of pages. */
+  numbers: number[];
+  unreadable: number[];
+  bodySize: number;
+  bodyFont: string;
+  margins: { left: number; right: number; top: number; bottom: number };
+}
+
+/** @internal Opens the PDF with pdf.js and reads the pages asked for; shared by PDF → Word and PDF → Excel. */
+export async function readDocument(bytes: Uint8Array, opts: { pages?: string | number[]; wasmUrl?: string; recognizedPages?: number[] } = {}): Promise<ReadDocument> {
   ensurePromiseWithResolvers();
   const pdfjs = await openPdfJs();
   // maxImageSize: pictures over 40 megapixels (scanner masks of 150 MP exist) are left out instead of decoded.
@@ -746,13 +758,21 @@ export async function pdfToWord(bytes: Uint8Array, opts: ToWordOptions = {}): Pr
     const bodyFont = [...byFont.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Calibri';
 
     // Margins: where content starts and ends across pages, within sensible bounds.
-    const first = pages[0] ?? { width: 612, height: 792 } as PageData;
     const edges = pages.flatMap((p) => [...p.items.filter((i) => !isSpace(i.text)).map((i) => ({ l: i.x, r: i.x + i.w, t: i.y - i.size, b: i.y + i.size * 0.3, W: p.width, H: p.height })), ...p.pics.map((i) => ({ l: i.x, r: i.x + i.w, t: i.y, b: i.y + i.h, W: p.width, H: p.height }))]);
     const clamp = (v: number) => Math.min(108, Math.max(18, v));
     const margins = edges.length
       ? { left: clamp(Math.min(...edges.map((e) => e.l)) - 2), right: clamp(Math.min(...edges.map((e) => e.W - e.r)) - 2), top: clamp(Math.min(...edges.map((e) => e.t)) - 2), bottom: clamp(Math.min(...edges.map((e) => e.H - e.b)) - 2) }
       : { left: 72, right: 72, top: 72, bottom: 72 };
+    return { pages, numbers, unreadable, bodySize, bodyFont, margins };
+  } finally {
+    await task.destroy();
+  }
+}
 
+export async function pdfToWord(bytes: Uint8Array, opts: ToWordOptions = {}): Promise<{ bytes: Uint8Array; report: ToWordReport }> {
+  const { pages, numbers, unreadable, bodySize, bodyFont, margins } = await readDocument(bytes, opts);
+  {
+    const first = pages[0] ?? { width: 612, height: 792 } as PageData;
     const report: ToWordReport = { pages: pages.length, paragraphs: 0, headings: 0, listItems: 0, tables: 0, images: 0, columns: 0, scannedPages: [], unreadablePages: unreadable };
     const blocks: DocxBlock[] = [];
     pages.forEach((page, index) => {
@@ -843,7 +863,5 @@ export async function pdfToWord(bytes: Uint8Array, opts: ToWordOptions = {}): Pr
 
     const out = buildDocx({ page: { width: first.width, height: first.height, margins }, blocks, defaultFont: bodyFont, defaultSize: bodySize, title: opts.title });
     return { bytes: out, report };
-  } finally {
-    await task.destroy();
   }
 }

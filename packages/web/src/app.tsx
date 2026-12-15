@@ -13,9 +13,12 @@ import { SignPlacer } from './sign-placer';
 import type { Output } from './protocol';
 import { ResultPanel, type Result } from './result';
 import { CertificatePanel, ProtectPanel, type Certificate } from './security';
-import { RecipesPanel, type ApplyMode } from './recipes';
+import { RecipesPanel, SharedRecipe, type ApplyMode } from './recipes';
+import { addressWithoutShare, payloadFromHash } from './share';
 import { FormPanel } from './form';
-import { KdpPanel } from './kdp';
+import { ColoringPanel, KdpPanel } from './kdp';
+import { CompressPanel } from './compress';
+import { ScansPanel } from './scans';
 import { RedactPanel } from './redact';
 import { hidePasswords, imagesIn, loadRecipes, saveRecipe, secretIn, type SavedRecipe } from './saved';
 import { openPreview } from './thumbs';
@@ -25,7 +28,8 @@ import { Dialog, PrivacyNote, Stitch, Wordmark } from './ui';
 import { DONATE } from './offers';
 const SOURCE = 'https://github.com/gethilvana/hilvana';
 const toolFromHash = (): ToolId => {
-  const id = location.hash.replace(/^#\/?/, '') as ToolId;
+  // #/recipes/<payload> is a shared recipe: it opens the recipes tool.
+  const id = location.hash.replace(/^#\/?/, '').split('/')[0] as ToolId;
   return TOOLS.some((t) => t.id === id) && (id !== 'agent' || agentVisible()) ? id : 'merge';
 };
 
@@ -51,6 +55,9 @@ export function App() {
   const [recipes, setRecipes] = useState<SavedRecipe[]>(loadRecipes);
   const [recipeId, setRecipeId] = useState<string | null>(() => loadRecipes()[0]?.id ?? null);
   const [applyMode, setApplyMode] = useState<ApplyMode>('each');
+  // A recipe someone shared as a link (#/recipes/<payload>): checked and shown, saved only if the person asks.
+  const [shared, setShared] = useState<string | null>(null);
+  const [sharedNotice, setSharedNotice] = useState<{ text: string; error?: boolean } | null>(null);
   /** Output name pattern for a saved recipe; empty keeps the recipe's own. */
   const [outputName, setOutputName] = useState('');
   // Images a saved recipe refers to by name (its signature), chosen for this run: name → file name.
@@ -136,11 +143,22 @@ export function App() {
     history.replaceState(history.state, '', url.pathname + url.search + url.hash);
   }, []);
 
+  // A shared recipe leaves the address at once (it stays out of the history and of a reload), and so does
+  // the "?r=1" marker that let the server count the visit. The recipe is only read here, on the page.
+  function takeShared() {
+    const payload = payloadFromHash(location.hash);
+    if (!payload && !new URLSearchParams(location.search).has('r')) return;
+    history.replaceState(history.state, '', addressWithoutShare(location.pathname, location.search, location.hash));
+    if (payload) { setSharedNotice(null); setShared(payload); }
+  }
+  useEffect(takeShared, []);
+
   useEffect(() => {
     // Secrets go the moment the address leaves the tool. Left to the toolId effect, a quick
     // there-and-back (certify → stamp → certify) renders once with the same tool, and the certificate stayed.
     let last = toolFromHash();
     const onHash = () => {
+      takeShared(); // a shared link pasted into the address bar of an open tab
       const next = toolFromHash();
       if (next !== last) clearSecrets();
       last = next;
@@ -175,6 +193,7 @@ export function App() {
     setOptions((o) => ({ ...o, pagesOrder: null, rotatePages: [], redactAreas: [], formValues: {} }));
     clearSecrets();
     setRecipes(loadRecipes()); // another tab may have saved some
+    if (toolId !== 'recipes') setSharedNotice(null);
     setDocs((current) => {
       const keep = current.filter((d) => d.status !== 'ready' || (d.kind && accepts(tool, d.kind)));
       const final = tool.single ? keep.slice(0, 1) : keep;
@@ -257,8 +276,8 @@ export function App() {
   }
 
   async function applyAdded(id: string, added: Awaited<ReturnType<Engine['add']>>, file?: File) {
-    if (added.error) return update(id, { status: added.needsPassword ? 'locked' : 'error', kind: added.kind, error: added.error, retryOnline: !!added.retryOnline });
-    const patch: Partial<Doc> = { status: 'ready', kind: added.kind, info: added.info, warnings: added.warnings, error: undefined, lossy: !!added.lossy };
+    if (added.error) return update(id, { status: added.needsPassword ? 'locked' : 'error', kind: added.kind, error: added.error, retryOnline: !!added.retryOnline, damaged: !!added.damaged });
+    const patch: Partial<Doc> = { status: 'ready', kind: added.kind, info: added.info, warnings: added.warnings, error: undefined, lossy: !!added.lossy, damaged: false };
     if (added.kind === 'image' && file) patch.imageUrl = URL.createObjectURL(file);
     if (added.preview) {
       try { patch.preview = await openPreview(added.preview); } catch { /* previews are optional */ }
@@ -277,7 +296,7 @@ export function App() {
   }
 
   const savedRecipe = recipes.find((r) => r.id === recipeId);
-  const usable = docs.filter((d) => d.status === 'ready' && d.kind && accepts(tool, d.kind));
+  const usable = docs.filter((d) => (d.status === 'ready' || (tool.id === 'repair' && d.damaged)) && d.kind && accepts(tool, d.kind));
   const reading = docs.some((d) => d.status === 'reading');
   const first = usable[0];
 
@@ -304,7 +323,12 @@ export function App() {
   else if (tool.id === 'crop' && first?.preview && !pagesOf(options.cropPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'extract' && first?.preview && !pagesOf(options.extractPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'toword' && first?.preview && !pagesOf(options.wordPages, first.preview.pageCount)) blocker = s.toimages.badPages;
+  else if (tool.id === 'toexcel' && first?.preview && !pagesOf(options.excelPages, first.preview.pageCount)) blocker = s.toimages.badPages;
   else if (tool.id === 'flatten' && !options.flattenForms && !options.flattenAnnotations) blocker = s.flatten.nothing;
+  else if (tool.id === 'scans' && !options.scansBlank && !options.scansDeskew) blocker = s.scans.neither;
+  else if (tool.id === 'scans' && options.scansBlank && first && options.scansChecked !== first.id) blocker = s.scans.wait;
+  else if (tool.id === 'scans' && !options.scansDeskew && !options.scansRemove.length) blocker = s.scans.nothing;
+  else if (tool.id === 'scans' && options.scansBlank && first?.preview && options.scansRemove.length >= first.preview.pageCount) blocker = s.scans.all;
   else if (tool.id === 'sanitize' && !options.sanitizeJs && !options.sanitizeFiles && !options.sanitizeLinks) blocker = s.sanitize.nothing;
   const nothingToDo = tool.id === 'pages' && !options.pagesOrder;
   const canRun = !blocker && !reading && !busy && !nothingToDo;
@@ -324,7 +348,7 @@ export function App() {
     return words;
   }
 
-  /** `ocrPages`: PDF to Word again, after recognizing the text of these scanned pages. */
+  /** `ocrPages`: PDF to Word or Excel again, after recognizing the text of these scanned pages. */
   async function runTool(ocrPages?: number[]) {
     if (!canRun) return;
     const mine = ++runId.current;
@@ -371,6 +395,13 @@ export function App() {
         if (ocrPages && !words) return;
         const r = await engine.toWord(first!.id, where && where !== 'all' ? where : undefined, lang, words && { words, language: options.ocrLanguage });
         // Scanned pages came out as pictures: the result offers to read them and convert again.
+        res = { ...r, ...(!ocrPages && r.scanned?.length ? { ocrPages: r.scanned } : {}) };
+      } else if (tool.id === 'toexcel') {
+        const where = pagesExpr(options.excelPages);
+        const words = ocrPages ? await recognize(ocrPages, mine) : undefined;
+        if (ocrPages && !words) return;
+        const r = await engine.toExcel(first!.id, where && where !== 'all' ? where : undefined, { sheets: options.excelSheets, text: options.excelText }, lang, words && { words, language: options.ocrLanguage });
+        // Scanned pages were left out: the result offers to read them and convert again.
         res = { ...r, ...(!ocrPages && r.scanned?.length ? { ocrPages: r.scanned } : {}) };
       } else if (tool.id === 'agent') {
         const recipe = agentReady.recipe!;
@@ -541,11 +572,14 @@ export function App() {
                 setRecipes(list);
                 if (!list.some((r) => r.id === recipeId)) setRecipeId(list[0]?.id ?? null);
               }} selected={recipeId} onSelect={(id) => { setRecipeId(id); setOutputName(''); }} mode={applyMode} onMode={setApplyMode} outputName={outputName} onOutputName={setOutputName}
-              manyFiles={usable.length > 1} images={recipeImages} onImage={chooseRecipeImage} />
+              manyFiles={usable.length > 1} images={recipeImages} onImage={chooseRecipeImage} notice={sharedNotice} />
             )}
 
             {tool.id === 'form' && first?.info?.form && <FormPanel key={first.id} s={s} form={first.info.form} o={options} set={setOption} />}
+            {tool.id === 'scans' && first && <ScansPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} preview={first.preview} o={options} set={setOption} />}
             {tool.id === 'kdp' && first && <KdpPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} o={options} set={setOption} />}
+            {tool.id === 'coloring' && usable.length > 0 && <ColoringPanel s={s} o={options} set={setOption} />}
+            {tool.id === 'compress' && first && <CompressPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} o={options} set={setOption} />}
             {tool.id === 'redact' && first && <RedactPanel key={first.id} s={s} lang={lang} engine={engine} docId={first.id} preview={first.preview} o={options} set={setOption} />}
 
             {tool.id === 'unlock' && <p class="hint">{s.unlock.how}</p>}
@@ -613,7 +647,23 @@ export function App() {
           <a class="link" href="mailto:jorge@jorgegrajales.dev">{s.contact}</a>
           {DONATE && <a class="link" href={DONATE} rel="noopener">{s.support}</a>}
         </p>
+        <nav class="foot-guides" aria-label={s.guides}>
+          <span class="foot-guides__label">{s.guides}</span>
+          {s.guideLinks.map(([href, name]) => <a key={href} class="link" href={href}>{name}</a>)}
+        </nav>
       </footer>
+
+      {shared && (
+        <SharedRecipe s={s} lang={lang} engine={engine} payload={shared} onClose={() => setShared(null)} onKeep={(name, recipe) => {
+          const item = saveRecipe(name, recipe);
+          setShared(null);
+          if (!item) return setSharedNotice({ text: s.saved.saveFailed, error: true });
+          setRecipes(loadRecipes());
+          setRecipeId(item.id);
+          setOutputName('');
+          setSharedNotice({ text: s.saved.receivedSaved(item.name) });
+        }} />
+      )}
 
       <Dialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} title={s.privacyTitle} closeLabel={s.close}>
         {s.privacyBody.map((p) => <p key={p}>{p}</p>)}

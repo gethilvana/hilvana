@@ -1,12 +1,12 @@
 /**
  * The integrated agent, page side (docs/agente-integrado.md, PRD F-12).
  *
- * The page sends /api/plan the person's request and, per file, its name (or an alias), kind,
- * page count, size and whether it is scanned or protected. Never document bytes, text or passwords.
+ * The page sends /api/plan the person's request and, per file, an alias (or its real name, if the
+ * person turns off "hide names"), kind, page count, size and whether it is scanned or protected. Never document bytes, text or passwords.
  * The answer is a recipe, a question or "unsupported"; recipes are checked with plan() on the real
  * files before anything is shown, and run in the browser like any other tool.
  */
-import { PROMPT_VERSION, aliasInputs, parseAnswer, readAnswer, unwrap, type PlannerInput } from '@hilvana/recipes/planner';
+import { PROMPT_VERSION, aliasInputs, assistantHistoryText, engineRejection, readAnswer, type PlannerInput } from '@hilvana/recipes/planner';
 
 export { PROMPT_VERSION };
 
@@ -22,7 +22,7 @@ const QUOTA_STORE = 'hilvana.agentPlans';
 export type Turn = { role: 'assistant' | 'user'; content: string };
 
 /** Why a plan could not be asked for, as the person should read it. */
-export type AgentProblem = 'OFF' | 'RATE_LIMITED' | 'BUDGET' | 'RELOAD' | 'UNAVAILABLE' | 'OFFLINE' | 'BAD_ANSWER'
+export type AgentProblem = 'OFF' | 'RATE_LIMITED' | 'BUDGET' | 'BUDGET_DAY' | 'RELOAD' | 'UNAVAILABLE' | 'OFFLINE' | 'BAD_ANSWER'
   | 'LICENSE_INVALID' | 'LICENSE_EMPTY' | 'LICENSE_CHECK' | 'FAIR_USE';
 
 export class AgentError extends Error {
@@ -83,23 +83,24 @@ export interface Conversation {
   request: string;
   inputs: PlannerInput[];
   history: Turn[];
-  /** Maps aliases back to real names when "hide names" is on. */
+  /** Maps aliases back to real names when "hide names" is on (the default, D19). */
   restore: (recipe: unknown) => unknown;
+  /** Swaps real names for their aliases in text sent back to the model, such as the engine's objections. */
+  conceal: (text: string) => string;
 }
 
 export function startConversation(request: string, files: readonly FileFacts[], hideNames: boolean): Conversation {
   const inputs = plannerInputs(files);
-  if (!hideNames) return { request: request.trim().slice(0, REQUEST_CHARS), inputs, history: [], restore: (r) => r };
+  if (!hideNames) return { request: request.trim().slice(0, REQUEST_CHARS), inputs, history: [], restore: (r) => r, conceal: (t) => t };
   const aliased = aliasInputs(inputs);
-  return { request: request.trim().slice(0, REQUEST_CHARS), inputs: aliased.inputs, history: [], restore: aliased.restore };
+  return { request: request.trim().slice(0, REQUEST_CHARS), inputs: aliased.inputs, history: [], restore: aliased.restore, conceal: aliased.conceal };
 }
 
 const clip = (text: string) => (text.length <= HISTORY_CHARS ? text : `${text.slice(0, HISTORY_CHARS - 1)}…`);
 
 /** The model's last answer, compact, so the next turn knows what it said. Left out if it would not fit whole. */
 function assistantTurn(raw: string): Turn[] {
-  const parsed = parseAnswer(raw);
-  const text = parsed.value ? JSON.stringify(unwrap(parsed.value)) : raw.trim();
+  const text = assistantHistoryText(raw);
   return text && text.length <= HISTORY_CHARS ? [{ role: 'assistant', content: text }] : [];
 }
 
@@ -110,10 +111,12 @@ export function withReply(c: Conversation, raw: string, reply: string): Conversa
 
 /**
  * After the engine rejects a recipe: the recipe and the engine's messages (in English, about names,
- * steps and page numbers; they carry nothing from inside the documents). Used once per request.
+ * steps and page numbers; they carry nothing from inside the documents). The engine checked the real
+ * files, so its messages name them: with hidden names they go back with the aliases instead.
+ * Used once per request.
  */
 export function withIssues(c: Conversation, raw: string, issues: readonly string[]): Conversation {
-  const content = clip(`The app checked that recipe against the real files and rejected it:\n${issues.map((i) => `- ${i}`).join('\n')}\nAnswer again with the same JSON format, fixing these problems.`);
+  const content = clip(engineRejection(issues.map((i) => c.conceal(i))));
   return { ...c, history: [...c.history, ...assistantTurn(raw), { role: 'user' as const, content }].slice(-4) };
 }
 
@@ -154,7 +157,7 @@ export async function askPlan(c: Conversation, fetcher: typeof fetch = fetch): P
   let body: Record<string, unknown> = {};
   try { body = await res.json(); } catch { /* handled below */ }
   if (!res.ok) {
-    if (res.status === 503 && body.error === 'BUDGET') throw new AgentError('BUDGET');
+    if (res.status === 503 && (body.error === 'BUDGET' || body.error === 'BUDGET_DAY')) throw new AgentError(body.error);
     for (const p of ['LICENSE_INVALID', 'LICENSE_EMPTY', 'LICENSE_CHECK', 'FAIR_USE'] as const) if (body.error === p) throw new AgentError(p);
     throw new AgentError(PROBLEMS[res.status] ?? 'UNAVAILABLE', String(body.error ?? res.status));
   }

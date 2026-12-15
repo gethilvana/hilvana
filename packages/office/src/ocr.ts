@@ -75,10 +75,25 @@ function engineFor(lang: OcrLanguage, assets: OcrAssets): Promise<Engine> {
   return e;
 }
 
-/** Recognizes the words in an image. `dpi` helps Tesseract size its expectations. */
+/**
+ * The resolution Tesseract is told the image has, whatever it really is. Tesseract sizes parts of
+ * its page layout analysis by the resolution. Told the real one (150 to 600 ppi for a scan), it can
+ * take the columns of amounts in a table for something other than text: on an invoice of the
+ * benchmark scanned at 150 ppi, both price columns came out missing or as stray letters. At 72 ppi it
+ * reads them, as the Tesseract command does with images that say 72 ppi or nothing (the gap the
+ * benchmark found against it). On the benchmark's Spanish scans this reads 3 to 4 points more words
+ * and about 7 more numbers at 150 to 600 ppi, the same at 100 ppi, and was never worse on average.
+ * See docs/ocr-comparativa.md.
+ */
+const OCR_DECLARED_DPI = 72;
+
+/**
+ * Recognizes the words in an image. `dpi`, the image's real resolution, is no longer passed to
+ * Tesseract (see {@link OCR_DECLARED_DPI}); it is kept so callers need not change.
+ */
 export async function recognize(image: core.RgbaImage, opts: { lang?: OcrLanguage; assets?: OcrAssets; dpi?: number } = {}): Promise<OcrWord[]> {
   const engine = await engineFor(opts.lang ?? 'spa', opts.assets ?? nodeOcrAssets);
-  engine.setVariable('user_defined_dpi', String(Math.round(Math.min(600, Math.max(70, opts.dpi ?? 200)))));
+  engine.setVariable('user_defined_dpi', String(OCR_DECLARED_DPI));
   engine.loadImage(image);
   try {
     return engine.getTextBoxes('word')

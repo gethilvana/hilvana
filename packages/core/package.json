@@ -46,9 +46,9 @@
   },
   "dependencies": {
     "@jsquash/jpeg": "^1.6.0",
-    "@libpdf/core": "^0.5.3",
+    "@libpdf/core": "^0.5.4",
     "@pdf-lib/fontkit": "^1.1.1",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "jpeg-js": "^0.4.4",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438"

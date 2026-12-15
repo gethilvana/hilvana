@@ -8,7 +8,7 @@ Estado: **aprobado**, 28 de noviembre de 2026 (propuesta del 26). Implementa la 
 
 La persona carga sus archivos en la web, escribe lo que quiere ("une estos tres, quita la página 2 y ponle número a las páginas") y recibe un **plan**: los pasos en lenguaje simple, con los destructivos marcados. Al confirmar, el plan corre en el navegador, igual que cualquier herramienta de hoy. Si el plan no le sirve, la persona puede abrirlo en la herramienta de recetas y ajustarlo a mano.
 
-El agente **planea, no ejecuta**. El documento nunca sale del equipo: el modelo solo recibe el pedido y, por cada archivo, su nombre, tipo, número de páginas, tamaño y si es escaneado o está protegido.
+El agente **planea, no ejecuta**. El documento nunca sale del equipo: el modelo solo recibe el pedido y, por cada archivo, un alias en vez de su nombre (salvo que la persona lo desactive), tipo, número de páginas, tamaño y si es escaneado o está protegido.
 
 ## 2. Flujo
 
@@ -53,7 +53,7 @@ sequenceDiagram
 | Idioma y versión del prompt | Contraseñas (las de entrada y las del resultado se escriben en el equipo) |
 | En el reintento: los mensajes de error de `plan()` | Identificadores de persona, cookies, analítica |
 
-Los **nombres de archivo** pueden traer datos personales ("extracto Juan Pérez.pdf"). El modelo los necesita para pedidos como "en orden cronológico" o "primero el anexo". Por eso viajan por defecto, con un interruptor "ocultar nombres" que los cambia por alias (`archivo-1.pdf`), y así lo dice la página de privacidad (D19).
+Los **nombres de archivo** pueden traer datos personales ("extracto Juan Pérez.pdf"). Por eso viajan como alias por defecto (`file-1.pdf`, `file-2.docx`, que conservan solo la extensión), y así lo dice la página de privacidad (D19, cambiada el 11 de diciembre de 2026). El modelo planea sobre los alias; la página los cambia por los nombres reales antes de que el motor revise la receta, y cambia los nombres reales por los alias en los mensajes del motor que vuelven al modelo en el reintento. Pedidos como "en orden cronológico" o "primero el anexo" pueden salir peor: para ellos la persona puede apagar el interruptor «Ocultar los nombres de archivo» y enviar los nombres reales. El interruptor no se recuerda: cada vez que se abre la página vuelve a estar activado. Lo que la persona escriba en el pedido o en su respuesta viaja tal cual.
 
 En el **Worker**, la observabilidad queda apagada, como hoy (`observability.enabled: false`). El código no registra cuerpos de petición, y el presupuesto solo guarda totales del mes (sección 4).
 
@@ -68,21 +68,25 @@ En **Workers AI**, Cloudflare no retiene el contenido ni entrena con él (PRD, s
 | Tope alcanzado | Ninguno: el agente se pausa hasta el mes siguiente | Las herramientas manuales siguen funcionando |
 
 - **El presupuesto** vive en un Durable Object con un contador por mes. Cada respuesta de Workers AI trae los tokens usados; el Worker los convierte a dólares con los precios de `models.json` y los suma. El tope inicial es USD 10 (D9b). Cloudflare no ofrece un tope duro de gasto para Workers AI, solo alertas, así que este contador es la única protección real.
+- **Tope diario de la bolsa gratis (acumulable; decisión de Jorge, 11 de diciembre de 2026).** Cada día UTC puede gastar lo que quedaba del tope mensual al empezar el día, repartido entre los días que faltan, hoy incluido. Con USD 10 el 1.º de diciembre son unos USD 0,32 (unos 200 planes con 120b); un día que gasta menos deja más para los siguientes, y el último día puede gastar todo lo que queda. Así, un script que gaste a toda velocidad solo cierra el asistente gratis hasta el día siguiente, no hasta fin de mes. Al llegar, `/api/plan` responde `503 BUDGET_DAY` y la web dice que vuelva mañana. La bolsa pagada no tiene tope diario: un cliente nunca se queda sin asistente por lo que gasten otros.
+- **Reserva antes de llamar.** Antes de cada llamada, el Worker reserva en el Durable Object el peor caso: toda la conversación como entrada (unos 3 caracteres por token, más de lo real) y los 4.000 tokens de salida permitidos, unos USD 0,005 con 120b. Si la reserva no cabe en el tope del mes o en el del día, no llama al modelo. Al volver la respuesta, se cobra lo real y se devuelve la diferencia, en el mes y el día de la reserva. Así, muchas llamadas a la vez no pueden pasar el tope entre todas.
+- **Llamadas vencidas.** Una llamada que pasa su tiempo de espera sigue corriendo en Workers AI y se cobra, así que su reserva se queda completa. Una que falla de inmediato se devuelve.
+- **Corte automático.** Si Workers AI falla 5 llamadas seguidas (vencidas o con error), el Worker deja de llamarlo por 60 segundos y responde `503 UNAVAILABLE`. Pasado ese minuto, una falla más lo vuelve a cortar; una respuesta, buena o no, reinicia la cuenta.
 - **Si el contador falla**, el Worker no llama al modelo. Ante la duda, se pausa; nunca gasta sin poder contar.
-- **Tiempo de espera:** 20 s con 120b; si se vence, un intento con 20b. Groq (escenario B) se activa solo si Workers AI falla en la práctica, con retención cero (D22).
+- **Tiempo de espera:** 20 s con 120b; si se vence, un intento de 15 s con 20b (los dos juntos quedan por debajo de los 45 s que espera el navegador). Groq (escenario B) se activa solo si Workers AI falla en la práctica, con retención cero (D22). No está conectado.
 - **Capacidad con el tope de USD 10:** unos 8.300 planes al mes con 120b, sumando la capa gratis de unos 68 planes diarios. Supuesto: unos 3.800 tokens de entrada y 350 de salida por plan, como midió el arnés.
 
 ## 5. Cuota por persona sin rastrear a nadie
 
-El PRD fija 30 planes gratis al mes por persona (sección 12), pero la web no tiene cuentas, y D13 dice que no envía nada que identifique a nadie. Hay tres mecanismos posibles:
+El PRD fijaba 30 planes gratis al mes por persona (sección 12). La web, desde que el asistente está abierto (7 de diciembre de 2026), muestra 20. No hay cuentas, y D13 dice que no se envía nada que identifique a nadie. Hay tres mecanismos posibles:
 
 | Mecanismo | Qué protege | Costo para la privacidad |
 |---|---|---|
 | **Tope global** (sección 4) | El bolsillo de Hilvana, sin importar quién gaste | Ninguno |
 | **Límite por IP** (Rate Limiting de Cloudflare: 5 planes por minuto; el binding solo admite ventanas de 10 o 60 segundos) | Un abuso concentrado desde una conexión | Cloudflare ve la IP en cualquier caso; no se guarda nada |
-| **Contador en el navegador** (30 al mes, en el almacenamiento local) | Muestra a cada persona su cupo | Ninguno; es fácil de saltar, pero el tope global sigue mandando |
+| **Contador en el navegador** (20 al mes, en el almacenamiento local) | Muestra a cada persona su cupo | Ninguno; es fácil de saltar, pero el tope global sigue mandando |
 
-Decisión (D20): usar las tres. El cupo de 30 es una guía honesta, no un candado; el candado real es el tope global. Una alternativa más fuerte sería Turnstile, el reto anti-bots de Cloudflare, pero exige cargar un script de terceros y rompe la política de seguridad de la web. Queda descartada mientras exista otra opción.
+Decisión (D20): usar las tres. El cupo de 20 es una guía honesta, no un candado; el candado real es el tope global. Una alternativa más fuerte sería Turnstile, el reto anti-bots de Cloudflare, pero exige cargar un script de terceros y rompe la política de seguridad de la web. Queda descartada mientras exista otra opción.
 
 ## 6. Un solo contrato para el arnés y el producto
 
@@ -98,11 +102,11 @@ Reglas:
 1. ✅ **Contrato en el paquete:** mover el planificador a `@hilvana/recipes`, con sus pruebas. El arnés pasa a importarlo de ahí. No cambia ningún resultado.
 2. ✅ **Worker `/api/plan`** (`packages/worker`, sección 10): script del Worker junto a los archivos estáticos, binding `AI`, Durable Object del presupuesto, límite por IP y tamaño máximo del pedido. Pruebas con un Workers AI simulado. Ojo: hoy el Worker solo sirve archivos (`wrangler.jsonc`) y esto le agrega código de servidor por primera vez.
 3. ✅ **Interfaz** (0.24.0): la herramienta «Pídelo en palabras», en Automatizar (`packages/web/src/agent.ts` y `agent-panel.tsx`).
-   - Una caja con el pedido, de máximo 500 caracteres, y tres ideas en cada idioma, más el interruptor «Ocultar los nombres de archivo» (D19).
+   - Una caja con el pedido, de máximo 500 caracteres, y tres ideas en cada idioma, más el interruptor «Ocultar los nombres de archivo», activado por defecto (D19).
    - El plan legible con `plan().steps`. Los pasos destructivos van marcados y piden confirmación antes de ejecutar.
    - «Guardar como receta» la deja en Mis recetas, para ajustarla y repetirla.
    - La pregunta del modelo con su respuesta. El caso «no soportado». Los errores del Worker: apagado, límite por IP, tope del mes, versión vieja, sin conexión.
-   - El cupo de 30 planes al mes por navegador (D20). Los reintentos automáticos no lo gastan.
+   - El cupo de 20 planes al mes por navegador (D20). Una pregunta de vuelta gasta uno. La corrección automática, cuando el motor rechaza la receta, no.
    - `passwordOnDevice` muestra los campos de contraseña en la página. La contraseña entra en la receta solo al ejecutar, y la receta que se ve o se guarda no la lleva.
    - Cada receta se revisa con `plan()` contra los archivos reales en el Web Worker. Si el motor la rechaza, se hace **un** reintento con sus mensajes en inglés.
    - El código del agente, con el esquema de recetas que trae, se carga solo al abrir la herramienta: 34 KB comprimidos aparte del bundle principal.
@@ -112,7 +116,7 @@ Reglas:
    - La revisión de accesibilidad (axe) del panel.
    - La guarda de red de todas las pruebas ahora admite `/api/plan`, y nada más.
 5. ✅ **Privacidad:** `PRIVACY.md` y el diálogo «Cómo comprobarlo» de la web, este último solo cuando el agente está visible.
-6. **Lanzamiento detrás de un interruptor:** la herramienta solo aparece si el build trae `VITE_AGENT=true`, o si el navegador guarda la clave del modo de prueba (sección 10, paso 3). Así se prueba en producción sin que nadie más la vea.
+6. ✅ **Abierto para todos desde el 7 de diciembre de 2026.** `AGENT_ENABLED` es `"true"` y el build de la web trae `VITE_AGENT=true`. Para cerrarlo otra vez, volver a `"test"` y quitar `VITE_AGENT`. El modo de prueba sigue funcionando con la clave (sección 10, paso 3).
 
 **Supuesto por medir.** El arnés midió una sola vuelta (pedido → respuesta). La segunda vuelta, tras una pregunta o un rechazo del motor, usa el historial que el Worker ya admite:
 - el turno `assistant` lleva la respuesta anterior del modelo en JSON compacto;
@@ -124,7 +128,7 @@ Conviene sumar al arnés casos de dos vueltas antes de cambiar `PROMPT_VERSION`.
 
 | # | Decisión | Opciones consideradas | Decidido |
 |---|---|---|---|
-| D19 | Nombres de archivo | Enviar los nombres reales · enviar alias (`archivo-1.pdf`) y perder pedidos como "en orden cronológico" · nombres reales con un interruptor "ocultar nombres" | Nombres reales por defecto, con el interruptor "ocultar nombres", y dicho en la página de privacidad |
+| D19 | Nombres de archivo | Enviar los nombres reales · enviar alias (`file-1.pdf`) y perder pedidos como "en orden cronológico" · nombres reales con un interruptor "ocultar nombres" · alias por defecto con un interruptor para enviar los nombres reales | Alias por defecto, con el interruptor "ocultar nombres" activado, que la persona puede apagar, y dicho en la página de privacidad (cambiada el 11 dic 2026; antes: nombres reales por defecto) |
 | D20 | Cuota por persona | Las tres capas de la sección 5 · agregar Turnstile (script de terceros) · cuentas | Las tres capas, sin Turnstile |
 | D21 | Umbral del enrutador | Pasar a 20b al 80 % del tope · solo 120b, pausa al tope · solo 20b | 80 % |
 | D22 | Groq como respaldo | Activarlo desde el inicio, con retención cero · después, si Workers AI falla en la práctica | Después: un proveedor menos al lanzar |
@@ -156,7 +160,8 @@ Conviene sumar al arnés casos de dos vueltas antes de cambiar `PROMPT_VERSION`.
 | 409 | `PROMPT_VERSION` | Pestaña vieja: hay que recargar |
 | 429 | `RATE_LIMITED` | Límite por IP |
 | 503 | `BUDGET` | Tope del mes alcanzado |
-| 503 | `UNAVAILABLE` | Falló el modelo o el contador |
+| 503 | `BUDGET_DAY` | Bolsa gratis: se gastó la parte de hoy; vuelve al día siguiente (UTC) |
+| 503 | `UNAVAILABLE` | Falló el modelo o el contador, o el corte automático está activo |
 
 **Activación paso a paso:**
 
@@ -174,5 +179,5 @@ Conviene sumar al arnés casos de dos vueltas antes de cambiar `PROMPT_VERSION`.
 **Supuestos y límites conocidos:**
 
 - **Vistas previas.** Cloudflare no genera URLs de vista previa para Workers con Durable Objects, así que las ramas no tienen una vista previa con el agente. Por eso existe el modo `"test"` en producción.
-- **Llamadas vencidas.** Si gpt-oss-120b supera los 20 s, se intenta una vez con 20b, que tiene 15 s; si tampoco responde, no se descuenta ningún plan. La llamada vencida puede terminar y cobrarse sin pasar por el contador. La alerta de facturación de Cloudflare cubre esa diferencia.
+- **Llamadas vencidas.** Si gpt-oss-120b supera los 20 s, se intenta una vez con 20b, que tiene 15 s; si tampoco responde, no se descuenta ningún plan. La reserva del peor caso se queda, porque la llamada vencida sigue corriendo en Workers AI y se cobra.
 - **Costo conservador.** El contador no resta los Neurons gratis del día: cuenta de más, nunca de menos.

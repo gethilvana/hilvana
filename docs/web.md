@@ -27,9 +27,11 @@ Las pruebas de navegador (`packages/web/e2e/privacy.spec.ts`) verifican la polí
 | | Imágenes a PDF (PNG, JPG y fotos HEIC del iPhone; ver abajo) | `fromImages` |
 | | Reconocer texto (OCR), en el navegador | `ocr` |
 | | Preparar para KDP (revisión en vivo y corrección) | `kdpPrepare` |
+| | Libro para colorear (KDP): interior desde dibujos PNG/JPG | `kdpColoring` |
 | | PDF a imágenes (JPG o PNG, 72/150/300 ppp, páginas a elegir, .zip) | — (solo en la web: se dibuja en el navegador) |
 | | Extraer imágenes (las fotos JPEG tal cual, el resto en PNG, .zip) | — (también en la CLI: `hilvana extract-images`) |
 | | PDF a Word (.docx editable con tablas e imágenes; páginas a elegir) | — (también en la CLI: `hilvana to-word`, y en el MCP: `pdf_to_word`) |
+| | PDF a Excel (.xlsx con las tablas, cifras como números; una hoja por página o una sola) | — (también en la CLI: `hilvana to-excel`, y en el MCP: `pdf_to_excel`) |
 | Firmar y marcar | Firmar (dibujada o imagen; se arrastra y se redimensiona sobre la vista previa de la página, o se elige una esquina) | `sign` |
 | | Llenar formulario (un campo por cada campo del PDF; solo se cambia lo que escribes; opción de aplanar) | `fillForm` |
 | | Firma digital (certificado .p12/.pfx) | `signDigital` |
@@ -45,6 +47,8 @@ Las pruebas de navegador (`packages/web/e2e/privacy.spec.ts`) verifican la polí
 | | Sanear PDF (scripts, adjuntos, enlaces externos) | `sanitize` |
 | Automatizar | Pídelo en palabras (el agente arma una receta desde tu pedido; se revisa y corre en el navegador; visible con `VITE_AGENT=true` o la clave de prueba) | la receta que arma el agente |
 | | Mis recetas (guardadas en el navegador; por archivo o juntas) | la receta guardada |
+
+Una receta guardada se puede **compartir con un enlace** (`?r=1#/recipes/<receta>`). La receta viaja en el fragmento `#`, que el navegador no envía al servidor; el enlace lleva solo los pasos y sus opciones, sin nombres de archivo ni la imagen de la firma. No se comparten recetas con contraseña o certificado, con datos de formulario ni con palabras para tachar. Quien abre el enlace ve los pasos y elige si la guarda; nada se ejecuta al abrirlo. El `?r=1` permite contar visitas en Cloudflare, solo en la primera carga (después responde el service worker).
 
 Cada resultado ofrece **Ver como receta**: la misma acción en JSON, lista para `npx hilvana run` o para un agente con el servidor MCP. Las contraseñas nunca aparecen en ella; el certificado, su clave y las contraseñas viven solo en la memoria de la página y del worker, y se olvidan al cambiar de herramienta.
 

@@ -43,7 +43,7 @@ function Text({ label, value, hint, onChange, placeholder }: { label: string; va
   );
 }
 
-function Range({ label, value, min, max, step, format, onChange }: { label: string; value: number; min: number; max: number; step: number; format: (v: number) => string; onChange: (v: number) => void }) {
+export function Range({ label, value, min, max, step, format, onChange }: { label: string; value: number; min: number; max: number; step: number; format: (v: number) => string; onChange: (v: number) => void }) {
   const id = useId();
   return (
     <Field label={`${label}: ${format(value)}`} id={id}>
@@ -172,7 +172,7 @@ export function PageGrid({ s, preview, mode, o, set }: { s: Strings; preview: Pr
   );
 }
 
-function PageImage({ preview, page, turn }: { preview: Preview; page: number; turn: number }) {
+export function PageImage({ preview, page, turn }: { preview: Preview; page: number; turn: number }) {
   const [url, setUrl] = useState<string>();
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -367,6 +367,15 @@ export function ToolOptions({ s, tool, o, set }: { s: Strings; tool: string; o: 
           <p class="hint">{s.toword.hint}</p>
         </div>
       );
+    case 'toexcel':
+      return (
+        <div class="field-group">
+          <PagesField s={s} value={o.excelPages} onChange={(v) => set('excelPages', v)} />
+          <Select<Options['excelSheets']> label={s.toexcel.sheets} value={o.excelSheets} onChange={(v) => set('excelSheets', v)} options={[['page', s.toexcel.perPage], ['single', s.toexcel.single]]} />
+          <Check label={s.toexcel.text} checked={o.excelText} onChange={(v) => set('excelText', v)} />
+          <p class="hint">{s.toexcel.hint}</p>
+        </div>
+      );
     case 'extract':
       return (
         <div class="field-group">
@@ -408,14 +417,7 @@ export function ToolOptions({ s, tool, o, set }: { s: Strings; tool: string; o: 
           <p class="hint">{s.sanitize.hint}</p>
         </div>
       );
-    case 'compress':
-      return (
-        <div class="field-group">
-          <Select<Options['level']> label={f.level} value={o.level} onChange={(v) => set('level', v)}
-            options={[['balanced', s.levels.balanced], ['strong', s.levels.strong], ['max', s.levels.max], ['lossless', s.levels.lossless], ['target', s.levels.target]]} />
-          {o.level === 'target' && <Range label={f.target} value={o.targetMB} min={0.5} max={20} step={0.5} format={(v) => `${v} MB`} onChange={(v) => set('targetMB', v)} />}
-        </div>
-      );
+    // The compress tool's options live in CompressPanel, next to the size each level would give.
     default:
       return null;
   }

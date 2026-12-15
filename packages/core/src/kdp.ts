@@ -10,7 +10,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFObject, PDFRawSt
 import { decodeStream } from './compress.js';
 import { parseContent, type Operand } from './content.js';
 import { HilvanaError } from './errors.js';
-import { inspect, load, stripMetadata } from './operations.js';
+import { drawPlacedImage, embedPlacedImage, inspect, load, stripMetadata } from './operations.js';
 import { openPdfJs } from './redact.js';
 
 export type KdpBinding = 'paperback' | 'hardcover';
@@ -34,6 +34,7 @@ export type KdpCode =
   | 'KDP_PAGE_COUNT_LOW'
   | 'KDP_PAGE_COUNT_HIGH'
   | 'KDP_PAGE_COUNT_ODD'
+  | 'KDP_TRAILING_BLANK_PAGES'
   | 'KDP_MARGINS'
   | 'KDP_FONTS_NOT_EMBEDDED'
   | 'KDP_FONTS_DECLARED'
@@ -96,6 +97,8 @@ const BLEED_H = 0.25;
 /** Page sizes may be rounded by the exporting program (Word writes 0.13" for 0.125"): 1.5 pt of slack. */
 const SIZE_TOLERANCE = 1.5;
 const MIN_DPI = 300;
+// https://kdp.amazon.com/en_US/help/topic/G201834260#blank-pages
+const MAX_TRAILING_BLANK_PAGES = 10;
 
 function trimOf(spec: KdpSpec): { width: number; height: number; label: string; custom: boolean } {
   if (typeof spec.trim !== 'string') return { ...spec.trim, label: `${spec.trim.width}x${spec.trim.height}`, custom: true };
@@ -508,6 +511,26 @@ export async function kdpCheck(bytes: Uint8Array, spec: KdpSpec): Promise<KdpRep
   if (pageCount > pr.max) add('KDP_PAGE_COUNT_HIGH', 'error', undefined, { count: pageCount, max: pr.max });
   if (pageCount % 2 === 1) add('KDP_PAGE_COUNT_ODD', 'warning', undefined, { count: pageCount });
 
+  // The generator adds pages without Contents. Count only definitely empty pages at the end:
+  // a stream or annotation can paint something, even when the geometry scan finds no bounds.
+  const pages = doc.getPages();
+  const contentsKey = PDFName.of('Contents');
+  let trailingStart = pageCount;
+  while (trailingStart > 0) {
+    const { node } = pages[trailingStart - 1]!;
+    if (node.Annots()?.size()) break;
+    if (node.has(contentsKey)) {
+      const contents = node.Contents();
+      if (!(contents instanceof PDFArray) || contents.size() !== 0) break;
+    }
+    trailingStart--;
+  }
+  const trailing = pageCount - trailingStart;
+  if (trailing > MAX_TRAILING_BLANK_PAGES) {
+    add('KDP_TRAILING_BLANK_PAGES', 'error', Array.from({ length: trailing }, (_, i) => trailingStart + i + 1),
+      { count: trailing, max: MAX_TRAILING_BLANK_PAGES });
+  }
+
   const geometry = await pageGeometry(bytes);
   const wrongSize: number[] = [];
   const rotated: number[] = [];
@@ -655,4 +678,65 @@ export async function kdpPrepare(bytes: Uint8Array, spec: KdpSpec, opts: KdpPrep
     if (changed) out = await fitted.save({ useObjectStreams: true });
   }
   return { bytes: out, report };
+}
+
+export interface KdpColoringOptions {
+  /**
+   * Each drawing on a right-hand page with a blank back, so markers that soak through the paper don't
+   * spoil the next drawing. The usual layout of coloring books. Default true.
+   */
+  singleSided?: boolean;
+  /** Add blank pages at the end up to KDP's minimum page count. Default true: a coloring book is usually short. */
+  padToMinimum?: boolean;
+}
+
+export interface KdpColoringReport {
+  /** Pages (1-based) that carry a drawing, in the order the images were given. */
+  drawings: number[];
+  /** Blank pages added at the end: to an even count, and up to the minimum when asked. */
+  added: number;
+  pageCount: number;
+  /** The margins the drawings were fitted into, in inches (they depend on the final page count). */
+  margins: KdpReport['margins'];
+  /** Effective resolution of the least sharp drawing at its printed size, in pixels per inch. */
+  minDpi: number;
+}
+
+/**
+ * Builds a coloring book interior for KDP from drawings (PNG or JPEG): every page at the trim size
+ * (plus bleed when set), each drawing scaled to fill the area inside KDP's margins for the final page count
+ * and centered there, an even page count, and blank pages up to KDP's minimum when asked. The result
+ * carries no text, fonts, annotations or metadata. Check it with kdpCheck: low resolution and too many
+ * trailing blank pages are reported there, not refused here.
+ */
+export async function kdpColoringBook(images: Uint8Array[], spec: KdpSpec, opts: KdpColoringOptions = {}): Promise<{ bytes: Uint8Array; report: KdpColoringReport }> {
+  if (images.length === 0) throw new HilvanaError('NO_INPUTS');
+  const trim = trimOf(spec);
+  const bleed = !!spec.bleed;
+  const W = (trim.width + (bleed ? BLEED_W : 0)) * 72;
+  const H = (trim.height + (bleed ? BLEED_H : 0)) * 72;
+  const singleSided = opts.singleSided ?? true;
+  const range = kdpPageRange(spec);
+
+  // The final page count decides the gutter, so count first and draw after.
+  const drawings = images.map((_, i) => (singleSided ? 2 * i + 1 : i + 1));
+  const used = singleSided ? 2 * images.length : images.length;
+  let pageCount = used;
+  if ((opts.padToMinimum ?? true) && range && pageCount < range.min) pageCount = range.min;
+  if (pageCount % 2 === 1) pageCount += 1;
+  const margins = kdpMargins(pageCount, bleed);
+
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  let minDpi = Infinity;
+  const pages = Array.from({ length: pageCount }, () => doc.addPage([W, H]));
+  for (let i = 0; i < images.length; i++) {
+    const img = await embedPlacedImage(doc, images[i]!);
+    const n = drawings[i]!;
+    const [x0, y0, x1, y1] = safeBox(n, W, H, margins);
+    const scale = Math.min((x1 - x0) / img.width, (y1 - y0) / img.height);
+    drawPlacedImage(pages[n - 1]!, img, x0 + (x1 - x0 - img.width * scale) / 2, y0 + (y1 - y0 - img.height * scale) / 2, scale);
+    minDpi = Math.min(minDpi, 72 / scale);
+  }
+  const bytes = await doc.save({ useObjectStreams: true });
+  return { bytes, report: { drawings, added: pageCount - used, pageCount, margins, minDpi: Math.floor(minDpi) } };
 }

@@ -59,7 +59,8 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
   const a = s.agent;
   const l = s.license;
   const [request, setRequest] = useState('');
-  const [hideNames, setHideNames] = useState(false);
+  // Names are hidden by default (D19): the model sees "file-1.pdf" unless the person turns this off.
+  const [hideNames, setHideNames] = useState(true);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [reply, setReply] = useState('');
   const [confirmed, setConfirmed] = useState(false);
@@ -171,6 +172,7 @@ export function AgentPanel({ s, lang, engine, docs, onReady, onSave }: {
           aria-describedby="agent-request-hint" onInput={(e) => setRequest(e.currentTarget.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void ask(); } }} />
         <p class="hint" id="agent-request-hint">{a.sends} <span class="agent-count">{a.count(request.length)}</span></p>
+        <p class="hint">{a.counts}</p>
       </div>
 
       <div class="agent-examples" role="group" aria-label={a.examplesLabel}>

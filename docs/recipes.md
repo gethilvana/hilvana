@@ -18,7 +18,7 @@ A recipe is a JSON list of steps applied in order to a working document. The ful
 
 - Los archivos se referencian por **nombre** (por defecto, el nombre del archivo). · Files are referenced by **name** (the file name by default).
 - **PDF protegidos · Protected PDFs:** los que solo tienen restricciones se desbloquean solos; los que piden contraseña la reciben en `InputFile.password` (API) o `--password` (CLI). El plan avisa qué se quitó. · Files with only restrictions unlock on their own; those that need a password take it in `InputFile.password` (API) or `--password` (CLI). The plan says what was removed.
-- Si el primer paso no es `merge`, `unlock` ni `fromImages`, Hilvana une primero todos los PDF en el orden recibido. · If the first step is not `merge`, `unlock` or `fromImages`, all PDFs are merged first in the order given.
+- Si el primer paso no es `merge`, `unlock`, `repair` ni `fromImages`, Hilvana une primero todos los PDF en el orden recibido. · If the first step is not `merge`, `unlock`, `repair` or `fromImages`, all PDFs are merged first in the order given.
 - **Word en recetas · Word in recipes:** `@hilvana/recipes` usa por defecto el motor nativo, porque también corre en el navegador. En Node, pasa `word: (d) => convertWord(d)` de `@hilvana/office` para tener el respaldo de LibreOffice; la CLI y el servidor MCP ya lo hacen. · The recipe engine defaults to the native Word engine (it also runs in browsers); Node callers pass `convertWord` for the LibreOffice fallback, as the CLI and MCP server do.
 - **Meta `kdp` · `kdp` goal:** `{"binding": "paperback", "trim": "8.5x11"}` revisa el resultado con los requisitos de Amazon KDP; un paso `kdpPrepare` la aplica solo ([kdp.md](kdp.md)). · Checks the result against Amazon KDP's requirements; a `kdpPrepare` step applies it by itself.
 - **Nombre de salida (`output.filename`)**, con estas partes:
@@ -41,6 +41,7 @@ A recipe is a JSON list of steps applied in order to a working document. The ful
 |---|---|---|
 | `merge` | `files?: string[]` | |
 | `unlock` | — (primer paso, un solo PDF: el documento tal cual, sin contraseña ni restricciones · first step, one PDF: the document as it is, without password or restrictions) | |
+| `repair` | — (primer paso, un solo PDF: una copia limpia de un PDF dañado o cortado; el plan dice qué se recuperó y qué páginas faltan, quedaron en blanco o incompletas. Un PDF sano sigue tal cual · first step, one PDF: a clean copy of a damaged or cut-off PDF; the plan says what was recovered and which pages are missing, blank or incomplete. A healthy PDF stays as it is) | |
 | `fromImages` | `files?: string[]`, `pageSize?: "image" \| "a4" \| "letter"` | |
 | `select` | `pages` (también reordena: `"3,1-2"`) | sí |
 | `remove` | `pages` | sí |
@@ -58,11 +59,14 @@ A recipe is a JSON list of steps applied in order to a working document. The ful
 | `redact` | `terms?: string[]`, `patterns?: ("email" \| "card" \| "number" \| "phone")[]`, `areas?: {page, x, y, width, height}[]` | sí |
 | `protect` | `password?`, `allowPrint?`, `allowCopy?`, `allowModify?` (por defecto `true`). **Solo como último paso** · Last step only | |
 | `signDigital` | `certificate` (nombre de la entrada `.p12`/`.pfx`), `reason?`, `location?`, `visible?` (por defecto `true`), `pages?` (`last`), `anchor?` (`bottom-right`). **Solo como último paso** · Last step only | |
+| `kdpColoring` | Primer paso, desde imágenes · First step, from images. `binding`, `trim`, `bleed?`, `ink?`, `files?` (todas las imágenes), `singleSided?` (true), `padToMinimum?` (true). Ver [kdp.md](kdp.md#libro-para-colorear--coloring-book) | no |
 | `kdpPrepare` | `binding: "paperback" \| "hardcover"`, `trim` ("8.5x11"), `bleed?`, `ink?`, `fitMargins?` (true), `padToMinimum?` (false). Ver [kdp.md](kdp.md) | sí |
 | `fillForm` | `values: { campo: valor }` (texto; `true`/`false` para casillas; una opción para botones de opción y desplegables; una o varias para listas; `""` o `[]` vacían un campo que ya tenía valor), `flatten?` (false). Un solo documento | solo con `flatten` |
 | `crop` | `margins?: {top?, right?, bottom?, left?}` en **milímetros**, sobre la página como se ve (ya girada), **o** `auto: true` (recorta a lo que la página dibuja, campos y comentarios incluidos) con `padding?` (3 mm); `pages?` (`all`). Nunca deja un lado por debajo de 0,5" | |
 | `flatten` | `forms?` (true), `annotations?` (true). Los enlaces se conservan | sí |
 | `sanitize` | `javascript?`, `attachments?`, `links?` (todos `true`) | sí |
+| `removeBlank` | `maxInk?` (porcentaje de tinta de la página por debajo del cual cuenta como en blanco; 0,005), `pages?` (`all`). Quita páginas vacías y escaneos con solo polvo o la transparencia del reverso | sí |
+| `deskew` | `maxAngle?` (grados, 1 a 20; 10), `pages?` (`all`). Endereza páginas escaneadas torcidas, sin volver a comprimir la imagen. Ponlo antes de `ocr` | |
 
 **Recortar, aplanar y sanear · Crop, flatten and sanitize:** `crop` hace la página más pequeña (cambia MediaBox y CropBox, como Smallpdf e iLovePDF), pero lo que queda fuera **se oculta, no se borra**: sigue en el archivo, y `plan` lo advierte. Para borrar de verdad, usa `redact`. `flatten` dibuja cada campo y cada anotación con su propia apariencia y luego los quita: el resultado se ve igual y ya no se edita; las anotaciones ocultas y las ventanas emergentes de los comentarios se quitan. `sanitize` quita scripts y acciones automáticas (`/AA`, `/OpenAction`, JavaScript del documento), archivos adjuntos y enlaces o acciones que salen del documento (web, otros archivos, programas, envío de formularios); los objetos se **borran del archivo**, no solo se desconectan, y los enlaces internos (un índice) se conservan. `inspect()` y `pdf_inspect` cuentan lo que `sanitize` quitaría en `active` (`javascript`, `attachments`, `externalLinks`), sin mostrar el código, los nombres ni las direcciones. El agente integrado aún no propone estos pasos. · `crop` hides what falls outside (it stays in the file; use `redact` to delete). `flatten` draws fields and annotations into the page. `sanitize` deletes scripts, attachments and outside links from the file; `inspect().active` counts them.
 
@@ -103,6 +107,8 @@ A recipe is a JSON list of steps applied in order to a working document. The ful
 **Rangos de páginas · Page ranges** (1-based): `"1-3,5"`, `"last"`, `"last-1"`, `"4-last"`, `"odd"`, `"even"`, `"all"`.
 
 **Anclas · Anchors:** `top-left`, `top-center`, `top-right`, `center`, `bottom-left`, `bottom-center`, `bottom-right`.
+
+**Páginas en blanco y escaneos torcidos · Blank pages and slanted scans:** `removeBlank` mira cada página en el dispositivo: una página sin texto visible, dibujos ni imágenes está en blanco; un escaneo está en blanco si casi no tiene tinta, sin contar el 6 % de los bordes (números de página, agujeros de perforadora), el polvo ni la transparencia del reverso. La capa de texto invisible del OCR no cuenta. Una página oscura, o un escaneo que no se pudo leer, nunca se quita. Si el paso va justo después de la fuente, `plan` dice ya qué páginas se quitarán (en `warnings` y en `blankPages`); si va después de otros pasos, lo dice al ejecutarse. `deskew` mide la inclinación de cada página que es un solo escaneo (de 0,1° hasta `maxAngle`) y la gira sin tocar la imagen; las páginas con texto o dibujos encima, giradas 90° o al revés, se dejan como están (usa `rotate`), y las esquinas que salgan de la página se recortan. El agente integrado aún no propone estos pasos. · `removeBlank` drops empty pages and scans with almost no ink (margins, dust and show-through ignored; OCR text layers don't count; unreadable scans stay); `plan` lists them when the step follows the source. `deskew` straightens single-scan pages losslessly; sideways or upside-down pages are left for `rotate`.
 
 ## Ciclo de vida · Lifecycle
 

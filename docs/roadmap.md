@@ -22,7 +22,7 @@ Detalle completo en el PRD del producto (versión 0.4). · Full detail in the pr
 - [x] Web bilingüe con procesamiento en el navegador, PWA sin conexión y política de seguridad que solo permite el propio dominio (`docs/web.md`)
 - [x] QA por riesgos de la web y del motor: 7 defectos corregidos, 88 pruebas por navegador (`docs/qa/fase-1-web.md`)
 - [x] Publicación en pdf.jorgegrajales.dev (Cloudflare) y `v0.1.1` en npm
-- [ ] Agente integrado con enrutador de modelos (interfaz «Pídelo en palabras» en 0.24.0, probada en vivo con 12 planes reales en 0.25.1; falta encenderlo para todos) (solo instrucción y metadatos; proveedores con retención cero o mínima). Decisión D9b: gpt-oss-120b en Workers AI como principal, gpt-oss-20b al acercarse al tope de gasto y Groq de respaldo (`docs/agent-benchmark.md`). Diseño aprobado en `docs/agente-integrado.md` (decisiones D19 a D22)
+- [x] Agente integrado «Pídelo en palabras», abierto para todos desde el 7 de diciembre de 2026 (interfaz en 0.24.0; solo instrucción y metadatos). gpt-oss-120b en Workers AI, y gpt-oss-20b a los 15 s si el principal se vence o al 80 % del tope. Groq queda como respaldo posterior (D22), sin conectar. Diseño en `docs/agente-integrado.md`
 - [x] Imágenes → PDF en la web (PNG, JPEG y HEIC desde 0.23.0)
 - [x] PDF → imágenes (web, 0.19.0) y PDF → Word (web, CLI y MCP, 0.26.0; `docs/pdf-a-word.md`)
 - [x] Word → PDF: notas al pie y al final, columnas, encabezado de primera página y de páginas pares, texto de los cuadros de texto (0.29.15)
@@ -70,6 +70,7 @@ Detalle en el análisis de competencia v1.0 (documento del proyecto).
 - [x] F-28 Extraer imágenes: JPEG tal cual, el resto en PNG con transparencia; JBIG2, CCITT y JPEG 2000 con pdf.js. Web y CLI (0.21.0). No es paso de receta ni herramienta del MCP: produce imágenes, y el agente no debe recibirlas
 - [x] Robustez: las 11 operaciones del motor terminan con los 200 PDF reales del corpus de pdf.js (0.21.1)
 - [x] F-09 Renombrar con patrones: `{n}`, `{date:…}`, `{pages}`, `{part}`, `{title}` y `{field:campo}` en el nombre de salida; en la web, campo «Nombre de los archivos» en Mis recetas (0.22.0)
+- [ ] F-33 Reparar PDF dañados: paso `repair`, `hilvana repair`, MCP y herramienta «Reparar PDF» en la web. Reconstruye la tabla de referencias, recupera archivos cortados, datos antes del encabezado, árboles de páginas rotos y contenido comprimido truncado, y dice qué páginas faltan, quedan en blanco o incompletas. No recupera objetos guardados dentro de un flujo de objetos perdido ni imágenes o fuentes dañadas
 - [x] F-23 HEIC a PDF, en la web y con el decodificador del navegador o del sistema (Safari; Chrome y Edge con HEVC por hardware). Sin bibliotecas LGPL ni decodificador HEVC propio. La CLI y el MCP responden `HEIC_NOT_SUPPORTED` (0.23.0). Detalle en [`docs/web.md`](web.md#fotos-heic-iphone)
 
 ## Motor de Word · Pendientes de la auditoría del 24 de noviembre

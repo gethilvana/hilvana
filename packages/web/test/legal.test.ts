@@ -68,6 +68,10 @@ describe('legal pages', () => {
     expect(termsEs).toContain('persona natural');
     const pricing = pages.find((p) => p.path === 'precios/index.html')!.html;
     expect(pricing).toContain('El servicio empieza apenas pagas');
+    expect(pricing).toContain('esa corrección no cuenta');
+    const pricingEn = pages.find((p) => p.path === 'en/pricing/index.html')!.html;
+    expect(pricingEn).toContain('that correction does not count');
+    expect(terms).toContain('that correction does not count');
     // The pilot sells Hilvana Pro monthly only (11 December 2026): no yearly plan and no plan pack anywhere.
     for (const p of pages.filter((p) => /^(en\/)?(terminos|terms|reembolsos|refund|precios|pricing)\//.test(p.path))) {
       expect(p.html, p.path).not.toMatch(/USD 36|USD 10\b|200 plan/);

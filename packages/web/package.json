@@ -13,21 +13,21 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
-    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
     "@hilvana/core": "0.29.19",
     "@hilvana/office": "0.29.19",
     "@hilvana/recipes": "0.29.19",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "pdfjs-dist": "^6.5.438",
-    "preact": "^11.2.0"
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "fast-png": "^8.0.0",
     "monocart-coverage-reports": "^3.3.1",
     "pdf-lib": "^1.17.1",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   }
 }

@@ -3,8 +3,8 @@ import { MEASURED_FILENAME_DESCRIPTION, PLANNER_LATER_OPS, recipeJsonSchema, SEC
 /*
  * The planner contract of the integrated agent (PRD decision D9b, docs/agente-integrado.md): what
  * a language model receives to turn a request into a recipe, and how its answer is read. The model
- * sees the request and, for each input, its name (or an alias), kind, page count, size and whether
- * it is scanned or protected. Never page text or images. The agent harness (bench/agent) measures
+ * sees the request and, for each input, an alias (or its name, if the person chooses), kind, page
+ * count, size and whether it is scanned or protected. Never page text or images. The agent harness (bench/agent) measures
  * exactly this code: change the prompt only together with PROMPT_VERSION and a new harness run.
  */
 
@@ -104,16 +104,20 @@ export function userMessage(request: string, inputs: readonly PlannerInput[]): s
 /* ------------------------------------------------------------------ hidden names (D19) */
 
 /**
- * Replaces input names with aliases ("file-1.pdf", "file-2.docx"...) for people who turn on
- * "hide names". Requests that depend on names (chronological or alphabetical order) can no longer
- * be planned well; the person chose that. `restore` maps the aliases in a recipe back to real names.
+ * Replaces input names with aliases ("file-1.pdf", "file-2.docx"...). The web does this by default
+ * (D19, changed on 11 December 2026); a person can turn it off to send real names, which helps
+ * requests that depend on them (chronological or alphabetical order). `restore` maps the aliases in
+ * a recipe back to real names; `conceal` swaps real names for their aliases in any text that goes
+ * back to the model, such as the engine's objections to a plan.
  */
-export function aliasInputs<T extends PlannerInput>(inputs: readonly T[]): { inputs: T[]; restore: (recipe: unknown) => unknown } {
+export function aliasInputs<T extends PlannerInput>(inputs: readonly T[]): { inputs: T[]; restore: (recipe: unknown) => unknown; conceal: (text: string) => string } {
   const real = new Map<string, string>();
+  const aliasOf = new Map<string, string>();
   const aliased = inputs.map((input, i) => {
     const ext = /\.[a-z0-9]{1,5}$/i.exec(input.name)?.[0]?.toLowerCase() ?? '';
     const alias = `file-${i + 1}${ext}`;
     real.set(alias, input.name);
+    if (!aliasOf.has(input.name)) aliasOf.set(input.name, alias);
     return { ...input, name: alias };
   });
   const back = (name: unknown) => (typeof name === 'string' ? real.get(name) ?? name : name);
@@ -131,7 +135,14 @@ export function aliasInputs<T extends PlannerInput>(inputs: readonly T[]): { inp
       }),
     };
   };
-  return { inputs: aliased, restore };
+  // Longest names first, so "a.pdf" does not eat part of "factura.pdf".
+  const names = [...aliasOf.keys()].filter((n) => n.length > 0).sort((x, y) => y.length - x.length);
+  const conceal = (text: string): string => {
+    if (!names.length) return text;
+    const pattern = new RegExp(names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+    return text.replace(pattern, (m) => aliasOf.get(m) ?? m);
+  };
+  return { inputs: aliased, restore, conceal };
 }
 
 /* ------------------------------------------------------------------ reading answers */
@@ -160,6 +171,22 @@ export function parseAnswer(text: unknown): { value?: Record<string, any>; error
 export function unwrap(answer: Record<string, any>): Record<string, any> {
   if (answer && answer.recipe === undefined && answer.question === undefined && answer.unsupported === undefined && Array.isArray(answer.steps)) return { recipe: answer };
   return answer;
+}
+
+/**
+ * The page sends this when the engine rejects a recipe, then asks once more. That correction is not
+ * a new plan. A follow-up question the model asks the person is a different turn, and it is a plan.
+ */
+export const ENGINE_REJECTION_PREFIX = 'The app checked that recipe against the real files and rejected it:\n';
+
+export function engineRejection(issues: readonly string[]): string {
+  return `${ENGINE_REJECTION_PREFIX}${issues.map((i) => `- ${i}`).join('\n')}\nAnswer again with the same JSON format, fixing these problems.`;
+}
+
+/** The assistant turn as the page stores it in history: the envelope, compacted, not the model's raw text. */
+export function assistantHistoryText(raw: string): string {
+  const parsed = parseAnswer(raw);
+  return parsed.value ? JSON.stringify(unwrap(parsed.value)) : raw.trim();
 }
 
 export type PlannerOutcome = 'recipe' | 'question' | 'unsupported';

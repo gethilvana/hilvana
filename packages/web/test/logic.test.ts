@@ -56,6 +56,10 @@ const options: fc.Arbitrary<Options> = fc.record({
   cropBottom: fc.integer({ min: 0, max: 60 }),
   cropLeft: fc.integer({ min: 0, max: 60 }),
   cropPages: pagesChoice,
+  scansBlank: fc.boolean(),
+  scansDeskew: fc.boolean(),
+  scansRemove: fc.uniqueArray(fc.integer({ min: 1, max: 50 }), { maxLength: 6 }),
+  scansChecked: fc.constantFrom(null, 'a'),
   flattenForms: fc.boolean(),
   flattenAnnotations: fc.boolean(),
   sanitizeJs: fc.boolean(),
@@ -68,7 +72,7 @@ const options: fc.Arbitrary<Options> = fc.record({
 }) as fc.Arbitrary<Options>;
 
 describe('recipes built by the web tools', () => {
-  const recipeTools = TOOLS.filter((t) => t.id !== 'recipes' && t.id !== 'agent' && t.id !== 'toimages' && t.id !== 'extract' && t.id !== 'toword'); // saved recipes run as saved; images and .docx files are made outside recipes
+  const recipeTools = TOOLS.filter((t) => t.id !== 'recipes' && t.id !== 'agent' && t.id !== 'toimages' && t.id !== 'extract' && t.id !== 'toword' && t.id !== 'toexcel'); // saved recipes run as saved; images, .docx and .xlsx files are made outside recipes
 
   it('are always valid against the recipe schema, for any option the UI can produce', () => {
     fc.assert(fc.property(options, fc.constantFrom(...recipeTools.map((t) => t.id)), fc.constantFrom('es', 'en' as const), (o, tool, lang) => {
@@ -77,6 +81,7 @@ describe('recipes built by the web tools', () => {
       // Blocked in the page until there is something to do (see app.tsx).
       if (tool === 'crop' && o.cropMode === 'margins' && !(o.cropTop || o.cropRight || o.cropBottom || o.cropLeft)) return;
       if (tool === 'crop' && o.cropPages.mode === 'custom' && !o.cropPages.custom.trim()) return;
+      if (tool === 'scans' && !o.scansDeskew && !(o.scansBlank && o.scansRemove.length)) return;
       if (tool === 'flatten' && !o.flattenForms && !o.flattenAnnotations) return;
       if (tool === 'sanitize' && !o.sanitizeJs && !o.sanitizeFiles && !o.sanitizeLinks) return;
       if ((tool === 'sign' || tool === 'stamp') && (o.signPages.mode === 'custom' || o.stampPages.mode === 'custom') && !o.signPages.custom.trim() && !o.stampPages.custom.trim()) return;
@@ -128,6 +133,15 @@ describe('recipes built by the web tools', () => {
     const r = buildRecipe('kdp', { ...o, kdpBinding: 'hardcover', kdpTrim: '6x9', kdpBleed: true, kdpInk: 'premium-color', kdpFit: false, kdpPad: true }, ['libro.pdf'], 'en');
     expect(r.steps).toEqual([{ op: 'kdpPrepare', binding: 'hardcover', trim: '6x9', bleed: true, ink: 'premium-color', fitMargins: false, padToMinimum: true }]);
     expect(r.output?.filename).toBe('{name}-kdp');
+  });
+
+  it('build a KDP coloring book from the drawings, one per right-hand page and padded by default', () => {
+    const o = defaultOptions(strings.es);
+    const r = buildRecipe('coloring', o, ['gato-1.png', 'gato-2.png'], 'es');
+    expect(r.steps).toEqual([{ op: 'kdpColoring', binding: 'paperback', trim: '8.5x11', ink: 'black-white', files: ['gato-1.png', 'gato-2.png'] }]);
+    expect(r.output?.filename).toBe('{name}-kdp-colorear');
+    const en = buildRecipe('coloring', { ...o, kdpBinding: 'hardcover', kdpTrim: '8.25x11', coloringSingleSided: false, coloringPad: false }, ['cat.png'], 'en');
+    expect(en.steps).toEqual([{ op: 'kdpColoring', binding: 'hardcover', trim: '8.25x11', ink: 'black-white', files: ['cat.png'], singleSided: false, padToMinimum: false }]);
   });
 
   it('offer the same KDP trim sizes as the engine', () => {

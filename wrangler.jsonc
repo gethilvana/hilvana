@@ -17,12 +17,13 @@
   },
   // Workers AI (no retention, no training): gpt-oss-120b, and gpt-oss-20b near the spending cap.
   "ai": { "binding": "AI" },
-  // The monthly total spent on the model: the only state the agent keeps.
+  // Totals spent on the model per month and per day, and plan counts: the only state the agent keeps.
   "durable_objects": { "bindings": [{ "name": "BUDGET", "class_name": "Budget" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Budget"] }],
   // Per address, kept by Cloudflare only (D20). Periods can only be 10 or 60 seconds.
   "ratelimits": [{ "name": "PLAN_LIMIT", "namespace_id": "1601", "simple": { "limit": 5, "period": 60 } }],
-  // BUDGET_USD caps free plans; PAID_BUDGET_USD caps plans paid with a license. Rule (docs/cobro.md):
+  // BUDGET_USD caps free plans per month, and each day may spend what is left over the days left.
+  // PAID_BUDGET_USD caps plans paid with a license (no daily cap). Rule (docs/cobro.md):
   // each month, set PAID_BUDGET_USD to last month's net income, never below 10.
   // Licenses: POLAR_ORG_ID is the public id of the Polar organization (empty: licenses are refused).
   // While testing, POLAR_API can point to https://sandbox-api.polar.sh.

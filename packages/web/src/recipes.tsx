@@ -3,6 +3,8 @@ import type { Lang } from '@hilvana/recipes';
 import type { Engine } from './engine';
 import type { Strings } from './i18n';
 import { deleteRecipe, fileNameFor, imagesIn, loadRecipes, saveRecipe, secretIn, type SavedRecipe } from './saved';
+import { decodeRecipe, shareable, shareLink, shareProblem } from './share';
+import { Dialog } from './ui';
 
 export type ApplyMode = 'each' | 'together';
 
@@ -25,8 +27,108 @@ function ImageSlot({ s, name, chosen, onImage }: { s: Strings; name: string; cho
   );
 }
 
-/** Lists the recipes saved in this browser, imports and exports them, and picks one to apply. */
-export function RecipesPanel({ s, lang, engine, recipes, setRecipes, selected, onSelect, mode, onMode, manyFiles, images, onImage, outputName, onOutputName }: {
+/** Shows the link for one saved recipe, what it carries, and copies it. */
+function ShareDialog({ s, lang, engine, recipe, onClose }: { s: Strings; lang: Lang; engine: Engine; recipe: SavedRecipe; onClose: () => void }) {
+  const t = s.saved;
+  const [copied, setCopied] = useState<{ text: string; error?: boolean } | null>(null);
+  const [steps, setSteps] = useState<string[] | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const made = shareLink(`${location.origin}${location.pathname}`, recipe.recipe);
+  // The steps shown are those of the copy that travels, so the person sees exactly what the link carries.
+  useEffect(() => {
+    let live = true;
+    if ('link' in made) engine.describe(shareable(recipe.recipe), lang).then((list) => live && setSteps(list), () => undefined);
+    return () => { live = false; };
+  }, [recipe.id, lang]);
+  async function copy() {
+    if (!('link' in made)) return;
+    try {
+      await navigator.clipboard.writeText(made.link);
+      setCopied({ text: t.copied });
+    } catch {
+      input.current?.select();
+      setCopied({ text: t.copyFailed, error: true });
+    }
+  }
+  return (
+    <Dialog open titleId="share-title" title={t.shareTitle(recipe.name)} closeLabel={s.close} onClose={onClose}>
+      {'problem' in made ? <p class="file-error" role="alert">{t.shareProblem[made.problem]}</p> : (
+        <>
+          <p>{t.shareWhat}</p>
+          {steps && (
+            <div class="share-steps">
+              <h3>{t.shareSteps}</h3>
+              <ol>{steps.map((st, i) => <li key={i}>{st}</li>)}</ol>
+            </div>
+          )}
+          <div class="field">
+            <label for="share-link">{t.shareLink}</label>
+            <input id="share-link" ref={input} type="text" readOnly value={made.link} spellcheck={false} onFocus={(e) => e.currentTarget.select()} />
+          </div>
+          <div class="share-copy">
+            <button type="button" class="btn btn-thread btn-small" onClick={() => void copy()}>{t.copy}</button>
+            {copied && <p class={copied.error ? 'file-error' : 'hint'} role="status">{copied.text}</p>}
+          </div>
+        </>
+      )}
+    </Dialog>
+  );
+}
+
+type Received =
+  | { status: 'checking' }
+  | { status: 'ready'; name: string; recipe: SavedRecipe['recipe']; steps: string[] }
+  | { status: 'invalid' | 'refused' };
+
+/**
+ * A recipe someone shared as a link. It is read and checked against the recipe schema, its steps are
+ * listed, and nothing else happens: it is saved only when the person presses the button, and it runs
+ * only later, on files they choose, like any saved recipe.
+ */
+export function SharedRecipe({ s, lang, engine, payload, onKeep, onClose }: {
+  s: Strings;
+  lang: Lang;
+  engine: Engine;
+  payload: string;
+  onKeep: (name: string, recipe: SavedRecipe['recipe']) => void;
+  onClose: () => void;
+}) {
+  const t = s.saved;
+  const [got, setGot] = useState<Received>({ status: 'checking' });
+  useEffect(() => {
+    let live = true;
+    const raw = decodeRecipe(payload);
+    if (!raw) return setGot({ status: 'invalid' });
+    if (shareProblem(raw)) return setGot({ status: 'refused' });
+    const recipe = shareable(raw);
+    engine.describe(recipe, lang).then(
+      (steps) => live && setGot({ status: 'ready', recipe, steps, name: (typeof recipe.name === 'string' && recipe.name) || t.receivedDefault }),
+      () => live && setGot({ status: 'invalid' }),
+    );
+    return () => { live = false; };
+  }, [payload, lang]);
+  return (
+    <Dialog open titleId="received-title" title={t.receivedTitle} closeLabel={got.status === 'ready' ? t.receivedDiscard : s.close} onClose={onClose}>
+      {got.status === 'checking' && <p role="status">{t.receivedChecking}</p>}
+      {got.status === 'invalid' && <p class="file-error" role="alert">{t.receivedInvalid}</p>}
+      {got.status === 'refused' && <p class="file-error" role="alert">{t.receivedRefused}</p>}
+      {got.status === 'ready' && (
+        <>
+          <p class="share-name">{t.receivedName(got.name)}</p>
+          <div class="share-steps">
+            <h3>{t.receivedSteps}</h3>
+            <ol>{got.steps.map((st, i) => <li key={i}>{st}</li>)}</ol>
+          </div>
+          <p class="hint">{t.receivedNote}</p>
+          <button type="button" class="btn btn-primary" onClick={() => onKeep(got.name, got.recipe)}>{t.receivedKeep}</button>
+        </>
+      )}
+    </Dialog>
+  );
+}
+
+/** Lists the recipes saved in this browser, imports, exports and shares them, and picks one to apply. */
+export function RecipesPanel({ s, lang, engine, recipes, setRecipes, selected, onSelect, mode, onMode, manyFiles, images, onImage, outputName, onOutputName, notice }: {
   s: Strings;
   lang: Lang;
   engine: Engine;
@@ -41,9 +143,12 @@ export function RecipesPanel({ s, lang, engine, recipes, setRecipes, selected, o
   onImage: (name: string, file: File) => void;
   outputName: string;
   onOutputName: (v: string) => void;
+  /** What happened to a recipe opened from a link, said here once it is in the list. */
+  notice?: { text: string; error?: boolean } | null;
 }) {
   const t = s.saved;
   const [steps, setSteps] = useState<Record<string, string[]>>({});
+  const [sharing, setSharing] = useState<SavedRecipe | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const importInput = useRef<HTMLInputElement>(null);
 
@@ -100,6 +205,7 @@ export function RecipesPanel({ s, lang, engine, recipes, setRecipes, selected, o
                 </span>
               </label>
               <div class="saved-actions">
+                <button type="button" class="btn btn-quiet btn-small" aria-label={t.shareLabel(r.name)} onClick={() => setSharing(r)}>{t.share}</button>
                 <button type="button" class="btn btn-quiet btn-small" aria-label={t.exportLabel(r.name)} onClick={() => exportRecipe(r)}>{t.export}</button>
                 <button type="button" class="btn btn-quiet btn-small" aria-label={t.removeLabel(r.name)} onClick={() => {
                   deleteRecipe(r.id);
@@ -122,6 +228,8 @@ export function RecipesPanel({ s, lang, engine, recipes, setRecipes, selected, o
         <p class="hint">{t.local}</p>
       </div>
       {message && <p class={message.error ? 'file-error' : 'hint'} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
+      {notice && <p class={notice.error ? 'file-error' : 'hint'} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
+      {sharing && <ShareDialog s={s} lang={lang} engine={engine} recipe={sharing} onClose={() => setSharing(null)} />}
 
       {chosen && imagesIn(chosen.recipe).map((name) => <ImageSlot key={name} s={s} name={name} chosen={images[name]} onImage={onImage} />)}
 

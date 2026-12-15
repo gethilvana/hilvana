@@ -21,13 +21,16 @@ export const TOOLS: Tool[] = [
   { id: 'split', group: 'arrange', accept: 'docs', single: true },
   { id: 'rotate', group: 'arrange', accept: 'docs', single: true },
   { id: 'crop', group: 'arrange', accept: 'docs', single: true },
+  { id: 'scans', group: 'arrange', accept: 'docs', single: true },
   { id: 'word', group: 'convert', accept: 'word', single: false },
   { id: 'images', group: 'convert', accept: 'images', single: false },
   { id: 'ocr', group: 'convert', accept: 'docs', single: true },
   { id: 'toimages', group: 'convert', accept: 'docs', single: true },
   { id: 'extract', group: 'convert', accept: 'pdf', single: true },
   { id: 'toword', group: 'convert', accept: 'pdf', single: true },
+  { id: 'toexcel', group: 'convert', accept: 'pdf', single: true },
   { id: 'kdp', group: 'convert', accept: 'docs', single: true },
+  { id: 'coloring', group: 'convert', accept: 'images', single: false },
   { id: 'sign', group: 'mark', accept: 'docs', single: true },
   { id: 'form', group: 'mark', accept: 'pdf', single: true },
   { id: 'certify', group: 'mark', accept: 'docs', single: true },
@@ -39,6 +42,7 @@ export const TOOLS: Tool[] = [
   { id: 'redact', group: 'reduce', accept: 'docs', single: true },
   { id: 'protect', group: 'reduce', accept: 'docs', single: true },
   { id: 'unlock', group: 'reduce', accept: 'pdf', single: true },
+  { id: 'repair', group: 'reduce', accept: 'pdf', single: true },
   { id: 'flatten', group: 'reduce', accept: 'pdf', single: true },
   { id: 'sanitize', group: 'reduce', accept: 'pdf', single: true },
   { id: 'agent', group: 'automate', accept: 'any', single: false },
@@ -106,6 +110,10 @@ export interface Options {
   kdpFit: boolean;
   /** Add blank pages up to KDP's minimum. */
   kdpPad: boolean;
+  /** Coloring book: each drawing on a right-hand page with a blank back. */
+  coloringSingleSided: boolean;
+  /** Coloring book: add blank pages up to KDP's minimum (on by default: a coloring book often has fewer than 24 drawings). */
+  coloringPad: boolean;
   /** Form tool: values the person typed or chose, by field name. Untouched fields are left as they are. */
   formValues: Record<string, FormValue>;
   /** Merge the filled form into the page so it can no longer be edited. */
@@ -121,6 +129,12 @@ export interface Options {
   cropBottom: number;
   cropLeft: number;
   cropPages: PagesChoice;
+  /** Blank pages and slanted scans: what to do, and the blank pages to take out (found on the device, then chosen). */
+  scansBlank: boolean;
+  scansDeskew: boolean;
+  scansRemove: number[];
+  /** The file the blank pages were looked for in; null while looking. */
+  scansChecked: string | null;
   /** Flatten: which parts become part of the page. */
   flattenForms: boolean;
   flattenAnnotations: boolean;
@@ -132,6 +146,10 @@ export interface Options {
   extractPages: PagesChoice;
   /** PDF to Word: which pages. */
   wordPages: PagesChoice;
+  /** PDF to Excel: which pages, one sheet per page or all on one, and the text outside tables. */
+  excelPages: PagesChoice;
+  excelSheets: 'page' | 'single';
+  excelText: boolean;
 }
 
 export type FormValue = string | boolean | string[];
@@ -194,6 +212,8 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     kdpInk: 'black-white',
     kdpFit: true,
     kdpPad: false,
+    coloringSingleSided: true,
+    coloringPad: true,
     formValues: {},
     formFlatten: false,
     imgFormat: 'jpg',
@@ -205,6 +225,10 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     cropBottom: 10,
     cropLeft: 10,
     cropPages: { mode: 'all', custom: '' },
+    scansBlank: true,
+    scansDeskew: true,
+    scansRemove: [],
+    scansChecked: null,
     flattenForms: true,
     flattenAnnotations: true,
     sanitizeJs: true,
@@ -212,6 +236,9 @@ export function defaultOptions(s: { stampDefault: string; numberDefault: string;
     sanitizeLinks: true,
     extractPages: { mode: 'all', custom: '' },
     wordPages: { mode: 'all', custom: '' },
+    excelPages: { mode: 'all', custom: '' },
+    excelSheets: 'page',
+    excelText: true,
   };
 }
 
@@ -242,8 +269,8 @@ export function compactRange(pages: number[]): string {
 }
 
 const SUFFIX: Record<Lang, Partial<Record<ToolId, string>>> = {
-  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', redact: 'tachado', ocr: 'buscable', kdp: 'kdp', form: 'lleno', crop: 'recortado', flatten: 'aplanado', sanitize: 'saneado' },
-  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', redact: 'redacted', ocr: 'searchable', kdp: 'kdp', form: 'filled', crop: 'cropped', flatten: 'flattened', sanitize: 'sanitized' },
+  es: { merge: 'unido', pages: 'paginas', rotate: 'girado', images: 'imagenes', sign: 'firmado', stamp: 'sellado', number: 'numerado', watermark: 'marca-de-agua', compress: 'comprimido', metadata: 'limpio', certify: 'firmado-digital', protect: 'protegido', unlock: 'desbloqueado', repair: 'reparado', redact: 'tachado', ocr: 'buscable', kdp: 'kdp', coloring: 'kdp-colorear', form: 'lleno', crop: 'recortado', scans: 'limpio', flatten: 'aplanado', sanitize: 'saneado' },
+  en: { merge: 'merged', pages: 'pages', rotate: 'rotated', images: 'images', sign: 'signed', stamp: 'stamped', number: 'numbered', watermark: 'watermarked', compress: 'compressed', metadata: 'clean', certify: 'digitally-signed', protect: 'protected', unlock: 'unlocked', repair: 'repaired', redact: 'redacted', ocr: 'searchable', kdp: 'kdp', coloring: 'kdp-coloring', form: 'filled', crop: 'cropped', scans: 'cleaned', flatten: 'flattened', sanitize: 'sanitized' },
 };
 
 /** Names of the extra inputs some tools use, and the new password for "protect" (never kept in Options). */
@@ -279,6 +306,13 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
       ...(o.kdpFit ? {} : { fitMargins: false }),
       ...(o.kdpPad ? { padToMinimum: true } : {}),
     }]);
+    case 'coloring': return base([{
+      op: 'kdpColoring',
+      ...kdpSpec(o),
+      files: names,
+      ...(o.coloringSingleSided ? {} : { singleSided: false }),
+      ...(o.coloringPad ? {} : { padToMinimum: false }),
+    }]);
     case 'form': return base([{ op: 'fillForm', values: o.formValues, ...(o.formFlatten ? { flatten: true } : {}) }]);
     case 'metadata': return base([{ op: 'stripMetadata' }]);
     case 'crop': {
@@ -289,6 +323,11 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
       return base([{ op: 'crop', margins: Object.fromEntries(Object.entries(m).filter(([, v]) => v > 0)), ...pages }]);
     }
     case 'flatten': return base([{ op: 'flatten', ...(o.flattenForms ? {} : { forms: false }), ...(o.flattenAnnotations ? {} : { annotations: false }) }]);
+    // Straightened first, so the page numbers chosen for removal still name the same pages.
+    case 'scans': return base([
+      ...(o.scansDeskew ? [{ op: 'deskew' as const }] : []),
+      ...(o.scansBlank && o.scansRemove.length ? [{ op: 'remove' as const, pages: compactRange([...o.scansRemove].sort((a, b) => a - b)) }] : []),
+    ]);
     case 'sanitize': return base([{ op: 'sanitize', ...(o.sanitizeJs ? {} : { javascript: false }), ...(o.sanitizeFiles ? {} : { attachments: false }), ...(o.sanitizeLinks ? {} : { links: false }) }]);
     case 'certify': return base([{
       op: 'signDigital',
@@ -305,6 +344,7 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
       ...(o.allowModify ? {} : { allowModify: false }),
     }]);
     case 'unlock': return base([{ op: 'unlock' }]);
+    case 'repair': return base([{ op: 'repair' }]);
     case 'redact': {
       const terms = redactTerms(o);
       const r = (n: number) => Math.round(n * 100) / 100;
@@ -321,6 +361,7 @@ export function buildRecipe(tool: ToolId, o: Options, names: string[], lang: Lan
     case 'toimages': throw new Error('Pages are drawn on this page, not by a recipe.');
     case 'extract': throw new Error('Images are extracted to image files, not by a recipe.');
     case 'toword': throw new Error('PDF to Word makes a .docx, not a PDF recipe.');
+    case 'toexcel': throw new Error('PDF to Excel makes an .xlsx, not a PDF recipe.');
     case 'split': {
       const ranges = splitRanges(o);
       return { version: 1, steps: [{ op: 'split', ...(ranges ? { ranges } : {}) }], output: out() };

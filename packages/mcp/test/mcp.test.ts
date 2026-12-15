@@ -44,7 +44,7 @@ afterAll(async () => {
 describe('hilvana-mcp', () => {
   it('exposes the tools and the recipe schema', async () => {
     const tools = (await client.listTools()).tools.map((t) => t.name).sort();
-    expect(tools).toEqual(['kdp_check', 'pdf_inspect', 'pdf_list', 'pdf_to_word', 'recipe_plan', 'recipe_run', 'word_to_pdf']);
+    expect(tools).toEqual(['kdp_check', 'pdf_inspect', 'pdf_list', 'pdf_to_excel', 'pdf_to_word', 'recipe_plan', 'recipe_run', 'word_to_pdf']);
     const res = await client.readResource({ uri: 'hilvana://recipe-schema' });
     expect((res.contents[0] as { text: string }).text).toContain('"steps"');
   });
@@ -55,6 +55,7 @@ describe('hilvana-mcp', () => {
     expect(text).toContain('{"op":"sanitize"}');
     expect(text).toMatch(/deliberately no tool that returns page text/);
     expect(text).toContain('pdf_to_word');
+    expect(text).toContain('pdf_to_excel');
     expect(text).toMatch(/Destructive steps \(.*redact.*sanitize/);
     const tools = (await client.listTools()).tools;
     const run = tools.find((t) => t.name === 'recipe_run')!;
@@ -272,6 +273,19 @@ describe('hilvana-mcp', () => {
     const again = await call('pdf_to_word', { path: 'a.pdf' });
     expect(again.content[0]!.text).toMatch(/already exists/);
     const notPdf = await call('pdf_to_word', { path: 'contrato.docx', output: 'x.docx' });
+    expect(notPdf.isError).toBe(true);
+  });
+
+  it('converts a PDF to a new Excel workbook, returning counts and no content', async () => {
+    const res = json(await call('pdf_to_excel', { path: 'a.pdf', sheets: 'single' }));
+    expect(res).toMatchObject({ sheets: 1, tables: 0, scannedPages: [], unreadablePages: [] });
+    expect(res.output).toMatch(/a\.xlsx$/);
+    expect(Object.keys(res)).not.toContain('text');
+    const again = await call('pdf_to_excel', { path: 'a.pdf' });
+    expect(again.content[0]!.text).toMatch(/already exists/);
+    const wrongExt = await call('pdf_to_excel', { path: 'a.pdf', output: 'a.csv' });
+    expect(wrongExt.isError).toBe(true);
+    const notPdf = await call('pdf_to_excel', { path: 'contrato.docx', output: 'y.xlsx' });
     expect(notPdf.isError).toBe(true);
   });
 

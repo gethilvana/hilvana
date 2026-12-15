@@ -8,7 +8,7 @@ import * as core from '@hilvana/core';
 import { UnsafeOutputError, safeWrite } from './safewrite.js';
 import { HilvanaError } from '@hilvana/core';
 import { convertWord, fallbackTextFonts, isDocx, makeSearchable, type WordEngine } from '@hilvana/office';
-import { RecipeError, formatPages, kdpGoals, localDate, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type Lang, type WordConverter } from '@hilvana/recipes';
+import { RecipeError, describeRepair, formatPages, kdpGoals, localDate, plan, planBatch, recipeJsonSchema, run, runBatch, t, wordWarning, type Lang, type WordConverter } from '@hilvana/recipes';
 
 // Read from the package itself (dist/ sits next to package.json), so it never drifts from the release.
 const VERSION: string = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
@@ -32,7 +32,9 @@ Uso:
   hilvana sanitize <archivo.pdf> [--keep javascript,attachments,links] -o <salida.pdf>   (quita scripts, adjuntos y enlaces externos)
   hilvana extract-images <archivo.pdf> [--pages <rango>] [--min-size 32] [-o <carpeta>]   (las fotos JPEG salen tal cual; el resto, en PNG)
   hilvana to-word <archivo.pdf> [--pages <rango>] [-o <salida.docx>]   (texto editable, tablas e imágenes)
+  hilvana to-excel <archivo.pdf> [--pages <rango>] [--sheets page|single] [--tables-only] [--decimal comma|dot] [-o <salida.xlsx>]   (tablas en celdas, cifras como números)
   hilvana unlock <archivo.pdf> [--password …] -o <salida.pdf>   (quita contraseña y restricciones)
+  hilvana repair <archivo.pdf> -o <salida.pdf>   (recupera las páginas de un PDF dañado o cortado y guarda una copia limpia)
   hilvana compress <archivo.pdf> [--level lossless|balanced|strong|max] [--target 2MB] -o <salida.pdf>
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <salida.pdf>
   hilvana ocr <escaneo.pdf> [--language spa|eng] [--force] -o <salida.pdf>
@@ -80,7 +82,9 @@ Usage:
   hilvana sanitize <file.pdf> [--keep javascript,attachments,links] -o <out.pdf>   (removes scripts, attachments and external links)
   hilvana extract-images <file.pdf> [--pages <range>] [--min-size 32] [-o <folder>]   (JPEG photos come out as they are; the rest as PNG)
   hilvana to-word <file.pdf> [--pages <range>] [-o <out.docx>]   (editable text, tables and pictures)
+  hilvana to-excel <file.pdf> [--pages <range>] [--sheets page|single] [--tables-only] [--decimal comma|dot] [-o <out.xlsx>]   (tables in cells, figures as numbers)
   hilvana unlock <file.pdf> [--password …] -o <out.pdf>   (removes password and restrictions)
+  hilvana repair <file.pdf> -o <out.pdf>   (recovers the pages of a damaged or cut-off PDF and saves a clean copy)
   hilvana compress <file.pdf> [--level lossless|balanced|strong|max] [--target 2MB] -o <out.pdf>
   hilvana images <a.png> <b.jpg> ... [--page-size image|a4|letter] -o <out.pdf>
   hilvana ocr <scan.pdf> [--language spa|eng] [--force] -o <out.pdf>
@@ -159,6 +163,9 @@ const options = {
   padding: { type: 'string' },
   only: { type: 'string' },
   'min-size': { type: 'string' },
+  sheets: { type: 'string' },
+  'tables-only': { type: 'boolean' },
+  decimal: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
@@ -308,13 +315,24 @@ function printWarnings(name: string, warnings: string[], lang: Lang, missingChar
   for (const w of warnings) process.stdout.write(`  ⚠ ${name}: ${wordWarning(lang, w, missingChars, missing)}\n`);
 }
 
-const SINGLE = ['pages', 'rotate', 'sign', 'stamp', 'watermark', 'number', 'strip', 'unlock', 'compress', 'crop', 'flatten', 'sanitize'];
+const SINGLE = ['pages', 'rotate', 'sign', 'stamp', 'watermark', 'number', 'strip', 'unlock', 'repair', 'compress', 'crop', 'flatten', 'sanitize'];
 
 async function single(cmd: string, positionals: string[], v: Values, lang: Lang) {
   if (!SINGLE.includes(cmd)) throw new UsageError(`✗ ${lang === 'es' ? `Comando desconocido: "${cmd}". Usa hilvana --help.` : `Unknown command: "${cmd}". Run hilvana --help.`}`);
   const [input] = positionals;
   if (!input) throw new UsageError(HELP[lang]);
   const raw = await read(input);
+  // A damaged file fails to open like any other command would open it, so repair reads the raw bytes itself.
+  if (cmd === 'repair') {
+    const { bytes, report } = await core.repair(raw, { password: passwordOf(v) || undefined });
+    for (const line of describeRepair(lang, path.basename(input), report)) process.stdout.write(`  ${report.repaired ? '⚠ ' : ''}${line}\n`);
+    if (!report.repaired) {
+      process.stdout.write(`  ${t(lang, 'note.unchanged')}\n`);
+      return;
+    }
+    await write(v.output ?? defaultOutput(input, cmd), bytes, [input], v.force, lang);
+    return;
+  }
   const src = await openPdf(input, raw, v, lang);
   await warnIfSigned(input, src, lang);
   const anchor = v.anchor as core.Anchor | undefined;
@@ -546,6 +564,37 @@ async function main(argv: string[]) {
       process.stdout.write(`  ${t(lang, 'note.toWord', { paragraphs: report.paragraphs, tables: report.tables, images: report.images })}\n`);
       if (report.scannedPages.length) process.stdout.write(`  ⚠ ${t(lang, 'note.toWordScanned', { pages: report.scannedPages.join(', ') })}\n`);
       if (report.unreadablePages.length) process.stdout.write(`  ⚠ ${t(lang, 'note.toWordUnreadable', { pages: report.unreadablePages.join(', ') })}\n`);
+      return;
+    }
+    case 'to-excel': {
+      const [input] = rest;
+      if (!input) throw new UsageError(HELP[lang]);
+      const sheets = v.sheets;
+      if (sheets !== undefined && sheets !== 'page' && sheets !== 'single') throw new UsageError(lang === 'es' ? '--sheets debe ser page (una hoja por página) o single (todo en una hoja).' : '--sheets must be page (one sheet per page) or single (everything on one sheet).');
+      const decimal = v.decimal === undefined ? 'auto' : v.decimal === 'comma' || v.decimal === ',' ? ',' : v.decimal === 'dot' || v.decimal === '.' ? '.' : undefined;
+      if (!decimal) throw new UsageError(lang === 'es' ? '--decimal debe ser comma (1.234,56) o dot (1,234.56).' : '--decimal must be comma (1.234,56) or dot (1,234.56).');
+      const src = await openPdf(input, await read(input), v, lang);
+      const parsed = path.parse(input);
+      const { bytes, report } = await core.pdfToExcel(src, { pages: v.pages, title: parsed.name, sheets, text: !v['tables-only'], decimal, lang });
+      const shown = v.output ?? path.join(parsed.dir, `${parsed.name}.xlsx`);
+      const out = path.resolve(shown);
+      try {
+        await safeWrite(out, bytes, { inputs: [path.resolve(input)], overwrite: v.force });
+      } catch (err) {
+        if (err instanceof UnsafeOutputError) {
+          const es = { OUTPUT_IS_INPUT: 'No sobrescribo archivos de entrada. Elige otro nombre de salida.', OUTPUT_IS_SYMLINK: `${out} es un enlace simbólico; no escribo a través de enlaces.`, OUTPUT_EXISTS: `${out} ya existe. Usa --force para reemplazarlo.` };
+          const en = { OUTPUT_IS_INPUT: 'Refusing to overwrite an input file. Choose another output name.', OUTPUT_IS_SYMLINK: `${out} is a symbolic link; refusing to write through it.`, OUTPUT_EXISTS: `${out} already exists. Use --force to replace it.` };
+          throw new UsageError((lang === 'es' ? es : en)[err.code]);
+        }
+        throw err;
+      }
+      process.stdout.write(`✓ ${shown} · ${report.pages} ${lang === 'es' ? (report.pages === 1 ? 'página' : 'páginas') : report.pages === 1 ? 'page' : 'pages'}\n`);
+      process.stdout.write(`  ${t(lang, 'note.toExcel', { sheets: report.sheets, tables: report.tables, numbers: report.numbers })}\n`);
+      if (report.decimal) process.stdout.write(`  ${t(lang, 'note.toExcelDecimal', { mark: report.decimal, example: report.decimal === ',' ? '1.234,56' : '1,234.56' })}\n`);
+      if (!report.tables && report.rows) process.stdout.write(`  ${t(lang, 'note.toExcelNoTables')}\n`);
+      if (report.repeatedHeaders) process.stdout.write(`  ${t(lang, 'note.toExcelHeaders', { count: report.repeatedHeaders })}\n`);
+      if (report.scannedPages.length) process.stdout.write(`  ⚠ ${t(lang, 'note.toExcelScanned', { pages: report.scannedPages.join(', ') })}\n`);
+      if (report.unreadablePages.length) process.stdout.write(`  ⚠ ${t(lang, 'note.toExcelUnreadable', { pages: report.unreadablePages.join(', ') })}\n`);
       return;
     }
     case 'images': {

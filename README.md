@@ -44,6 +44,7 @@ Lo distinto es que trabaja con **recetas**: describes el resultado y Hilvana enc
 | Sanear: quitar scripts, adjuntos y enlaces externos | `hilvana sanitize` | `sanitize` |
 | Extraer las imágenes (JPEG tal cual; el resto en PNG) | `hilvana extract-images` | — (produce imágenes, no un PDF) |
 | PDF a Word editable (párrafos, títulos, listas, tablas, imágenes; ver [`docs/pdf-a-word.md`](docs/pdf-a-word.md)) | `hilvana to-word` | — (produce un .docx; en el MCP, `pdf_to_word`) |
+| PDF a Excel (tablas a hojas, cifras como números; ver [`docs/pdf-a-excel.md`](docs/pdf-a-excel.md)) | `hilvana to-excel` | — (produce un .xlsx; en el MCP, `pdf_to_excel`) |
 | Revisar y preparar un libro para Amazon KDP (tapa blanda o dura; en la web, «Preparar para KDP») | `hilvana kdp` | `kdpPrepare`, meta `kdp` |
 | Ejecutar una receta completa | `hilvana run` | — |
 | Aplicar una receta a cada archivo (lote) | `hilvana run --each` | — |
@@ -96,7 +97,7 @@ Detalles en [PRIVACY.md](PRIVACY.md).
 
 ### Gratis, y qué se paga
 
-Todo lo que corre en tu equipo es gratis, sin límite y sin cuenta: la web, la CLI, el servidor MCP y el código. Lo único que cuesta dinero mantener es el asistente «Pídelo en palabras» de la web: trae 20 planes gratis al mes, y con **Hilvana Pro** o un **paquete de planes** (licencias de Polar, sin cuenta) sigue funcionando. Cómo funciona y qué se guarda: [docs/cobro.md](docs/cobro.md) y [TERMS.md](TERMS.md).
+Todo lo que corre en tu equipo es gratis, sin límite y sin cuenta: la web, la CLI, el servidor MCP y el código. Lo único que cuesta dinero mantener es el asistente «Pídelo en palabras» de la web: trae 20 planes gratis al mes, y con **Hilvana Pro** (USD 5 al mes, hasta 500 planes al mes; licencia de Polar, sin cuenta) sigue funcionando. Cómo funciona y qué se guarda: [docs/cobro.md](docs/cobro.md) y [TERMS.md](TERMS.md).
 
 ### Instalación
 
@@ -235,7 +236,7 @@ npm run build:web && npm run e2e -w @hilvana/web  # browser tests (Playwright)
 
 ## Free, and what is paid
 
-Everything that runs on your device is free, unlimited and needs no account. Only the web's "Ask in words" assistant costs money to run: it includes 20 free plans a month, and **Hilvana Pro** or a **plan pack** (Polar license keys, no account) keeps it going. See [docs/cobro.md](docs/cobro.md) and [TERMS.md](TERMS.md).
+Everything that runs on your device is free, unlimited and needs no account. Only the web's "Ask in words" assistant costs money to run: it includes 20 free plans a month, and **Hilvana Pro** (USD 5 a month, up to 500 plans a month; a Polar license key, no account) keeps it going. See [docs/cobro.md](docs/cobro.md) and [TERMS.md](TERMS.md).
 
 ## License
 
