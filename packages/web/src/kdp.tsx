@@ -43,7 +43,7 @@ export function KdpPanel({ s, lang, engine, docId, o, set }: {
       </div>
 
       <section class="kdp-report" aria-labelledby="kdp-report-title">
-        <h3 id="kdp-report-title">{k.title}</h3>
+        <h2 id="kdp-report-title">{k.title}</h2>
         <p class="redact-status" role="status">
           {state === 'checking' ? k.checking : state === 'failed' ? k.failed : errors === 0 ? k.ready : k.toFix(errors)}
         </p>

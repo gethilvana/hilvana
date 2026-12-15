@@ -47,6 +47,11 @@ self.addEventListener('fetch', (event) => {
     try {
       const res = await fetch(req);
       if (res.ok && lazy) (await caches.open(ASSET_CACHE)).put(req, res.clone());
+      // An empty 404 (no Content-Type, nosniff) makes Chromium download the navigation once this
+      // worker controls the tab. A missing address has to be an HTML page (QA, 15 December 2026, HIL-02).
+      // Always answer a failed navigation ourselves. Passing the server's empty 404 through is what
+      // Chromium saves as a download, and a non-HTML error page is the same problem.
+      if (req.mode === 'navigate' && !res.ok) return notFoundPage(new URL('./', self.location.href).pathname);
       return res;
     } catch {
       if (req.mode === 'navigate') {
@@ -64,6 +69,16 @@ self.addEventListener('fetch', (event) => {
     }
   })());
 });
+
+/** A page for an address this site does not have, in Spanish and English, with a way back to the tools. */
+function notFoundPage(root) {
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Página no encontrada · Page not found · Hilvana</title><link rel="icon" href="${root}icon.svg" type="image/svg+xml"><link rel="stylesheet" href="${root}legal/legal.css"></head>`
+    + `<body><header class="top"><a class="brand" href="${root}">Hilvana</a></header><main id="main">`
+    + `<h1>Página no encontrada</h1><p>Esa dirección no existe. Las herramientas siguen en la página de inicio.</p><p><a class="cta" href="${root}">Volver a las herramientas</a></p>`
+    + `<h2 lang="en">Page not found</h2><p lang="en">That address does not exist. The tools are still on the home page.</p><p lang="en"><a class="cta" href="${root}?lang=en">Back to the tools</a></p>`
+    + `</main></body></html>`;
+  return new Response(html, { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
 
 /** A page that says this page needs a connection, with a way back to the tools, in the page's language. */
 function offlinePage(lang, root) {

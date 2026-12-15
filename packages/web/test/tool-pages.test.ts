@@ -60,6 +60,7 @@ describe('tool pages', () => {
         expect(page).toContain('<meta http-equiv="Content-Security-Policy" content="default-src \'self\'" />');
         expect(page).not.toMatch(/<script|<style[\s>]|\sstyle="/);
         expect(info.description[lang].length, `${info.id} ${lang}`).toBeLessThanOrEqual(160);
+        expect(`${info.title[lang]} · Hilvana`.length, `${info.id} ${lang}`).toBeLessThanOrEqual(65);
       }
     }
   });

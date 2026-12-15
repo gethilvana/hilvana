@@ -114,6 +114,7 @@ export function PageGrid({ s, preview, mode, o, set }: { s: Strings; preview: Pr
       <div class="grid-head">
         <p class="hint">{mode === 'arrange' ? s.grid.help : s.grid.rotateHelp}</p>
         {mode === 'arrange' && <p class="grid-summary" aria-live="polite">{s.grid.summary(total - removed.size, total)}</p>}
+        {mode === 'arrange' && total === 1 && <p class="hint">{s.grid.onlyOne}</p>}
         {mode === 'arrange' && <p class="visually-hidden" aria-live="polite">{moved}</p>}
         {((mode === 'arrange' && o.pagesOrder) || (mode === 'rotate' && o.rotatePages.length > 0)) && (
           <button type="button" class="btn btn-quiet btn-small" onClick={() => {
@@ -152,7 +153,7 @@ export function PageGrid({ s, preview, mode, o, set }: { s: Strings; preview: Pr
                   }
                 }}
               >
-                <PageImage preview={preview} page={page} turn={rotated ? o.angle : 0} />
+                <PageImage preview={preview} page={page} turn={rotated ? o.angle : 0} fallbackLabel={s.grid.noPreview} />
                 {isRemoved && <span class="page-flag">{s.grid.removed}</span>}
               </button>
               <span class="page-foot">
@@ -172,8 +173,9 @@ export function PageGrid({ s, preview, mode, o, set }: { s: Strings; preview: Pr
   );
 }
 
-export function PageImage({ preview, page, turn }: { preview: Preview; page: number; turn: number }) {
+export function PageImage({ preview, page, turn, fallbackLabel }: { preview: Preview; page: number; turn: number; fallbackLabel?: string }) {
   const [url, setUrl] = useState<string>();
+  const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     let live = true;
@@ -183,13 +185,17 @@ export function PageImage({ preview, page, turn }: { preview: Preview; page: num
     const io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) {
         io.disconnect();
-        preview.page(page, 132).then((u) => live && setUrl(u), () => undefined);
+        preview.page(page, 132).then((u) => { if (live) setUrl(u); }, () => { if (live) setFailed(true); });
       }
     }, { rootMargin: '200px' });
     io.observe(el);
     return () => { live = false; io.disconnect(); };
   }, [preview, page]);
-  return <span ref={ref} class={`page-img ${turn % 180 ? 'is-quarter' : ''}`} style={turn ? `--turn:${turn}deg` : undefined}>{url ? <img src={url} alt="" /> : null}</span>;
+  return (
+    <span ref={ref} class={`page-img ${turn % 180 ? 'is-quarter' : ''}`} style={turn ? `--turn:${turn}deg` : undefined}>
+      {url ? <img src={url} alt="" /> : failed ? <span class="page-fallback"><span class="visually-hidden">{fallbackLabel}</span></span> : null}
+    </span>
+  );
 }
 
 /** Draw a signature, or pick an image. Produces a transparent PNG trimmed to the ink. */

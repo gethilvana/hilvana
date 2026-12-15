@@ -40,10 +40,10 @@ const TEXT = {
     heading: { privacy: 'Privacidad', terms: 'Términos de uso', refund: 'Reembolsos y cancelación', pricing: 'Precios', security: 'Seguridad' },
     description: {
       privacy: 'Qué datos usa Hilvana, con quién se comparten y cómo borrarlos.',
-      terms: 'Condiciones de uso de Hilvana y de sus licencias.',
-      refund: 'Cómo cancelar Hilvana Pro y cuándo hay reembolso.',
+      terms: 'Condiciones de uso de Hilvana, del asistente y de las licencias.',
+      refund: 'Cómo cancelar Hilvana Pro y en qué casos hay reembolso.',
       pricing: 'Qué es gratis en Hilvana y qué cuesta el asistente.',
-      security: 'Cómo reportar una vulnerabilidad en Hilvana.',
+      security: 'Cómo reportar una vulnerabilidad de seguridad en Hilvana.',
     },
     nav: 'Documentos legales', contact: 'Contacto',
   },
@@ -52,16 +52,23 @@ const TEXT = {
     heading: { privacy: 'Privacy', terms: 'Terms of use', refund: 'Refunds and cancellation', pricing: 'Pricing', security: 'Security' },
     description: {
       privacy: 'What data Hilvana uses, who it is shared with and how to delete it.',
-      terms: 'Terms of use for Hilvana and its licenses.',
+      terms: 'Terms of use for Hilvana, the assistant and its licenses.',
       refund: 'How to cancel Hilvana Pro and when a refund is due.',
       pricing: 'What is free in Hilvana and what the assistant costs.',
-      security: 'How to report a vulnerability in Hilvana.',
+      security: 'How to report a security vulnerability you find in Hilvana.',
     },
     nav: 'Legal documents', contact: 'Contact',
   },
 } as const;
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** The two faces these pages use, fetched before the first paint so a late swap does not move the text. */
+export function fontPreload(up: string): string {
+  return ['atkinson-hyperlegible-next-latin-wght-normal.woff2', 'bricolage-grotesque-latin-wght-normal.woff2']
+    .map((f) => `<link rel="preload" href="${up}fonts/landing/${f}" as="font" type="font/woff2" crossorigin />`)
+    .join('\n');
+}
 
 /** Links to the other Markdown files point to their pages, in the same language. */
 function rewriteHref(href: string, lang: LegalLang, depth: number): string {
@@ -197,6 +204,7 @@ export function legalPages(root: string, csp: string): LegalPage[] {
 <link rel="icon" href="${up}icon.svg" type="image/svg+xml" />
 <meta name="theme-color" content="#edf0f2" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#0f1621" media="(prefers-color-scheme: dark)" />
+${fontPreload(up)}
 <link rel="stylesheet" href="${up}legal/legal.css" />
 </head>
 <body>

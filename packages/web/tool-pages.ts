@@ -10,7 +10,7 @@
  * (`app:ocr`); each becomes a relative link in the page's language.
  */
 import { readFileSync } from 'node:fs';
-import { LEGAL_PATHS, markdown, section, type LegalLang } from './legal';
+import { LEGAL_PATHS, fontPreload, markdown, section, type LegalLang } from './legal';
 import type { ToolId } from './src/i18n';
 
 export type ToolPageId =
@@ -122,7 +122,7 @@ export const TOOL_PAGES: readonly ToolPageInfo[] = [
   {
     id: 'images', tool: 'images', file: 'jpg-a-pdf.md',
     path: { es: 'jpg-a-pdf/', en: 'en/jpg-to-pdf/' },
-    title: { es: 'JPG a PDF: convertir fotos en un PDF sin subirlas', en: 'JPG to PDF: turn photos into a PDF without uploading them' },
+    title: { es: 'JPG a PDF: convertir fotos en un PDF sin subirlas', en: 'JPG to PDF without uploading your photos' },
     description: {
       es: 'Junta fotos JPG, PNG o HEIC del iPhone en un solo PDF, en el orden que elijas y en tamaño A4 o Carta si lo necesitas. En tu equipo.',
       en: 'Put JPG, PNG or iPhone HEIC photos into a single PDF, in the order you choose and on A4 or Letter pages if you need them. On your device.',
@@ -360,6 +360,7 @@ export function toolPages(pagesDir: string, csp: string): { path: string; html: 
 <link rel="icon" href="${up}icon.svg" type="image/svg+xml" />
 <meta name="theme-color" content="#edf0f2" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#0f1621" media="(prefers-color-scheme: dark)" />
+${fontPreload(up)}
 <link rel="stylesheet" href="${up}legal/legal.css" />
 </head>
 <body>

@@ -29,7 +29,7 @@ const HEADERS = `/*
   Content-Security-Policy: ${CSP}; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
 
 /assets/*
@@ -110,6 +110,9 @@ const tesseractVersion = (JSON.parse(readFileSync(path.join(path.dirname(require
 
 export default defineConfig({
   base: './',
+  // Real addresses are files (the app, the legal pages, the guides). An unknown address is a 404,
+  // the same as Cloudflare's not_found_handling, not a copy of the app under that folder.
+  appType: 'mpa',
   // Versioned folders for the OCR engine and models (see scripts/copy-assets.mjs).
   define: {
     __TESSERACT_VERSION__: JSON.stringify(tesseractVersion),

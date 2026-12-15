@@ -126,11 +126,29 @@ export async function openPreview(bytes: Uint8Array): Promise<Preview> {
           const page = await doc.getPage(n);
           const base = page.getViewport({ scale: 1 });
           const dpr = Math.min(globalThis.devicePixelRatio || 1, 2);
-          const viewport = page.getViewport({ scale: (width * dpr) / base.width });
+          // A huge page (or a zero-size one) must not allocate a giant canvas for a thumbnail.
+          const scale = Math.min((width * dpr) / Math.max(base.width, 1), 800 / Math.max(base.width, base.height, 1));
+          const viewport = page.getViewport({ scale });
           const canvas = document.createElement('canvas');
-          canvas.width = Math.ceil(viewport.width);
-          canvas.height = Math.ceil(viewport.height);
-          await page.render({ canvas, viewport }).promise;
+          canvas.width = Math.max(1, Math.ceil(viewport.width));
+          canvas.height = Math.max(1, Math.ceil(viewport.height));
+          const task = page.render({ canvas, viewport });
+          // A single enormous image can keep the worker busy indefinitely. Stop and let the page show
+          // a plain sheet instead, so arranging and saving are not stuck on the preview (HIL-03).
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const rendered = task.promise;
+          rendered.catch(() => undefined); // cancel() rejects this promise
+          const timeout = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+              try { task.cancel(); } catch { /* already finished */ }
+              reject(new Error('preview-timeout'));
+            }, 5000);
+          });
+          try {
+            await Promise.race([rendered, timeout]);
+          } finally {
+            clearTimeout(timer);
+          }
           const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob'))), 'image/png'));
           page.cleanup();
           return URL.createObjectURL(blob);

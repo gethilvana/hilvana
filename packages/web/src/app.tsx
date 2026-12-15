@@ -27,11 +27,15 @@ import { Dialog, PrivacyNote, Stitch, Wordmark } from './ui';
 
 import { DONATE } from './offers';
 const SOURCE = 'https://github.com/gethilvana/hilvana';
-const toolFromHash = (): ToolId => {
+/** The tool named in the address. An empty address is Merge. Anything else that is not a tool is said so, and Merge opens. */
+function hashRoute(): { id: ToolId; unknown: boolean } {
+  const raw = location.hash.replace(/^#\/?/, '');
+  if (!raw) return { id: 'merge', unknown: false };
   // #/recipes/<payload> is a shared recipe: it opens the recipes tool.
-  const id = location.hash.replace(/^#\/?/, '').split('/')[0] as ToolId;
-  return TOOLS.some((t) => t.id === id) && (id !== 'agent' || agentVisible()) ? id : 'merge';
-};
+  const id = raw.split('/')[0] as ToolId;
+  const known = TOOLS.some((t) => t.id === id) && (id !== 'agent' || agentVisible());
+  return known ? { id, unknown: false } : { id: 'merge', unknown: true };
+}
 
 let seq = 0;
 const nextId = () => `d${++seq}`;
@@ -41,7 +45,8 @@ export function App() {
   const [lang, setLang] = useState<Lang>(initialLang);
   const s = strings[lang];
   engine.brokenMessage = s.file.engineUnavailable;
-  const [toolId, setToolId] = useState<ToolId>(toolFromHash);
+  const [toolId, setToolId] = useState<ToolId>(() => hashRoute().id);
+  const [unknownTool, setUnknownTool] = useState(() => hashRoute().unknown);
   const tool = TOOLS.find((t) => t.id === toolId)!;
   const text = s.tools_[toolId];
   const [docs, setDocs] = useState<Doc[]>([]);
@@ -156,13 +161,14 @@ export function App() {
   useEffect(() => {
     // Secrets go the moment the address leaves the tool. Left to the toolId effect, a quick
     // there-and-back (certify → stamp → certify) renders once with the same tool, and the certificate stayed.
-    let last = toolFromHash();
+    let last = hashRoute().id;
     const onHash = () => {
       takeShared(); // a shared link pasted into the address bar of an open tab
-      const next = toolFromHash();
-      if (next !== last) clearSecrets();
-      last = next;
-      setToolId(next);
+      const next = hashRoute();
+      setUnknownTool(next.unknown);
+      if (next.id !== last) clearSecrets();
+      last = next.id;
+      setToolId(next.id);
     };
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
@@ -171,6 +177,16 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.title = `${text.name} · Hilvana`;
+    // The English app is ?lang=en (its hreflang). The canonical has to name that address, or a check of
+    // the English page reports that the canonical points at the Spanish one (QA, 15 December 2026, HIL-06).
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (link) {
+      const url = new URL(location.href);
+      url.hash = '';
+      url.search = '';
+      if (lang === 'en') url.searchParams.set('lang', 'en');
+      link.href = url.href;
+    }
   }, [lang, text.name]);
 
   // Default texts follow the language until the person edits them.
@@ -330,7 +346,9 @@ export function App() {
   else if (tool.id === 'scans' && !options.scansDeskew && !options.scansRemove.length) blocker = s.scans.nothing;
   else if (tool.id === 'scans' && options.scansBlank && first?.preview && options.scansRemove.length >= first.preview.pageCount) blocker = s.scans.all;
   else if (tool.id === 'sanitize' && !options.sanitizeJs && !options.sanitizeFiles && !options.sanitizeLinks) blocker = s.sanitize.nothing;
-  const nothingToDo = tool.id === 'pages' && !options.pagesOrder;
+  // One page cannot be reordered or removed, so Save writes that page as it is. The thumbnail is not involved.
+  const onePage = tool.id === 'pages' && (first?.info?.pageCount ?? 0) === 1;
+  const nothingToDo = tool.id === 'pages' && !options.pagesOrder && !onePage;
   const canRun = !blocker && !reading && !busy && !nothingToDo;
 
   /** Reads the given pages on this device, one at a time, as the OCR tool does. Undefined if the run was replaced. */
@@ -437,7 +455,8 @@ export function App() {
           files.push({ id: 'signature', name: sigName });
         }
         if (tool.id === 'certify') files.push({ id: 'certificate', name: cert!.name, password: certPassword.current });
-        const recipe = buildRecipe(tool.id, options, inputs.map((d) => d.name), lang, { signature: sigName, certificate: cert?.name, password: newPassword || undefined });
+        const arrange = tool.id === 'pages' && !options.pagesOrder ? { ...options, pagesOrder: [1] } : options;
+        const recipe = buildRecipe(tool.id, arrange, inputs.map((d) => d.name), lang, { signature: sigName, certificate: cert?.name, password: newPassword || undefined });
         const r = await engine.run(recipe, files, lang);
         res = {
           ...r,
@@ -524,6 +543,7 @@ export function App() {
 
           <h1 ref={titleRef} tabIndex={-1}>{text.name}</h1>
           <p class="purpose">{text.purpose}</p>
+          {unknownTool && <p class="route-note" role="status">{s.unknownTool}</p>}
 
           <div class="sheet">
             <DropZone s={s} tool={tool} compact={docs.length > 0} onFiles={addFiles} />

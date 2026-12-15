@@ -3,7 +3,7 @@ import { AlignmentType, Document, Packer, Paragraph, TextRun } from 'docx';
 import { PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { strToU8, zipSync } from 'fflate';
-import { DocxError, convertWord, findLibreOffice, isDocx, wordToPdf } from '@hilvana/office';
+import { DocxError, convertWord, findLibreOffice, isDocx, nodeFontLoader, wordToPdf, type FontLoader } from '@hilvana/office';
 import { sampleContract } from './fixtures.js';
 
 /** Extracts the text of every page with pdf.js, the way a reader or search engine would. */
@@ -64,6 +64,17 @@ describe('wordToPdf (native engine)', () => {
     expect(res.pageCount).toBeGreaterThan(2);
     const text = (await pdfText(res.pdf)).join(' ');
     expect(text.split('Texto de prueba').length - 1).toBe(400);
+  });
+
+  it('does not ask for Caladea files the font does not ship, and still draws its Greek', async () => {
+    const asked: string[] = [];
+    const fonts: FontLoader = async (family, file) => {
+      asked.push(`${family}/${file}`);
+      return nodeFontLoader(family, file);
+    };
+    const res = await wordToPdf(await simpleDoc(new Paragraph({ children: [new TextRun({ text: 'Ελληνικά', font: 'Cambria' })] })), { fonts });
+    expect(asked.filter((f) => f.startsWith('caladea/') && !f.includes('latin'))).toEqual([]);
+    expect((await pdfText(res.pdf)).join(' ')).toContain('Ελληνικά');
   });
 
   it('falls back across font subsets (Greek, Cyrillic) and reports characters no font has', async () => {

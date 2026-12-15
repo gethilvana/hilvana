@@ -17,3 +17,4 @@ export { pdfToWord, fontOf, type ToWordOptions, type ToWordReport } from './towo
 export { pdfToExcel, parseFigure, type ToExcelOptions, type ToExcelReport } from './toexcel.js';
 export { emptyLinkReport, type LinkReport } from './links.js';
 export * from './repair.js';
+export { unreadableContentPages } from './content-health.js';

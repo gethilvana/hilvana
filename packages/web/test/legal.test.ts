@@ -38,6 +38,9 @@ describe('legal pages', () => {
       'seguridad/index.html', 'en/security/index.html',
     ]);
     for (const p of pages) {
+      const description = /<meta name="description" content="([^"]+)"/.exec(p.html)![1]!;
+      expect(description.length, p.path).toBeGreaterThanOrEqual(50);
+      expect(p.html, p.path).toContain('rel="preload"');
       expect(p.html, p.path).toContain('mailto:jorge@jorgegrajales.dev');
       expect(p.html, p.path).toContain(`content="default-src 'self'"`);
       expect(p.html, p.path).not.toMatch(/<script|\sstyle=/);
