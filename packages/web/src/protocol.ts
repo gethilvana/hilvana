@@ -41,7 +41,7 @@ export type ToWorker =
   | { type: 'extractImages'; job: number; id: string; pages?: string; lang: Lang }
   /** `ocr`: words recognized on the scanned pages; the worker adds them as a text layer before converting. */
   | { type: 'toWord'; job: number; id: string; pages?: string; lang: Lang; ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' } }
-  | { type: 'toExcel'; job: number; id: string; pages?: string; sheets: 'page' | 'single'; text: boolean; lang: Lang; ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' } }
+  | { type: 'toExcel'; job: number; id: string; pages?: string; sheets: 'page' | 'single'; text: boolean; decimal: 'auto' | ',' | '.'; lang: Lang; ocr?: { words: Record<number, PageWords>; language: 'spa' | 'eng' } }
   | { type: 'plan'; job: number; recipe: unknown; files: { id: string; name: string }[]; lang: Lang }
   /** Expected size at each compression level of a file already added; computed here, nothing is sent anywhere. */
   | { type: 'estimate'; job: number; id: string; lang: Lang };

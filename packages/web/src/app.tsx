@@ -400,7 +400,7 @@ export function App() {
         const where = pagesExpr(options.excelPages);
         const words = ocrPages ? await recognize(ocrPages, mine) : undefined;
         if (ocrPages && !words) return;
-        const r = await engine.toExcel(first!.id, where && where !== 'all' ? where : undefined, { sheets: options.excelSheets, text: options.excelText }, lang, words && { words, language: options.ocrLanguage });
+        const r = await engine.toExcel(first!.id, where && where !== 'all' ? where : undefined, { sheets: options.excelSheets, text: options.excelText, decimal: options.excelDecimal }, lang, words && { words, language: options.ocrLanguage });
         // Scanned pages were left out: the result offers to read them and convert again.
         res = { ...r, ...(!ocrPages && r.scanned?.length ? { ocrPages: r.scanned } : {}) };
       } else if (tool.id === 'agent') {

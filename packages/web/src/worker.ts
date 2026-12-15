@@ -297,7 +297,7 @@ async function handle(msg: ToWorker): Promise<void> {
         }
         const recognizedPages = msg.ocr ? Object.keys(msg.ocr.words).map(Number) : undefined;
         if (msg.type === 'toExcel') {
-          const { bytes, report } = await core.pdfToExcel(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: pdfjsWasm(), sheets: msg.sheets, text: msg.text, lang: msg.lang });
+          const { bytes, report } = await core.pdfToExcel(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: pdfjsWasm(), sheets: msg.sheets, text: msg.text, decimal: msg.decimal, lang: msg.lang });
           const outputs: Output[] = [{ name: `${stem}.xlsx`, bytes, pageCount: Math.max(1, report.sheets), type: XLSX_TYPE }];
           const notes = [
             ...ocrNotes,

@@ -155,6 +155,30 @@ describe('pdfToExcel', () => {
     expect(rows.every((r) => typeof r[1] === 'string')).toBe(true);
   });
 
+  it('never drops a row of data that repeats, on one sheet', async () => {
+    // Two tables on one page that start with the same row of data: both rows are data, and the
+    // sum must stay 250. The same across two pages, where a header would be dropped.
+    const twoTables = async (pages: 1 | 2) => {
+      const doc = await PDFDocument.create({ updateMetadata: false });
+      const font = await doc.embedFont(StandardFonts.Helvetica);
+      const xs = [72, 222, 372, 522];
+      const first = doc.addPage([612, 792]);
+      ruled(first, font, xs, [700, 680, 660], [['Caja', 'Enero', '100'], ['Banco', 'Enero', '50']]);
+      const second = pages === 1 ? first : doc.addPage([612, 792]);
+      second.drawText('Otra cuenta', { x: 72, y: 600, size: 11, font });
+      ruled(second, font, xs, [560, 540, 520], [['Caja', 'Enero', '100'], ['Fondo', 'Enero', '0']]);
+      return doc.save();
+    };
+    for (const pages of [1, 2] as const) {
+      for (const sheets of ['page', 'single'] as const) {
+        const { bytes, report } = await pdfToExcel(await twoTables(pages), { sheets });
+        const figures = readXlsx(bytes).flatMap((s) => values(s)).map((r) => r[2]).filter((v): v is number => typeof v === 'number');
+        expect(figures.reduce((a, b) => a + b, 0), `${pages} page(s), ${sheets}`).toBe(250);
+        expect(report.repeatedHeaders).toBe(0);
+      }
+    }
+  });
+
   it('leaves text out, or figures as text, when asked', async () => {
     const tablesOnly = await pdfToExcel(await invoice(), { text: false });
     const rows = values(readXlsx(tablesOnly.bytes)[0]!);
