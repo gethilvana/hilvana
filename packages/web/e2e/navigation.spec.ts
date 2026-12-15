@@ -67,14 +67,44 @@ test('an unknown tool address says so and opens Merge', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Merge PDF');
 });
 
+for (const { label, lang, heading } of [
+  { label: 'Volver a las herramientas', lang: 'es', heading: 'Unir PDF' },
+  { label: 'Back to the tools', lang: 'en', heading: 'Merge PDF' },
+]) {
+  test(`cold static 404 at a deep path recovers to the root in ${lang}`, async ({ page }) => {
+    // Emulate the static host serving its 404 page at the requested URL, without a redirect.
+    const file = await page.request.get('/404.html');
+    expect(file.ok()).toBe(true);
+    const html = await file.text();
+    const deepPath = '/en/not-a-page/';
+    await page.route('**' + deepPath, (route) => route.fulfill({
+      status: 404, contentType: 'text/html; charset=utf-8', body: html,
+    }));
+    const cssLoaded = page.waitForResponse((r) => new URL(r.url()).pathname === '/legal/legal.css' && r.ok());
+    const response = await page.goto(deepPath);
+    expect(response?.status()).toBe(404);
+    expect(new URL(page.url()).pathname).toBe(deepPath);
+    expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBe(null);
+    await cssLoaded;
+    const icon = await page.locator('link[rel="icon"]').evaluate((el: HTMLLinkElement) => el.href);
+    expect(new URL(icon).pathname).toBe('/icon.svg');
+    expect((await page.request.get(icon)).ok()).toBe(true);
+    await page.getByRole('link', { name: label, exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+    const root = new URL(page.url());
+    expect(root.pathname).toBe('/');
+    expect(root.searchParams.get('lang')).toBe(lang === 'en' ? 'en' : null);
+  });
+}
+
 test('an unknown address is a page in both languages, and the service worker does not download it', async ({ page }) => {
   const file = await page.request.get('/404.html');
   expect(file.status()).toBe(200);
   const html = await file.text();
   expect(html).toContain('Página no encontrada');
   expect(html).toContain('Page not found');
-  expect(html).toContain('href="./"');
-  expect(html).toContain('href="./?lang=en"');
+  expect(html).toContain('href="/"');
+  expect(html).toContain('href="/?lang=en"');
 
   await page.goto('/#/merge');
   await page.evaluate(() => navigator.serviceWorker.ready);

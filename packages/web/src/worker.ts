@@ -298,19 +298,21 @@ async function handle(msg: ToWorker): Promise<void> {
         const recognizedPages = msg.ocr ? Object.keys(msg.ocr.words).map(Number) : undefined;
         if (msg.type === 'toExcel') {
           const { bytes, report } = await core.pdfToExcel(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: pdfjsWasm(), sheets: msg.sheets, text: msg.text, decimal: msg.decimal, lang: msg.lang });
-          const outputs: Output[] = [{ name: `${stem}.xlsx`, bytes, pageCount: Math.max(1, report.sheets), type: XLSX_TYPE }];
+          const noTables = msg.text === false && report.tables === 0;
+          const outputs: Output[] = noTables ? [] : [{ name: `${stem}.xlsx`, bytes, pageCount: Math.max(1, report.sheets), type: XLSX_TYPE }];
           const notes = [
             ...ocrNotes,
-            t(msg.lang, 'note.toExcel', { sheets: report.sheets, tables: report.tables, numbers: report.numbers }),
+            ...(!noTables ? [t(msg.lang, 'note.toExcel', { sheets: report.sheets, tables: report.tables, numbers: report.numbers })] : []),
             ...(report.decimal && report.numbers ? [t(msg.lang, 'note.toExcelDecimal', { mark: report.decimal, example: report.decimal === ',' ? '1.234,56' : '1,234.56' })] : []),
             ...(!report.tables && report.rows ? [t(msg.lang, 'note.toExcelNoTables')] : []),
             ...(report.repeatedHeaders ? [t(msg.lang, 'note.toExcelHeaders', { count: report.repeatedHeaders })] : []),
           ];
           const warnings = [
+            ...(noTables ? [t(msg.lang, 'note.toExcelTablesOnlyEmpty')] : []),
             ...(report.scannedPages.length ? [t(msg.lang, msg.ocr ? 'note.toExcelStillScanned' : 'note.toExcelScannedWeb', { pages: report.scannedPages.join(', ') })] : []),
             ...(report.unreadablePages.length ? [t(msg.lang, 'note.toExcelUnreadable', { pages: report.unreadablePages.join(', ') })] : []),
           ];
-          return post({ type: 'done', job: msg.job, outputs, notes, warnings, scanned: report.scannedPages }, [bytes.buffer]);
+          return post({ type: 'done', job: msg.job, outputs, notes, warnings, scanned: report.scannedPages }, noTables ? [] : [bytes.buffer]);
         }
         const { bytes, report } = await core.pdfToWord(source, { pages: msg.pages, title: stem, recognizedPages, wasmUrl: pdfjsWasm() });
         const outputs: Output[] = [{ name: `${stem}.docx`, bytes, pageCount: report.pages, type: DOCX_TYPE }];

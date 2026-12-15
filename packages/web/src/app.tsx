@@ -420,7 +420,7 @@ export function App() {
         if (ocrPages && !words) return;
         const r = await engine.toExcel(first!.id, where && where !== 'all' ? where : undefined, { sheets: options.excelSheets, text: options.excelText, decimal: options.excelDecimal }, lang, words && { words, language: options.ocrLanguage });
         // Scanned pages were left out: the result offers to read them and convert again.
-        res = { ...r, ...(!ocrPages && r.scanned?.length ? { ocrPages: r.scanned } : {}) };
+        res = { ...r, noOutput: r.outputs.length === 0, ...(!ocrPages && r.scanned?.length ? { ocrPages: r.scanned } : {}) };
       } else if (tool.id === 'agent') {
         const recipe = agentReady.recipe!;
         const r = await engine.run(recipe, usable.map((d) => ({ id: d.id, name: d.name })), lang);
