@@ -2,6 +2,8 @@
 
 ## Sin publicar · Unreleased
 
+**The privacy policy now covers recipe links.** PRIVACY.md (and the site's /privacidad/ and /en/privacy/ pages built from it) says what a shared recipe link carries, what it never carries, that only the `?r=1` marker reaches the server, and what happens when a link is opened.
+
 **Repair damaged PDFs (F-33), in the browser.** A new tool, **Reparar PDF** / **Repair PDF** (`#/repair`), a recipe step, `repair`, and `hilvana repair` recover the pages of a PDF that does not open, and save a clean copy. Nothing leaves the device.
 
 - It rebuilds a broken or missing cross-reference table (classic tables and cross-reference streams), skips junk before the `%PDF-` header, recovers files cut off at the end, rebuilds a broken page tree from the pages it finds, and decodes what it can of a truncated compressed page, closing its text and graphics so the rest still draws.
