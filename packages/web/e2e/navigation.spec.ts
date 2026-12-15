@@ -89,11 +89,14 @@ for (const { label, lang, heading } of [
     const icon = await page.locator('link[rel="icon"]').evaluate((el: HTMLLinkElement) => el.href);
     expect(new URL(icon).pathname).toBe('/icon.svg');
     expect((await page.request.get(icon)).ok()).toBe(true);
-    await page.getByRole('link', { name: label, exact: true }).click();
+    const back = page.getByRole('link', { name: label, exact: true });
+    const target = new URL(await back.evaluate((el: HTMLAnchorElement) => el.href));
+    expect(target.pathname).toBe('/');
+    expect(target.searchParams.get('lang')).toBe(lang === 'en' ? 'en' : null);
+    await back.click();
+    // The app may remove the language hint from the URL after applying it.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-    const root = new URL(page.url());
-    expect(root.pathname).toBe('/');
-    expect(root.searchParams.get('lang')).toBe(lang === 'en' ? 'en' : null);
+    expect(new URL(page.url()).pathname).toBe('/');
   });
 }
 
