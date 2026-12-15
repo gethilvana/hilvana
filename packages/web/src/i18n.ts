@@ -245,7 +245,7 @@ const es = {
     decimalAuto: 'El del documento',
     decimalComma: 'Coma (1.234,56)',
     decimalDot: 'Punto (1,234.56)',
-    hint: 'Las tablas pasan a celdas, con sus celdas combinadas, y las cifras a números que Excel puede sumar, con el separador decimal del documento. Sirve con tablas con bordes y con columnas alineadas sin bordes. «Todo en una hoja» junta un extracto de varias páginas y deja su encabezado una sola vez. Si las cifras no dejan claro el separador (como 1.200), elígelo en «Separador decimal». Todo ocurre en este equipo.',
+    hint: 'Las tablas pasan a celdas, con sus celdas combinadas, y las cifras a números que Excel puede sumar, con el separador decimal del documento. Sirve con tablas con bordes y con columnas alineadas sin bordes. «Todo en una hoja» junta un extracto de varias páginas y quita encabezados repetidos solo cuando reconoce que la misma tabla continúa. Si las cifras no dejan claro el separador (como 1.200), elígelo en «Separador decimal». Todo ocurre en este equipo.',
   },
   extract: {
     hint: 'Las fotos JPEG salen tal como están en el PDF, sin perder calidad; las demás imágenes, en PNG. Se omiten las muy pequeñas (líneas, puntos). Todo ocurre en este equipo.',
@@ -526,6 +526,7 @@ const es = {
   result: {
     title: 'Listo',
     titlePending: 'PDF generado · quedan correcciones',
+    titleNoOutput: 'Sin archivo para descargar',
     titlePartial: 'PDF parcial · faltan archivos de la lista',
     titleLossy: 'PDF generado · con caracteres reemplazados por «?»',
     titleUnchanged: 'Sin cambios',
@@ -817,7 +818,7 @@ const en: Strings = {
     decimalAuto: 'The document\'s',
     decimalComma: 'Comma (1.234,56)',
     decimalDot: 'Dot (1,234.56)',
-    hint: 'Tables become cells, with their merged cells, and figures become numbers Excel can add up, with the document\'s decimal mark. Works with ruled tables and with columns lined up without rules. "Everything on one sheet" joins a statement that runs over several pages and keeps its header once. If the figures leave the decimal mark in doubt (like 1.200), choose it under "Decimal mark". Everything happens on this device.',
+    hint: 'Tables become cells, with their merged cells, and figures become numbers Excel can add up, with the document\'s decimal mark. Works with ruled tables and with columns lined up without rules. "Everything on one sheet" joins a statement that runs over several pages and removes a repeated header only when the table appears to continue. If the figures leave the decimal mark in doubt (like 1.200), choose it under "Decimal mark". Everything happens on this device.',
   },
   extract: {
     hint: 'JPEG photos come out exactly as they are in the PDF, with no quality loss; other images as PNG. Very small ones (lines, dots) are left out. Everything happens on this device.',
@@ -1098,6 +1099,7 @@ const en: Strings = {
   result: {
     title: 'Done',
     titlePending: 'PDF made · fixes remain',
+    titleNoOutput: 'No file to download',
     titlePartial: 'Partial PDF · files from the list are missing',
     titleLossy: 'PDF made · some characters became "?"',
     titleUnchanged: 'No changes',

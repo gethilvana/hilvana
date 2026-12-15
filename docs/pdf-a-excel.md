@@ -22,8 +22,8 @@ En la web: «PDF a Excel», en Convertir. En el MCP: herramienta `pdf_to_excel`,
 | Celdas de varias líneas | Quedan en una celda, con salto de línea. |
 | Cifras | Pasan a números de verdad, con su formato: miles y decimales (`1.234,56` o `1,234.56`), moneda antes o después (`$`, `€`, `USD`), porcentajes, negativos con signo, entre paréntesis o con el menos al final. Los códigos con ceros a la izquierda y los números de más de 15 dígitos (cuentas, NIT, cédulas) se quedan como texto. |
 | Separador decimal | Se decide para todo el documento a partir de las cifras que no dejan duda (`1.234,56`, `0,5`). Si todas son ambiguas (`1.200`), se toma el punto como separador de miles. Se puede fijar con `--decimal` en la CLI o con «Separador decimal» en la web. |
-| Texto fuera de las tablas | Una línea por fila (las columnas separadas por espacios grandes van en celdas distintas). Se puede quitar con «Solo tablas» o `--tables-only`. |
-| Hojas | Una por página («Página 1»…) o una sola hoja. En una sola hoja, el encabezado de una tabla que sigue de una página a otra se pone una vez: solo se quita la primera fila de la primera tabla de una página cuando repite la de la última tabla de la página anterior y no tiene cifras, así que una fila de datos nunca se pierde. |
+| Texto fuera de las tablas | Una línea por fila (las columnas separadas por espacios grandes van en celdas distintas). Se puede quitar con «Solo tablas» o `--tables-only`. En la web, si no se detecta ninguna tabla con el texto desactivado, no se ofrece un libro vacío y se indica cómo incluir el texto. |
+| Hojas | Una por página («Página 1»…) o una sola hoja. En una sola hoja, solo se quita un encabezado repetido si las tablas son contiguas en páginas consecutivas, sin texto entre ellas, y ambas tienen señales de encabezado (por ejemplo, negrita o una columna de cifras debajo de una etiqueta). Si hay duda, se conserva la fila. |
 
 ## Límites · Limits
 

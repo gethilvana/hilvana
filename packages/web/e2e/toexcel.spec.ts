@@ -66,3 +66,30 @@ test('lets the decimal mark be chosen when the figures leave it in doubt', async
   expect(sheet).toContain('<v>1.2</v>');
   expect(sheet).toContain('<v>2.3</v>');
 });
+
+for (const [lang, label, title, warning, fallback] of [
+  ['es', 'Incluir el texto fuera de las tablas', 'Sin archivo para descargar', 'No se encontraron tablas', 'No encontré tablas'],
+  ['en', 'Include the text outside tables', 'No file to download', 'No tables were found', 'each line of text goes in a row'],
+] as const) {
+  test(`tables-only does not offer an empty workbook and explains the fallback (${lang})`, async ({ page }) => {
+    await open(page, 'toexcel', lang);
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const p = doc.addPage([612, 792]);
+    p.drawText('Synthetic plain text for Excel.', { x: 72, y: 700, font, size: 11 });
+    await addBuffers(page, [{ name: 'plain.pdf', buffer: Buffer.from(await doc.save()) }]);
+    const include = page.getByLabel(label);
+    await include.uncheck();
+    await runTool(page);
+    await expect(page.locator('#result-title')).toHaveText(title);
+    await expect(page.locator('.result .notes-warn')).toContainText(warning);
+    await expect(page.locator('.result .btn-download')).toHaveCount(0);
+
+    await include.check();
+    await runTool(page);
+    await expect(page.locator('.result')).toContainText(fallback);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.result .btn-download').click()]);
+    const xlsx = unzipSync(new Uint8Array(await readFile((await dl.path())!)));
+    expect(strFromU8(xlsx['xl/sharedStrings.xml']!)).toContain('Synthetic plain text for Excel.');
+  });
+}

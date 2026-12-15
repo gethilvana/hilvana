@@ -22,8 +22,7 @@ export interface ToExcelOptions {
   recognizedPages?: number[];
   /**
    * "page" (default): one sheet per page. "single": every page on one sheet, one table after the
-   * other; a table that repeats the header of the one before (a statement that runs over pages)
-   * leaves the repeated header out.
+   * other; omit likely repeated headers only at adjacent page boundaries.
    */
   sheets?: 'page' | 'single';
   /** Lines outside tables, one row each (default true). false keeps the tables only. */
@@ -196,6 +195,23 @@ function lineRow(l: Line): (Cell | undefined)[] {
 
 const rowKey = (row: (Cell | undefined)[]) => row.map((c) => c?.text.toLowerCase() ?? '').join('\u0001');
 
+/** Distinguish header-like rows from identical text data at a page boundary. */
+function headerSignals(rows: Block['rows'], merges: XlsxMerge[], decimal: ',' | '.' | null) {
+  const first = rows[0] ?? [];
+  const labels = first.filter((c): c is Cell => !!c && !!c.text.trim());
+  const body = rows.slice(1).filter((row) => row.some(Boolean));
+  if (!labels.length || !body.length || labels.some((c) => figureParts(c.text)) || merges.some((m) => m.row === 0)) return undefined;
+  const bold = labels.every((c) => c.bold) && body.some((r) => r.some((c) => c && !c.bold));
+  const numericColumns: number[] = [];
+  if (body.length >= 2) first.forEach((c, i) => {
+    if (c && body.every((row) => {
+      const value = row[i];
+      return value && parseFigure(value.text, decimal);
+    })) numericColumns.push(i);
+  });
+  return bold || numericColumns.length ? { bold, numericColumns } : undefined;
+}
+
 export async function pdfToExcel(bytes: Uint8Array, opts: ToExcelOptions = {}): Promise<{ bytes: Uint8Array; report: ToExcelReport }> {
   const { pages, numbers, unreadable, bodySize, margins } = await readDocument(bytes, opts);
   const lang = opts.lang ?? 'es';
@@ -222,14 +238,15 @@ export async function pdfToExcel(bytes: Uint8Array, opts: ToExcelOptions = {}): 
       const gone = new Set(t.lines);
       free = free.filter((l) => !gone.has(l));
     }
-    if (withText) for (const l of free) blocks.push({ top: l.top, kind: 'line', rows: [lineRow(l)], merges: [] });
+    // Free text is a section boundary even when the workbook excludes it.
+    for (const l of free) blocks.push({ top: l.top, kind: 'line', rows: [lineRow(l)], merges: [] });
     const big = page.pics.some((p) => p.w * p.h > page.width * page.height * 0.5);
     if (!page.items.some((i) => !isSpace(i.text)) && big) report.scannedPages.push(numbers[index]!);
     return blocks.sort((a, b) => a.top - b.top);
   });
 
   // The decimal mark: what most figures that say it use.
-  const all = perPage.flat().flatMap((b) => b.rows.flat()).filter((c): c is Cell => !!c);
+  const all = perPage.flat().filter((b) => withText || b.kind === 'table').flatMap((b) => b.rows.flat()).filter((c): c is Cell => !!c);
   let decimal: ',' | '.' | null = opts.decimal === ',' || opts.decimal === '.' ? opts.decimal : null;
   if (!decimal) {
     let comma = 0, dot = 0, groupDot = 0, groupComma = 0;
@@ -252,33 +269,41 @@ export async function pdfToExcel(bytes: Uint8Array, opts: ToExcelOptions = {}): 
   const label = lang === 'es' ? 'Página' : 'Page';
   const sheets: XlsxSheet[] = [];
   let current: XlsxSheet | undefined;
-  let lastTable: { key: string; cols: number; page: number } | undefined;
+  let lastTable: { key: string; cols: number; page: number; header: NonNullable<ReturnType<typeof headerSignals>> } | undefined;
   let lastWasTable = false;
   const start = (name: string) => { current = { name, rows: [], merges: [] }; sheets.push(current); lastTable = undefined; lastWasTable = false; };
   if (opts.sheets === 'single') start(opts.title || (lang === 'es' ? 'Tablas' : 'Tables'));
   perPage.forEach((blocks, index) => {
-    if (!blocks.length) { report.emptyPages.push(numbers[index]!); return; }
+    if (!blocks.some((b) => withText || b.kind === 'table')) {
+      report.emptyPages.push(numbers[index]!);
+      lastTable = undefined;
+      return;
+    }
     if (opts.sheets !== 'single') start(`${label} ${numbers[index]}`);
     const sheet = current!;
     for (const b of blocks) {
       let rows = b.rows, merges = b.merges;
       if (b.kind === 'table') {
         report.tables++;
-        const cols = Math.max(...rows.map((r) => r.length));
-        const key = rowKey(rows[0] ?? []);
-        // A statement that runs over pages repeats its header on each one: once is enough. Only the
-        // first table of a page that continues the last table of an earlier page, and only a row
-        // with no figures in it: a row of data is never taken for a header, even if it repeats.
-        const header = (rows[0] ?? []).every((c) => !c || !parseFigure(c.text, decimal));
-        if (opts.sheets === 'single' && lastTable && lastTable.page < index && lastTable.cols === cols && lastTable.key === key
-          && key.replace(/\u0001/g, '') && header && !merges.some((m) => m.row === 0)) {
-          rows = rows.slice(1);
-          merges = merges.map((m) => ({ ...m, row: m.row - 1 }));
-          report.repeatedHeaders++;
-          lastTable.page = index;
-        } else lastTable = { key, cols, page: index };
+        if (opts.sheets === 'single') {
+          const page = numbers[index]!;
+          const cols = Math.max(...rows.map((r) => r.length));
+          const key = rowKey(rows[0] ?? []);
+          // Matching words alone are not enough: both tables need a shared header signal.
+          const header = headerSignals(rows, merges, decimal);
+          const previous = lastTable;
+          if (header && previous && previous.page + 1 === page && previous.cols === cols && previous.key === key
+            && ((header.bold && previous.header.bold) || header.numericColumns.some((col) => previous.header.numericColumns.includes(col)))) {
+            rows = rows.slice(1);
+            merges = merges.map((m) => ({ ...m, row: m.row - 1 }));
+            report.repeatedHeaders++;
+          }
+          lastTable = header ? { key, cols, page, header } : undefined;
+        }
         if (sheet.rows.length && !(lastWasTable && rows !== b.rows)) sheet.rows.push([]);
       } else {
+        lastTable = undefined;
+        if (!withText) continue;
         if (lastWasTable) sheet.rows.push([]);
         report.textLines++;
       }

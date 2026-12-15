@@ -179,6 +179,37 @@ describe('pdfToExcel', () => {
     }
   });
 
+  it.each([true, false])('keeps repeated rows in independent sections (include text: %s)', async (text) => {
+    const doc = await PDFDocument.create({ updateMetadata: false });
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    for (const [store, region, amount] of [['A', 'Norte', '30'], ['B', 'Sur', '50']] as const) {
+      const page = doc.addPage([612, 792]);
+      page.drawText(`Bodega ${store}`, { x: 72, y: 730, size: 11, font });
+      ruled(page, font, [72, 222, 372, 522], [700, 680, 660, 640], [['Turno AM', 'Recibido', 'Norte'], ['Turno PM', region, amount], ['Cierre', region, '15']]);
+    }
+    const { bytes, report } = await pdfToExcel(await doc.save(), { sheets: 'single', text });
+    const rows = values(readXlsx(bytes)[0]!);
+    const rowsA = [['Turno AM', 'Recibido', 'Norte'], ['Turno PM', 'Norte', 30], ['Cierre', 'Norte', 15]];
+    const rowsB = [['Turno AM', 'Recibido', 'Norte'], ['Turno PM', 'Sur', 50], ['Cierre', 'Sur', 15]];
+    expect(rows).toEqual(text ? [['Bodega A'], ...rowsA, ['Bodega B'], ...rowsB] : [...rowsA, ...rowsB]);
+    expect(report.repeatedHeaders).toBe(0);
+  });
+
+  it('keeps an ambiguous text-only first row on consecutive pages without titles', async () => {
+    const doc = await PDFDocument.create({ updateMetadata: false });
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    for (const status of ['En espera', 'En tránsito']) {
+      ruled(doc.addPage([612, 792]), font, [72, 222, 372, 522], [700, 680, 660],
+        [['Turno AM', 'Recibido', 'Norte'], ['Turno PM', status, 'Sur']]);
+    }
+    const { bytes, report } = await pdfToExcel(await doc.save(), { sheets: 'single' });
+    expect(values(readXlsx(bytes)[0]!)).toEqual([
+      ['Turno AM', 'Recibido', 'Norte'], ['Turno PM', 'En espera', 'Sur'],
+      ['Turno AM', 'Recibido', 'Norte'], ['Turno PM', 'En tránsito', 'Sur'],
+    ]);
+    expect(report.repeatedHeaders).toBe(0);
+  });
+
   it('leaves text out, or figures as text, when asked', async () => {
     const tablesOnly = await pdfToExcel(await invoice(), { text: false });
     const rows = values(readXlsx(tablesOnly.bytes)[0]!);
