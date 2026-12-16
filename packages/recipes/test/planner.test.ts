@@ -9,6 +9,7 @@ import { PDFDocument } from 'pdf-lib';
  */
 const MEASURED: Record<number, string> = {
   2: 'e58e0d0c98a560d5eae9f024e8c3d15ac456f8263464f1d4a46384cf33559c9e',
+  3: 'e7678912a36e8aa477d11e2fa52fa8906873151f55e955d6635ce97957653e92',
 };
 
 const pdf = async (pages: number) => {

@@ -91,8 +91,12 @@ describe('sanitize step', { timeout: 60_000 }, () => {
     expect(res.unchanged).toBe(false);
   });
 
-  it('none of the three is offered to the integrated agent yet', () => {
-    const schema = JSON.stringify(plannerSchema());
-    for (const op of ['"crop"', '"flatten"', '"sanitize"']) expect(schema).not.toContain(op);
+  it('the three are offered to the integrated agent from prompt v3, and sanitize must name each option', () => {
+    for (const op of ['"crop"', '"flatten"', '"sanitize"']) {
+      expect(JSON.stringify(plannerSchema(2))).not.toContain(op);
+      expect(JSON.stringify(plannerSchema(3))).toContain(op);
+    }
+    const sanitize = plannerSchema(3).properties.steps.items.oneOf.find((s: any) => s.properties.op.const === 'sanitize');
+    expect(sanitize.required).toEqual(expect.arrayContaining(['javascript', 'attachments', 'links']));
   });
 });
