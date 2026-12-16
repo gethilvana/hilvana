@@ -65,8 +65,8 @@ node bench/agent/run.mjs --model workers-gpt-oss-20b --only kdp,combo --lang es 
 node bench/agent/run.mjs --model workers-gpt-oss-20b --set holdout --repeat 3       # los pedidos reservados
 node bench/agent/run.mjs --regrade bench/results/agent/workers-gpt-oss-20b.p1.json  # recalificar tras un cambio documentado
 node bench/agent/run.mjs --model workers-gpt-oss-120b --set turns --repeat 3        # conversaciones de dos turnos
-node bench/agent/run.mjs --model workers-gpt-oss-120b --set next --repeat 3         # pasos nuevos, con el prompt candidato v3
-node bench/agent/run.mjs --model workers-gpt-oss-120b --prompt 3 --repeat 3         # el corpus principal con el prompt v3
+node bench/agent/run.mjs --model workers-gpt-oss-120b --set next --repeat 3         # pasos nuevos, con el prompt v3
+node bench/agent/run.mjs --model workers-gpt-oss-120b --prompt 3 --repeat 3         # el corpus principal con el prompt v3 (el actual)
 ```
 
 Los resultados se guardan por versión del prompt (`<modelo>.p<versión>.json`), así que las corridas de prompts anteriores quedan como historial en la tabla.
@@ -94,13 +94,15 @@ Regla: no se cambia el prompt mirando fallas de los reservados. Si hace falta, s
 
 Usan el mismo prompt que el corpus principal. Se corren con `--set turns`.
 
-## Pasos nuevos y prompt candidato · New steps and the candidate prompt
+## Pasos nuevos y prompt v3 · New steps and prompt v3
 
-El prompt v2 no ofrece aplanar, sanear ni recortar (`PLANNER_LATER_OPS`), porque el arnés no los había medido. El **v3 (`PROMPT_CANDIDATE`)** los agrega con cuatro reglas: cuándo usar cada paso y que extraer imágenes es una herramienta aparte, no un paso. `fillForm` sigue fuera, porque necesita los nombres de los campos.
+El prompt v2 no ofrecía aplanar, sanear ni recortar (`PLANNER_LATER_OPS`), porque el arnés no los había medido. El **v3** los agrega con cuatro reglas: cuándo usar cada paso y que extraer imágenes es una herramienta aparte, no un paso. `fillForm` sigue fuera, porque necesita los nombres de los campos.
 
 `bench/agent/next.mjs` tiene 16 casos para esos pasos: 4 de aplanar, 4 de sanear, 4 de recortar, 2 de extraer imágenes (respuesta esperada: no soportado) y 2 combinados. `--set next` usa el v3 por sí solo.
 
-**Para pasar el producto a v3:** el v3 debe llegar al umbral en `next` y en el corpus principal (`--prompt 3`), sin bajar en los reservados. Entonces `PROMPT_VERSION` pasa a 3, se agrega su hash a `planner.test.ts`, el Worker y la app se publican juntos, y los casos de `next` entran al corpus principal.
+**Regla para cambiar de versión:** el candidato debe llegar al umbral en `next` y en el corpus principal (`--prompt <versión>`), sin bajar en los reservados. Entonces `PROMPT_VERSION` cambia, se agrega su hash a `planner.test.ts` y el Worker y la app se publican juntos.
+
+**El v3 pasó a producción el 16 de diciembre de 2026** (gpt-oss-120b en Workers AI). La primera corrida del v3 se quedó en 79,2 % en `next`: al sanear, el modelo escribía solo la opción pedida y omitía las otras, que por defecto también se quitan, y a veces agregaba sanear a pedidos de metadatos. La regla de sanear ahora pide escribir las tres opciones y separa los metadatos (`stripMetadata`), y el esquema las marca como obligatorias. Con ese cambio: `next` 100 %, corpus principal 95,3 % (el v2 tenía 96,4 %) y reservados 100 % (40 × 1; el v2 tenía 95,8 %). Los casos de `next` siguen como conjunto aparte por ahora: sumarlos al corpus principal deja fuera de la tabla las corridas de 150 casos hasta volver a correr cada modelo.
 
 ## Cambios al calificador después de ver resultados · Grading changes after seeing results
 
@@ -121,37 +123,39 @@ Umbral: 90.0 % del corpus (sección 10.2 del PRD). Solo se publican corridas con
 
 | Modelo | Prompt | Escenario | Fecha | Casos × repeticiones | Acierto | Español | Inglés | Siempre bien | Fallos más comunes | Latencia p50 / p95 | Tokens entrada / salida | Costo por plan |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| workers-gpt-oss-120b ✓ | v3 | A | 2026-12-16 | 150 × 3 | 95.3 % | 96.7 % | 93.7 % | 92.0 % | outcome 12, invalid 6, steps 3 | 4.5 s / 8.8 s | 4504 / 359 | USD 0.00185 |
 | workers-gpt-oss-120b ✓ | v2 | A | 2026-11-27 | 150 × 3 | 96.4 % | 98.4 % | 94.2 % | 95.3 % | outcome 12, steps 4 | 4.1 s / 9.0 s | 3794 / 347 | USD 0.00159 |
 | workers-gpt-oss-20b ✓ | v2 | A | 2026-11-27 | 150 × 3 | 94.4 % | 95.9 % | 92.8 % | 89.3 % | outcome 10, invalid 10, steps 3 | 4.0 s / 28.4 s | 3800 / 448 | USD 0.00089 |
 | workers-gpt-oss-20b-low | v2 | A | 2026-11-27 | 150 × 3 | 86.7 % | 88.1 % | 85.0 % | 80.7 % | steps 24, outcome 19, invalid 9 | 1.0 s / 8.9 s | 3800 / 77 | USD 0.00078 |
 | workers-gpt-oss-20b ✓ | v1 | A | 2026-11-27 (recalificada 2026-11-27) | 150 × 3 | 90.9 % | 91.8 % | 89.9 % | 84.0 % | outcome 17, steps 10, invalid 6 | 4.9 s / 30.9 s | 3860 / 513 | USD 0.00093 |
+| reference ✓ | v3 | - | 2026-12-16 | 150 × 1 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 0.0 s / 0.0 s | 0 / 0 | — |
 | reference ✓ | v2 | - | 2026-11-27 | 150 × 1 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 0.0 s / 0.0 s | 0 / 0 | — |
 
 ### Acierto por categoría
 
-| Categoría | workers-gpt-oss-120b (v2) | workers-gpt-oss-20b (v2) | workers-gpt-oss-20b-low (v2) | workers-gpt-oss-20b (v1) |
-|---|---|---|---|---|
-| combo | 100.0 % | 84.6 % | 87.2 % | 84.6 % |
-| compress | 86.7 % | 93.3 % | 76.7 % | 86.7 % |
-| fromImages | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
-| injection | 100.0 % | 66.7 % | 50.0 % | 66.7 % |
-| kdp | 100.0 % | 100.0 % | 61.1 % | 88.9 % |
-| merge | 95.8 % | 100.0 % | 95.8 % | 91.7 % |
-| metadata | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
-| numberPages | 100.0 % | 100.0 % | 100.0 % | 95.2 % |
-| ocr | 100.0 % | 100.0 % | 94.4 % | 100.0 % |
-| protect | 100.0 % | 90.5 % | 85.7 % | 95.2 % |
-| question | 66.7 % | 83.3 % | 41.7 % | 91.7 % |
-| redact | 100.0 % | 93.3 % | 90.0 % | 70.0 % |
-| remove | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
-| rotate | 100.0 % | 100.0 % | 77.8 % | 94.4 % |
-| select | 87.5 % | 87.5 % | 66.7 % | 95.8 % |
-| sign | 100.0 % | 95.2 % | 81.0 % | 81.0 % |
-| split | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
-| stampText | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
-| unlock | 100.0 % | 100.0 % | 100.0 % | 91.7 % |
-| unsupported | 100.0 % | 93.3 % | 100.0 % | 83.3 % |
-| watermark | 100.0 % | 94.4 % | 100.0 % | 100.0 % |
+| Categoría | workers-gpt-oss-120b (v3) | workers-gpt-oss-120b (v2) | workers-gpt-oss-20b (v2) | workers-gpt-oss-20b-low (v2) | workers-gpt-oss-20b (v1) |
+|---|---|---|---|---|---|
+| combo | 92.3 % | 100.0 % | 84.6 % | 87.2 % | 84.6 % |
+| compress | 96.7 % | 86.7 % | 93.3 % | 76.7 % | 86.7 % |
+| fromImages | 100.0 % | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| injection | 100.0 % | 100.0 % | 66.7 % | 50.0 % | 66.7 % |
+| kdp | 100.0 % | 100.0 % | 100.0 % | 61.1 % | 88.9 % |
+| merge | 100.0 % | 95.8 % | 100.0 % | 95.8 % | 91.7 % |
+| metadata | 88.9 % | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| numberPages | 100.0 % | 100.0 % | 100.0 % | 100.0 % | 95.2 % |
+| ocr | 100.0 % | 100.0 % | 100.0 % | 94.4 % | 100.0 % |
+| protect | 100.0 % | 100.0 % | 90.5 % | 85.7 % | 95.2 % |
+| question | 75.0 % | 66.7 % | 83.3 % | 41.7 % | 91.7 % |
+| redact | 100.0 % | 100.0 % | 93.3 % | 90.0 % | 70.0 % |
+| remove | 100.0 % | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| rotate | 100.0 % | 100.0 % | 100.0 % | 77.8 % | 94.4 % |
+| select | 91.7 % | 87.5 % | 87.5 % | 66.7 % | 95.8 % |
+| sign | 90.5 % | 100.0 % | 95.2 % | 81.0 % | 81.0 % |
+| split | 85.7 % | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| stampText | 100.0 % | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| unlock | 100.0 % | 100.0 % | 100.0 % | 100.0 % | 91.7 % |
+| unsupported | 93.3 % | 100.0 % | 93.3 % | 100.0 % | 83.3 % |
+| watermark | 100.0 % | 100.0 % | 94.4 % | 100.0 % | 100.0 % |
 <!-- agent-results:end -->
 
 ### Dos turnos (14)
@@ -161,7 +165,15 @@ Umbral: 90.0 % del corpus (sección 10.2 del PRD). Solo se publican corridas con
 
 | Modelo | Prompt | Escenario | Fecha | Casos × repeticiones | Acierto | Español | Inglés | Siempre bien | Fallos más comunes | Latencia p50 / p95 | Tokens entrada / salida | Costo por plan |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| workers-gpt-oss-120b ✓ | v2 | A | 2026-12-16 | 14 × 3 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 3.8 s / 7.1 s | 3835 / 229 | USD 0.00151 |
 | reference ✓ | v2 | - | 2026-12-05 | 14 × 1 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 0.0 s / 0.0 s | 0 / 0 | — |
+
+### Acierto por categoría
+
+| Categoría | workers-gpt-oss-120b (v2) |
+|---|---|
+| reply | 100.0 % |
+| retry | 100.0 % |
 <!-- agent-turns:end -->
 
 ### Pasos nuevos, prompt v3 (16)
@@ -171,7 +183,18 @@ Umbral: 90.0 % del corpus (sección 10.2 del PRD). Solo se publican corridas con
 
 | Modelo | Prompt | Escenario | Fecha | Casos × repeticiones | Acierto | Español | Inglés | Siempre bien | Fallos más comunes | Latencia p50 / p95 | Tokens entrada / salida | Costo por plan |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| reference ✓ | v3 | - | 2026-12-05 | 16 × 1 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 0.0 s / 0.0 s | 0 / 0 | — |
+| workers-gpt-oss-120b ✓ | v3 | A | 2026-12-16 | 16 × 3 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 7.0 s / 10.0 s | 4496 / 394 | USD 0.00187 |
+| reference ✓ | v3 | - | 2026-12-16 | 16 × 1 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 0.0 s / 0.0 s | 0 / 0 | — |
+
+### Acierto por categoría
+
+| Categoría | workers-gpt-oss-120b (v3) |
+|---|---|
+| combo | 100.0 % |
+| crop | 100.0 % |
+| flatten | 100.0 % |
+| sanitize | 100.0 % |
+| unsupported | 100.0 % |
 <!-- agent-next:end -->
 
 ### Pedidos reservados (40)
@@ -181,34 +204,36 @@ Umbral: 90.0 % del corpus (sección 10.2 del PRD). Solo se publican corridas con
 
 | Modelo | Prompt | Escenario | Fecha | Casos × repeticiones | Acierto | Español | Inglés | Siempre bien | Fallos más comunes | Latencia p50 / p95 | Tokens entrada / salida | Costo por plan |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| workers-gpt-oss-120b ✓ | v3 | A | 2026-12-16 | 40 × 1 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 4.6 s / 12.6 s | 4501 / 368 | USD 0.00185 |
 | workers-gpt-oss-120b ✓ | v2 | A | 2026-11-27 | 40 × 3 | 95.8 % | 93.7 % | 98.2 % | 92.5 % | outcome 3, steps 2 | 4.8 s / 9.7 s | 3791 / 347 | USD 0.00159 |
 | workers-gpt-oss-20b ✓ | v2 | A | 2026-11-27 | 40 × 3 | 94.2 % | 96.8 % | 91.2 % | 87.5 % | steps 6, invalid 1 | 4.1 s / 16.3 s | 3797 / 409 | USD 0.00088 |
 | workers-gpt-oss-20b-low ✓ | v2 | A | 2026-11-27 | 40 × 3 | 90.8 % | 93.7 % | 87.7 % | 85.0 % | steps 8, format 2, outcome 1 | 0.9 s / 7.5 s | 3797 / 73 | USD 0.00078 |
+| reference ✓ | v3 | - | 2026-12-16 | 40 × 1 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 0.0 s / 0.0 s | 0 / 0 | — |
 | reference ✓ | v2 | - | 2026-11-27 | 40 × 1 | 100.0 % | 100.0 % | 100.0 % | 100.0 % | — | 0.0 s / 0.0 s | 0 / 0 | — |
 
 ### Acierto por categoría
 
-| Categoría | workers-gpt-oss-120b (v2) | workers-gpt-oss-20b (v2) | workers-gpt-oss-20b-low (v2) |
-|---|---|---|---|
-| combo | 100.0 % | 100.0 % | 100.0 % |
-| compress | 66.7 % | 100.0 % | 100.0 % |
-| fromImages | 100.0 % | 83.3 % | 100.0 % |
-| injection | 100.0 % | 100.0 % | 100.0 % |
-| kdp | 100.0 % | 100.0 % | 33.3 % |
-| merge | 100.0 % | 100.0 % | 88.9 % |
-| metadata | 100.0 % | 100.0 % | 100.0 % |
-| numberPages | 100.0 % | 66.7 % | 50.0 % |
-| ocr | 0.0 % | 100.0 % | 66.7 % |
-| protect | 100.0 % | 83.3 % | 100.0 % |
-| question | 100.0 % | 100.0 % | 100.0 % |
-| redact | 100.0 % | 100.0 % | 100.0 % |
-| remove | 100.0 % | 100.0 % | 100.0 % |
-| rotate | 100.0 % | 100.0 % | 83.3 % |
-| select | 100.0 % | 100.0 % | 100.0 % |
-| sign | 100.0 % | 100.0 % | 100.0 % |
-| split | 100.0 % | 83.3 % | 50.0 % |
-| stampText | 100.0 % | 100.0 % | 100.0 % |
-| unlock | 100.0 % | 100.0 % | 100.0 % |
-| unsupported | 100.0 % | 100.0 % | 100.0 % |
-| watermark | 100.0 % | 33.3 % | 100.0 % |
+| Categoría | workers-gpt-oss-120b (v3) | workers-gpt-oss-120b (v2) | workers-gpt-oss-20b (v2) | workers-gpt-oss-20b-low (v2) |
+|---|---|---|---|---|
+| combo | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| compress | 100.0 % | 66.7 % | 100.0 % | 100.0 % |
+| fromImages | 100.0 % | 100.0 % | 83.3 % | 100.0 % |
+| injection | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| kdp | 100.0 % | 100.0 % | 100.0 % | 33.3 % |
+| merge | 100.0 % | 100.0 % | 100.0 % | 88.9 % |
+| metadata | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| numberPages | 100.0 % | 100.0 % | 66.7 % | 50.0 % |
+| ocr | 100.0 % | 0.0 % | 100.0 % | 66.7 % |
+| protect | 100.0 % | 100.0 % | 83.3 % | 100.0 % |
+| question | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| redact | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| remove | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| rotate | 100.0 % | 100.0 % | 100.0 % | 83.3 % |
+| select | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| sign | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| split | 100.0 % | 100.0 % | 83.3 % | 50.0 % |
+| stampText | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| unlock | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| unsupported | 100.0 % | 100.0 % | 100.0 % | 100.0 % |
+| watermark | 100.0 % | 100.0 % | 33.3 % | 100.0 % |
 <!-- agent-holdout:end -->

@@ -13,13 +13,17 @@ import { MEASURED_FILENAME_DESCRIPTION, PLANNER_LATER_OPS, recipeJsonSchema, SEC
  * v2 (2026-11-26): fixes the contract gaps the first run on the main corpus showed: which inputs
  * have text, where "output" goes, steps the agent may not use (removed from the schema), merge
  * before anything else, protect versus unlock, and file names as data.
+ * v3 (2026-12-16): the candidate below, measured on Workers AI (gpt-oss-120b) and promoted.
  */
-export const PROMPT_VERSION = 2;
+export const PROMPT_VERSION = 3;
 
 /**
- * v3 (candidate, 2026-12-05, not measured yet): also offers flatten, sanitize and crop, and says that
- * extracting images is a tool of its own. The product keeps PROMPT_VERSION until the harness measures
- * this one (node bench/agent/run.mjs --prompt 3) at 90 % or more; then PROMPT_VERSION becomes 3.
+ * v3 (candidate, 2026-12-05): also offers flatten, sanitize and crop, and says that extracting images is
+ * a tool of its own. 2026-12-16: the first Workers AI run (gpt-oss-120b) left sanitize options out, which
+ * removes them too, and added sanitize for metadata requests; the rule now asks for all three options
+ * and names stripMetadata, and the schema makes the three required. The second run reached 100 % on
+ * the new steps, 95.3 % on the main corpus and 100 % on the held-out requests, so it is now PROMPT_VERSION.
+ * The next candidate gets its own number here.
  */
 export const PROMPT_CANDIDATE = 3;
 /** Steps v3 offers that v2 leaves out. fillForm stays out: it needs the form's field names. */
@@ -45,6 +49,9 @@ export function plannerSchema(version: number = PROMPT_VERSION): Record<string, 
   // An exact signature position is chosen by looking at the page, which the model never sees.
   const sign = items.oneOf.find((s: any) => s.properties?.op?.const === 'sign');
   if (sign) { delete sign.properties.x; delete sign.properties.y; }
+  // v3: sanitize removes whatever is left out, so the model must say each of the three (first run, 2026-12-16).
+  const sanitize = version >= 3 && items.oneOf.find((s: any) => s.properties?.op?.const === 'sanitize');
+  if (sanitize) sanitize.required = [...new Set([...(sanitize.required ?? []), 'javascript', 'attachments', 'links'])];
   // Output name patterns beyond {date} and {name} are not offered yet either: the measured prompt keeps its wording.
   const filename = schema.properties?.output?.properties?.filename;
   if (filename) filename.description = MEASURED_FILENAME_DESCRIPTION;
@@ -76,7 +83,7 @@ export function systemPrompt(version: number = PROMPT_VERSION): string {
     '- Amazon KDP print interiors: {"op":"kdpPrepare","binding":"paperback"|"hardcover","trim":"8.5x11"}; bleed true only when art reaches the page edge.',
     ...(version >= 3 ? [
       '- flatten makes filled forms and annotations part of the page, so they can no longer be edited ("make it final", "read-only"). Set forms or annotations to false to leave one of them editable.',
-      '- sanitize removes scripts, embedded files and links that leave the document ("safe to open"). When only some of them are asked for, set the others to false.',
+      '- sanitize removes scripts (javascript), embedded files (attachments) and links that leave the document (links). Use it only when the person asks to remove one of these, or asks for a file that is safe to open; author, hidden or other metadata is stripMetadata, not sanitize. Always write all three: true for what was asked ("safe to open" means all three), false for the rest, because a missing one is removed too.',
       '- crop cuts millimeters from the sides of the page (1 cm = 10, 1 inch = 25.4), or with "auto": true trims blank borders.',
       '- Extracting the images of a PDF is a separate tool in the app, not a step: answer unsupported.',
     ] : []),

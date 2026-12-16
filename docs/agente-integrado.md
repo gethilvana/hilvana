@@ -23,7 +23,7 @@ sequenceDiagram
   W->>W: Límite por IP, tamaño del pedido
   W->>P: ¿Qué modelo toca este mes?
   P-->>W: 120b · 20b · pausa
-  W->>AI: prompt v2 + pedido
+  W->>AI: prompt v3 + pedido
   AI-->>W: {recipe | question | unsupported}
   W->>P: Suma el costo de la llamada
   W-->>N: La respuesta, sin cambios

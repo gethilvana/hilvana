@@ -65,10 +65,10 @@ describe('agent corpus', () => {
     }
   }, 60_000);
 
-  it('offers the next steps only in the candidate prompt', () => {
+  it('offers the v3 steps from v3 on, and never fillForm', () => {
     for (const op of ['"flatten"', '"sanitize"', '"crop"']) {
       expect(promptFor(PROMPT_CANDIDATE)).toContain(op);
-      expect(systemPrompt()).not.toContain(op);
+      expect(promptFor(2)).not.toContain(op);
     }
     expect(promptFor(PROMPT_CANDIDATE)).not.toContain('"fillForm"');
   });

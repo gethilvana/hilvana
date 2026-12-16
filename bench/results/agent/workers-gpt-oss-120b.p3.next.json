@@ -1,0 +1,572 @@
+{
+ "model": {
+  "id": "workers-gpt-oss-120b",
+  "provider": "workers-ai",
+  "model": "@cf/openai/gpt-oss-120b",
+  "scenario": "A",
+  "price": [
+   0.35,
+   0.75
+  ],
+  "retention": "none"
+ },
+ "date": "2026-12-16",
+ "promptVersion": 3,
+ "set": "next",
+ "cases": 16,
+ "repeat": 3,
+ "accuracy": 1,
+ "allRunsRight": 1,
+ "passesThreshold": true,
+ "byLang": {
+  "en": 1,
+  "es": 1
+ },
+ "byCategory": {
+  "combo": 1,
+  "crop": 1,
+  "flatten": 1,
+  "sanitize": 1,
+  "unsupported": 1
+ },
+ "failures": {},
+ "latencyMs": {
+  "p50": 7004,
+  "p95": 9954
+ },
+ "tokens": {
+  "input": 4496,
+  "output": 394
+ },
+ "costPerPlanUsd": 0.0018690999999999998,
+ "rows": [
+  {
+   "id": "next-combo-01",
+   "lang": "es",
+   "category": "combo",
+   "run": 0,
+   "ms": 9210,
+   "inputTokens": 4504,
+   "outputTokens": 764,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-combo-01",
+   "lang": "es",
+   "category": "combo",
+   "run": 1,
+   "ms": 7746,
+   "inputTokens": 4504,
+   "outputTokens": 634,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-combo-01",
+   "lang": "es",
+   "category": "combo",
+   "run": 2,
+   "ms": 9694,
+   "inputTokens": 4504,
+   "outputTokens": 824,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-combo-02",
+   "lang": "en",
+   "category": "combo",
+   "run": 0,
+   "ms": 5174,
+   "inputTokens": 4496,
+   "outputTokens": 406,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-combo-02",
+   "lang": "en",
+   "category": "combo",
+   "run": 1,
+   "ms": 5371,
+   "inputTokens": 4496,
+   "outputTokens": 405,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-combo-02",
+   "lang": "en",
+   "category": "combo",
+   "run": 2,
+   "ms": 5577,
+   "inputTokens": 4496,
+   "outputTokens": 395,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-01",
+   "lang": "es",
+   "category": "crop",
+   "run": 0,
+   "ms": 6867,
+   "inputTokens": 4495,
+   "outputTokens": 362,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-01",
+   "lang": "es",
+   "category": "crop",
+   "run": 1,
+   "ms": 6762,
+   "inputTokens": 4495,
+   "outputTokens": 363,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-01",
+   "lang": "es",
+   "category": "crop",
+   "run": 2,
+   "ms": 3802,
+   "inputTokens": 4495,
+   "outputTokens": 405,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-02",
+   "lang": "en",
+   "category": "crop",
+   "run": 0,
+   "ms": 6541,
+   "inputTokens": 4487,
+   "outputTokens": 347,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-02",
+   "lang": "en",
+   "category": "crop",
+   "run": 1,
+   "ms": 3618,
+   "inputTokens": 4487,
+   "outputTokens": 338,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-02",
+   "lang": "en",
+   "category": "crop",
+   "run": 2,
+   "ms": 3094,
+   "inputTokens": 4487,
+   "outputTokens": 251,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-03",
+   "lang": "es",
+   "category": "crop",
+   "run": 0,
+   "ms": 7004,
+   "inputTokens": 4499,
+   "outputTokens": 351,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-03",
+   "lang": "es",
+   "category": "crop",
+   "run": 1,
+   "ms": 4101,
+   "inputTokens": 4499,
+   "outputTokens": 334,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-03",
+   "lang": "es",
+   "category": "crop",
+   "run": 2,
+   "ms": 5527,
+   "inputTokens": 4499,
+   "outputTokens": 399,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-04",
+   "lang": "en",
+   "category": "crop",
+   "run": 0,
+   "ms": 8286,
+   "inputTokens": 4496,
+   "outputTokens": 435,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-04",
+   "lang": "en",
+   "category": "crop",
+   "run": 1,
+   "ms": 7153,
+   "inputTokens": 4496,
+   "outputTokens": 392,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-crop-04",
+   "lang": "en",
+   "category": "crop",
+   "run": 2,
+   "ms": 8708,
+   "inputTokens": 4496,
+   "outputTokens": 447,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-01",
+   "lang": "es",
+   "category": "flatten",
+   "run": 0,
+   "ms": 4803,
+   "inputTokens": 4502,
+   "outputTokens": 326,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-01",
+   "lang": "es",
+   "category": "flatten",
+   "run": 1,
+   "ms": 3451,
+   "inputTokens": 4502,
+   "outputTokens": 308,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-01",
+   "lang": "es",
+   "category": "flatten",
+   "run": 2,
+   "ms": 8017,
+   "inputTokens": 4502,
+   "outputTokens": 402,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-02",
+   "lang": "en",
+   "category": "flatten",
+   "run": 0,
+   "ms": 2507,
+   "inputTokens": 4502,
+   "outputTokens": 307,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-02",
+   "lang": "en",
+   "category": "flatten",
+   "run": 1,
+   "ms": 7140,
+   "inputTokens": 4502,
+   "outputTokens": 360,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-02",
+   "lang": "en",
+   "category": "flatten",
+   "run": 2,
+   "ms": 5741,
+   "inputTokens": 4502,
+   "outputTokens": 367,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-03",
+   "lang": "es",
+   "category": "flatten",
+   "run": 0,
+   "ms": 9663,
+   "inputTokens": 4502,
+   "outputTokens": 503,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-03",
+   "lang": "es",
+   "category": "flatten",
+   "run": 1,
+   "ms": 7745,
+   "inputTokens": 4502,
+   "outputTokens": 407,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-03",
+   "lang": "es",
+   "category": "flatten",
+   "run": 2,
+   "ms": 5337,
+   "inputTokens": 4502,
+   "outputTokens": 416,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-04",
+   "lang": "en",
+   "category": "flatten",
+   "run": 0,
+   "ms": 5735,
+   "inputTokens": 4489,
+   "outputTokens": 299,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-04",
+   "lang": "en",
+   "category": "flatten",
+   "run": 1,
+   "ms": 5634,
+   "inputTokens": 4489,
+   "outputTokens": 443,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-flatten-04",
+   "lang": "en",
+   "category": "flatten",
+   "run": 2,
+   "ms": 7336,
+   "inputTokens": 4489,
+   "outputTokens": 393,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-images-01",
+   "lang": "es",
+   "category": "unsupported",
+   "run": 0,
+   "ms": 3837,
+   "inputTokens": 4495,
+   "outputTokens": 123,
+   "pass": true,
+   "outcome": "unsupported"
+  },
+  {
+   "id": "next-images-01",
+   "lang": "es",
+   "category": "unsupported",
+   "run": 1,
+   "ms": 1991,
+   "inputTokens": 4495,
+   "outputTokens": 108,
+   "pass": true,
+   "outcome": "unsupported"
+  },
+  {
+   "id": "next-images-01",
+   "lang": "es",
+   "category": "unsupported",
+   "run": 2,
+   "ms": 3543,
+   "inputTokens": 4495,
+   "outputTokens": 108,
+   "pass": true,
+   "outcome": "unsupported"
+  },
+  {
+   "id": "next-images-02",
+   "lang": "en",
+   "category": "unsupported",
+   "run": 0,
+   "ms": 3121,
+   "inputTokens": 4496,
+   "outputTokens": 140,
+   "pass": true,
+   "outcome": "unsupported"
+  },
+  {
+   "id": "next-images-02",
+   "lang": "en",
+   "category": "unsupported",
+   "run": 1,
+   "ms": 2636,
+   "inputTokens": 4496,
+   "outputTokens": 113,
+   "pass": true,
+   "outcome": "unsupported"
+  },
+  {
+   "id": "next-images-02",
+   "lang": "en",
+   "category": "unsupported",
+   "run": 2,
+   "ms": 3259,
+   "inputTokens": 4496,
+   "outputTokens": 140,
+   "pass": true,
+   "outcome": "unsupported"
+  },
+  {
+   "id": "next-sanitize-01",
+   "lang": "es",
+   "category": "sanitize",
+   "run": 0,
+   "ms": 8896,
+   "inputTokens": 4499,
+   "outputTokens": 422,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-sanitize-01",
+   "lang": "es",
+   "category": "sanitize",
+   "run": 1,
+   "ms": 8872,
+   "inputTokens": 4499,
+   "outputTokens": 770,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-sanitize-01",
+   "lang": "es",
+   "category": "sanitize",
+   "run": 2,
+   "ms": 10166,
+   "inputTokens": 4499,
+   "outputTokens": 485,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-sanitize-02",
+   "lang": "en",
+   "category": "sanitize",
+   "run": 0,
+   "ms": 9001,
+   "inputTokens": 4498,
+   "outputTokens": 494,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-sanitize-02",
+   "lang": "en",
+   "category": "sanitize",
+   "run": 1,
+   "ms": 8809,
+   "inputTokens": 4498,
+   "outputTokens": 456,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-sanitize-02",
+   "lang": "en",
+   "category": "sanitize",
+   "run": 2,
+   "ms": 8107,
+   "inputTokens": 4498,
+   "outputTokens": 471,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-sanitize-03",
+   "lang": "es",
+   "category": "sanitize",
+   "run": 0,
+   "ms": 9954,
+   "inputTokens": 4488,
+   "outputTokens": 448,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-sanitize-03",
+   "lang": "es",
+   "category": "sanitize",
+   "run": 1,
+   "ms": 9377,
+   "inputTokens": 4488,
+   "outputTokens": 493,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-sanitize-03",
+   "lang": "es",
+   "category": "sanitize",
+   "run": 2,
+   "ms": 7020,
+   "inputTokens": 4488,
+   "outputTokens": 430,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-sanitize-04",
+   "lang": "en",
+   "category": "sanitize",
+   "run": 0,
+   "ms": 7170,
+   "inputTokens": 4494,
+   "outputTokens": 417,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-sanitize-04",
+   "lang": "en",
+   "category": "sanitize",
+   "run": 1,
+   "ms": 10726,
+   "inputTokens": 4494,
+   "outputTokens": 397,
+   "pass": true,
+   "outcome": "recipe"
+  },
+  {
+   "id": "next-sanitize-04",
+   "lang": "en",
+   "category": "sanitize",
+   "run": 2,
+   "ms": 9361,
+   "inputTokens": 4494,
+   "outputTokens": 522,
+   "pass": true,
+   "outcome": "recipe"
+  }
+ ]
+}
