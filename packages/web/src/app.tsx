@@ -688,6 +688,7 @@ export function App() {
       <Dialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} title={s.privacyTitle} closeLabel={s.close}>
         {s.privacyBody.map((p) => <p key={p}>{p}</p>)}
         {agentVisible() && <p>{s.agent.privacy}</p>}
+        <p><a class="link" href={s.privacyGuideHref}>{s.privacyGuide}</a></p>
         <p><a class="link" href={s.privacyHref}>{s.privacyPolicyRead}</a></p>
         {privacyOpen && <BrowserData s={s} />}
       </Dialog>

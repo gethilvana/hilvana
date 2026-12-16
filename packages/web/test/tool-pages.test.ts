@@ -80,6 +80,18 @@ describe('tool pages', () => {
     expect(html('comprobar-que-no-se-suben/index.html')).not.toContain('class="cta"');
   });
 
+  it('dates what the network test saw on other websites and links to its report', () => {
+    const report = '<a href="https://github.com/gethilvana/hilvana/blob/main/docs/prueba-de-red.md" rel="noopener">';
+    const es = html('comprobar-que-no-se-suben/index.html');
+    expect(es).toContain('Lo que vimos en otras dos webs (14 de diciembre de 2026)');
+    expect(es).toContain('Las webs cambian');
+    expect(es).toContain(`${report}informe de la prueba</a>`);
+    const en = html('en/check-files-stay-local/index.html');
+    expect(en).toContain('What we saw on two other websites (December 14, 2026)');
+    expect(en).toContain('Websites change');
+    expect(en).toContain(`${report}test report</a>`);
+  });
+
   it('names the main guides in the header and lists every other guide under the page', () => {
     for (const info of TOOL_PAGES) {
       for (const lang of ['es', 'en'] as const) {
@@ -103,13 +115,15 @@ describe('tool pages', () => {
     expect(html('pdf-a-word/index.html')).toContain('href="../?lang=es#/ocr"');
   });
 
-  it('keeps each page between 150 and 300 words of text', () => {
+  // The page on checking also carries the dated network test, so it may run longer.
+  it('keeps each page between 150 and 300 words of text (500 for the page on checking)', () => {
     for (const info of TOOL_PAGES) {
+      const max = info.id === 'check' ? 500 : 300;
       const md = readFileSync(new URL(`../pages/${info.file}`, import.meta.url), 'utf8');
       for (const part of md.split(/^## (?:Español|English)\s*$/m).slice(1)) {
         const words = part.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').split(/\s+/).filter((w) => /\w/.test(w)).length;
         expect(words, info.file).toBeGreaterThanOrEqual(150);
-        expect(words, info.file).toBeLessThanOrEqual(300);
+        expect(words, info.file).toBeLessThanOrEqual(max);
       }
     }
   });

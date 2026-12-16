@@ -46,6 +46,7 @@ test('explains how to check the privacy claim', async ({ page }) => {
   await open(page, 'merge');
   await page.getByRole('button', { name: 'Cómo comprobarlo' }).click();
   await expect(page.getByRole('dialog')).toContainText('pestaña Red');
+  await expect(page.getByRole('dialog').getByRole('link', { name: /Guía completa/ })).toHaveAttribute('href', './comprobar-que-no-se-suben/');
   await page.getByRole('button', { name: 'Cerrar' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
 });
