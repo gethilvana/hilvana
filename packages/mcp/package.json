@@ -44,7 +44,7 @@
     "@hilvana/core": "^0.29.19",
     "@hilvana/office": "^0.29.19",
     "@hilvana/recipes": "^0.29.19",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^4.1.0"
   }
 }
