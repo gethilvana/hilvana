@@ -3,7 +3,7 @@
  * secrets), that what it carries is a valid recipe, and that a hostile or broken link is refused.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { Recipe } from '@hilvana/recipes';
 import { strings } from '../src/i18n';
 import { TOOLS, buildRecipe, defaultOptions } from '../src/tools';
