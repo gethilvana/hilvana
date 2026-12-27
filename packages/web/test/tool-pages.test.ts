@@ -83,11 +83,11 @@ describe('tool pages', () => {
   it('dates what the network test saw on other websites and links to its report', () => {
     const report = '<a href="https://github.com/gethilvana/hilvana/blob/main/docs/prueba-de-red.md" rel="noopener">';
     const es = html('comprobar-que-no-se-suben/index.html');
-    expect(es).toContain('Lo que vimos en otras dos webs (14 de diciembre de 2026)');
+    expect(es).toContain('Lo que vimos en otras dos webs (26 de diciembre de 2026)');
     expect(es).toContain('Las webs cambian');
     expect(es).toContain(`${report}informe de la prueba</a>`);
     const en = html('en/check-files-stay-local/index.html');
-    expect(en).toContain('What we saw on two other websites (December 14, 2026)');
+    expect(en).toContain('What we saw on two other websites (December 26, 2026)');
     expect(en).toContain('Websites change');
     expect(en).toContain(`${report}test report</a>`);
   });
