@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { HeifError, annexB, hevcConfig, isHeif, readHeif } from '../src/heif';
 import { writeHeif, type WriteOptions } from './heif-writer';
 

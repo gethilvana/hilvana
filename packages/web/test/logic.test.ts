@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { Recipe } from '@hilvana/recipes';
 import { KDP_TRIMS as CORE_KDP_TRIMS, parsePageRange } from '@hilvana/core';
 import { strings } from '../src/i18n';
