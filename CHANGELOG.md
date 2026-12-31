@@ -1,6 +1,8 @@
 # Changelog
 
-## Sin publicar · Unreleased
+## 0.30.0 · 2026-12-31
+
+The first release since 0.29.18 (7 December 2026). It also carries 0.29.19, which was prepared but never published to npm. New tools: **PDF to Excel**, **Repair PDF**, **blank pages and slanted scans**, and **coloring book interiors for KDP**; the compress tool now shows the size of each level before running; OCR reads tables of figures better. As always, every tool runs on the device: nothing is uploaded.
 
 **PDF to Excel keeps every row on one sheet, and the web lets you choose the decimal mark.** With "Everything on one sheet", a table's first row was dropped as a repeated header whenever it matched the first row of the table before, even on the same page or when it was data: two tables starting with the same row lost one of them (a total of 250 came out as 150). Repeated rows are kept unless adjacent tables on consecutive pages match and both have evidence of a header, without intervening text. In the web, tables-only mode warns and offers no download when no tables are found. The web's PDF to Excel gets a **Separador decimal** / **Decimal mark** choice (the document's, comma or dot), as `--decimal` in the CLI, for figures like 1.200 that could be either.
 
@@ -37,7 +39,16 @@
 - The KDP guide page (`/interior-libro-kdp/`, `/en/kdp-book-interior/`) links to the new tool, and the tool links back to the guide.
 - The integrated agent's planner does not offer `kdpColoring` yet (`PLANNER_LATER_OPS`), so the measured prompt is unchanged; recipes, the CLI and MCP take it.
 
-## 0.29.19 · 2026-12-08
+**Also in this release.**
+
+- **OCR reads columns of figures better.** Hilvana now tells Tesseract that a page is 72 ppi, as native Tesseract sees it, instead of the scan's real resolution, which sometimes made it skip the price columns of a table. On the Spanish bench (60 pages): words 93.6 % → 97.2 %, exact numbers 85.6 % → 92.8 %, same time per page (`docs/ocr-comparativa.md`).
+- **KDP interiors with too many blank pages at the end are flagged** by the KDP check (`goals.kdp`).
+- **A damaged page that would come out blank is warned about** in Compress, Number pages, Rotate, Remove metadata and Split, instead of being lost silently. Arrange pages can save a one-page file.
+- **Web: share a saved recipe by link.** The recipe travels in the link's fragment, which the browser does not send to the server; the link carries steps and options, never file names or a signature image, and recipes with a password, certificate, form data or words to redact are not shared. Opening a link validates and shows the recipe; nothing runs until the person asks.
+- **Web assistant ("Ask in words"):** open to everyone; file names are replaced by aliases (`file-1.pdf`) by default (D19); a plan is charged only when the model gives a usable answer; a daily cap on the free pool; planner prompt v3 in production.
+- **Site:** pricing and refund pages (Hilvana Pro monthly, USD 5), Colombian consumer minimums in the terms, a page for each main tool in Spanish and English, and a page on how to check that nothing is uploaded, with the network test of 26 December 2026.
+
+## 0.29.19 · 2026-12-08 · not published, shipped in 0.30.0
 
 **A Claude plugin with the server inside, for Anthropic's plugin directory.** The directory refuses a plugin whose command downloads and runs a package (`npx hilvana-mcp`), so each release now also publishes a self-contained plugin to the `plugin` branch.
 
