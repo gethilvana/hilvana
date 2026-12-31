@@ -1,5 +1,5 @@
 // Hilvana MCP server, bundled for the Claude plugin. Source: https://github.com/gethilvana/hilvana
-// Version 0.29.19. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
+// Version 0.30.0. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
 // packages/office/dist/libreoffice.js
 /**
 * Optional high-fidelity engine: uses a LibreOffice installation on the same machine.

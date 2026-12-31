@@ -1,6 +1,6 @@
 // Hilvana MCP server, bundled for the Claude plugin. Source: https://github.com/gethilvana/hilvana
-// Version 0.29.19. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
-import { t as __commonJSMin } from "./rolldown-runtime-CJWe10dn.mjs";
+// Version 0.30.0. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
+import { t as __commonJSMin } from "./rolldown-runtime-BozFWXSe.mjs";
 import { createRequire } from "module";
 
 // node_modules/json-schema-traverse/index.js
@@ -4200,11 +4200,12 @@ var ec = [
 	,
 	"no callback",
 	"invalid UTF-8 data",
-	"extra field too long",
+	"invalid extra field",
 	"date not in range 1980-2099",
 	"filename too long",
 	"stream finishing",
-	"invalid zip data"
+	"invalid zip data",
+	"comment too long"
 ];
 var err = function(ind, msg, nt) {
 	var e = new Error(msg || ec[ind]);
@@ -4214,11 +4215,11 @@ var err = function(ind, msg, nt) {
 	return e;
 };
 var inflt = function(dat, st, buf, dict) {
-	var sl = dat.length, dl = dict ? dict.length : 0;
-	if (!sl || st.f && !st.l) return buf || new u8(0);
-	var noBuf = !buf;
-	var resize = noBuf || st.i != 2;
-	var noSt = st.i;
+	var sl = dat.length, dl = dict ? dict.length : 0, tbts = sl * 8;
+	var noBuf = !buf, fst = st.i;
+	var resize = noBuf || fst != 2;
+	var final = st.f || 0, pos = st.p || 0, bt = st.b || 0, lm = st.l, dm = st.d, lbt = st.m, dbt = st.n;
+	if (!sl || final && !lm) return noBuf ? new u8(0) : buf.subarray(0, st.b || 0);
 	if (noBuf) buf = new u8(sl * 3);
 	var cbuf = function(l) {
 		var bl = buf.length;
@@ -4228,8 +4229,6 @@ var inflt = function(dat, st, buf, dict) {
 			buf = nbuf;
 		}
 	};
-	var final = st.f || 0, pos = st.p || 0, bt = st.b || 0, lm = st.l, dm = st.d, lbt = st.m, dbt = st.n;
-	var tbts = sl * 8;
 	do {
 		if (!lm) {
 			final = bits(dat, pos, 1);
@@ -4238,11 +4237,11 @@ var inflt = function(dat, st, buf, dict) {
 			if (!type) {
 				var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t = s + l;
 				if (t > sl) {
-					if (noSt) err(0);
+					if (fst) err(0);
 					break;
 				}
 				if (resize) cbuf(bt + l);
-				buf.set(dat.subarray(s, t), bt);
+				buf.set(dat.subarray(s, Math.min(t, s + buf.length - bt)), bt);
 				st.b = bt += l, st.p = pos = t * 8, st.f = final;
 				continue;
 			} else if (type == 1) lm = flrm, dm = fdrm, lbt = 9, dbt = 5;
@@ -4276,7 +4275,7 @@ var inflt = function(dat, st, buf, dict) {
 				dm = hMap(dt, dbt, 1);
 			} else err(1);
 			if (pos > tbts) {
-				if (noSt) err(0);
+				if (fst) err(0);
 				break;
 			}
 		}
@@ -4287,7 +4286,7 @@ var inflt = function(dat, st, buf, dict) {
 			var c = lm[bits16(dat, pos) & lms], sym = c >> 4;
 			pos += c & 15;
 			if (pos > tbts) {
-				if (noSt) err(0);
+				if (fst) err(0);
 				break;
 			}
 			if (!c) err(2);
@@ -4311,7 +4310,7 @@ var inflt = function(dat, st, buf, dict) {
 					dt += bits16(dat, pos) & (1 << b) - 1, pos += b;
 				}
 				if (pos > tbts) {
-					if (noSt) err(0);
+					if (fst) err(0);
 					break;
 				}
 				if (resize) cbuf(bt + 131072);
@@ -4326,7 +4325,7 @@ var inflt = function(dat, st, buf, dict) {
 		}
 		st.l = lm, st.p = lpos, st.b = bt, st.f = final;
 		if (lm) final = 1, st.m = lbt, st.d = dm, st.n = dbt;
-	} while (!final);
+	} while (!final && (resize || bt < buf.length));
 	return bt != buf.length && noBuf ? slc(buf, 0, bt) : buf.subarray(0, bt);
 };
 var wbits = function(d, p, v) {
@@ -4350,13 +4349,10 @@ var hTree = function(d, mb) {
 	});
 	var s = t.length;
 	var t2 = t.slice();
-	if (!s) return {
-		t: et,
-		l: 0
-	};
-	if (s == 1) {
-		var v = new u8(t[0].s + 1);
-		v[t[0].s] = 1;
+	if (s <= 1) {
+		var c = s && t[0].s;
+		var v = new u8(c + 1);
+		v[c] = 1;
 		return {
 			t: v,
 			l: 1
@@ -4464,7 +4460,7 @@ var clen = function(cf, cl) {
 var wfblk = function(out, pos, dat) {
 	var s = dat.length;
 	var o = shft(pos + 2);
-	out[o] = s & 255;
+	out[o] = s;
 	out[o + 1] = s >> 8;
 	out[o + 2] = out[o] ^ 255;
 	out[o + 3] = out[o + 1] ^ 255;
@@ -4536,11 +4532,11 @@ var deo = /*#__PURE__*/ new i32([
 ]);
 var et = /*#__PURE__*/ new u8(0);
 var dflt = function(dat, lvl, plvl, pre, post, st) {
-	var s = st.z || dat.length;
+	var s = st.z == null ? dat.length : st.z;
 	var o = new u8(pre + s + 5 * (1 + Math.ceil(s / 7e3)) + post);
 	var w = o.subarray(pre, o.length - post);
 	var lst = st.l;
-	var pos = (st.r || 0) & 7;
+	var pos = (st.r || 0) & 7, wi = st.w || 0;
 	if (lvl) {
 		if (pos) w[0] = st.r >> 3;
 		var opt = deo[lvl - 1];
@@ -4553,7 +4549,7 @@ var dflt = function(dat, lvl, plvl, pre, post, st) {
 		};
 		var syms = new i32(25e3);
 		var lf = new u16(288), df = new u16(32);
-		var lc_1 = 0, eb = 0, i = st.i || 0, li = 0, wi = st.w || 0, bs = 0;
+		var lc_1 = 0, eb = 0, i = st.i || 0, li = 0, bs = wi;
 		for (; i + 2 < s; ++i) {
 			var hv = hsh(i);
 			var imod = i & 32767, pimod = head[hv];
@@ -4614,10 +4610,11 @@ var dflt = function(dat, lvl, plvl, pre, post, st) {
 		if (!lst) {
 			st.r = pos & 7 | w[pos / 8 | 0] << 3;
 			pos -= 7;
-			st.h = head, st.p = prev, st.i = i, st.w = wi;
+			st.h = head, st.p = prev, st.i = i;
 		}
 	} else {
-		for (var i = st.w || 0; i < s + lst; i += 65535) {
+		var z = Math.max(s, wi + lst);
+		for (var i = wi; i < z; i += 65535) {
 			var e = i + 65535;
 			if (e >= s) {
 				w[pos / 8 | 0] = lst;
@@ -4702,6 +4699,9 @@ var b8 = function(d, b) {
 var wbytes = function(d, b, v) {
 	for (; v; ++b) d[b] = v, v >>>= 8;
 };
+var wbytes8 = function(d, b, v) {
+	for (; v; ++b) v -= d[b] = v % 256, v /= 256;
+};
 var gzs = function(d) {
 	if (d[0] != 31 || d[1] != 139 || d[2] != 8) err(6, "invalid gzip data");
 	var flg = d[3];
@@ -4738,13 +4738,61 @@ var zls = function(d, dict) {
 function deflateSync(data, opts) {
 	return dopt(data, opts || {}, 0, 0);
 }
+/**
+* Streaming DEFLATE decompression
+*/
+var Inflate = /* @__PURE__ */ function() {
+	function Inflate(opts, cb) {
+		if (typeof opts == "function") cb = opts, opts = {};
+		this.ondata = cb;
+		var dict = opts && opts.dictionary && opts.dictionary.subarray(-32768);
+		this.s = {
+			i: 0,
+			b: dict ? dict.length : 0
+		};
+		this.o = new u8(32768);
+		this.p = new u8(0);
+		if (dict) this.o.set(dict);
+	}
+	Inflate.prototype.e = function(c) {
+		if (!this.ondata) err(5);
+		if (this.d) err(4);
+		if (!this.p.length) this.p = c;
+		else if (c.length) {
+			var n = new u8(this.p.length + c.length);
+			n.set(this.p), n.set(c, this.p.length), this.p = n;
+		}
+	};
+	Inflate.prototype.c = function(final) {
+		this.s.i = +(this.d = final || false);
+		var bts = this.s.b;
+		var dt = inflt(this.p, this.s, this.o);
+		this.ondata(slc(dt, bts, this.s.b), this.d);
+		this.o = new u8(dt.buffer, dt.byteOffset);
+		if (this.s.b > 262144) {
+			var w = this.o.subarray(this.s.b - 32768, this.s.b);
+			if (this.o.length > 0xfffff) this.o = new u8(524288);
+			this.o.set(w), this.s.b = 32768;
+		}
+		this.p = slc(this.p, this.s.p / 8 | 0), this.s.p &= 7;
+	};
+	/**
+	* Pushes a chunk to be inflated
+	* @param chunk The chunk to push
+	* @param final Whether this is the final chunk
+	*/
+	Inflate.prototype.push = function(chunk, final) {
+		this.e(chunk), this.c(final);
+	};
+	return Inflate;
+}();
 function inflateSync(data, opts) {
 	return inflt(data, { i: 2 }, opts && opts.out, opts && opts.dictionary);
 }
 function gunzipSync(data, opts) {
-	var st = gzs(data);
-	if (st + 8 > data.length) err(6, "invalid gzip data");
-	return inflt(data.subarray(st, -8), { i: 2 }, opts && opts.out || new u8(gzl(data)), opts && opts.dictionary);
+	var st = gzs(data), sc = data.length - st - 8, su = gzl(data);
+	if (sc < 0 || su > sc * 1032) err(6, "invalid gzip data");
+	return inflt(data.subarray(st, -8), { i: 2 }, opts && opts.out || new u8(su), opts && opts.dictionary);
 }
 /**
 * Compress data with Zlib
@@ -4823,7 +4871,7 @@ function strToU8(str, latin1) {
 		var c = str.charCodeAt(i);
 		if (c < 128 || latin1) w(c);
 		else if (c < 2048) w(192 | c >> 6), w(128 | c & 63);
-		else if (c > 55295 && c < 57344) c = 65536 + (c & 0xffc00) | str.charCodeAt(++i) & 1023, w(240 | c >> 18), w(128 | c >> 12 & 63), w(128 | c >> 6 & 63), w(128 | c & 63);
+		else if (c > 55295 && c < 57344) c = 65536 + ((c & 1023) << 10) | str.charCodeAt(++i) & 1023, w(240 | c >> 18), w(128 | c >> 12 & 63), w(128 | c >> 6 & 63), w(128 | c & 63);
 		else w(224 | c >> 12), w(128 | c >> 6 & 63), w(128 | c & 63);
 	}
 	return slc(ar, 0, ai);
@@ -4850,29 +4898,35 @@ function strFromU8(dat, latin1) {
 var slzh = function(d, b) {
 	return b + 30 + b2(d, b + 26) + b2(d, b + 28);
 };
-var zh = function(d, b, z) {
-	var fnl = b2(d, b + 28), efl = b2(d, b + 30), fn = strFromU8(d.subarray(b + 46, b + 46 + fnl), !(b2(d, b + 8) & 2048)), es = b + 46 + fnl;
-	var _a = z64hs(d, es, efl, z, b4(d, b + 20), b4(d, b + 24), b4(d, b + 42)), sc = _a[0], su = _a[1], off = _a[2];
+var dzs = function(d, u, c) {
+	return u ? strFromU8(d) : c ? c(d) : strFromU8(d, true);
+};
+var rzd = function(e) {
+	return new Date((e >> 25) + 1980, (e >> 21 & 15) - 1, e >> 16 & 31, e >> 11 & 31, e >> 5 & 63, (e & 31) << 1);
+};
+var zh = function(d, b, c) {
+	var fnl = b2(d, b + 28), efl = b2(d, b + 30), fn = dzs(d.subarray(b + 46, b + 46 + fnl), b2(d, b + 8) & 2048, c), es = b + 46 + fnl;
+	var _a = z64hs(d, es, efl, b4(d, b + 20), b4(d, b + 24), b4(d, b + 42)), sc = _a[0], su = _a[1], off = _a[2];
 	return [
 		b2(d, b + 10),
+		rzd(b4(d, b + 12)),
 		sc,
 		su,
 		fn,
 		es + efl + b2(d, b + 32),
+		b4(d, b + 38),
 		off
 	];
 };
-var z64hs = function(d, b, l, z, sc, su, off) {
+var z64hs = function(d, b, l, sc, su, off) {
 	var nsc = sc == 0xffffffff, nsu = su == 0xffffffff, noff = off == 0xffffffff, e = b + l;
-	var nf = nsc + nsu + noff;
-	if (z && nf) {
+	if (nsc + nsu + noff) {
 		for (; b + 4 < e; b += 4 + b2(d, b + 2)) if (b2(d, b) == 1) return [
 			nsc ? b8(d, b + 4 + 8 * nsu) : sc,
 			nsu ? b8(d, b + 4) : su,
 			noff ? b8(d, b + 4 + 8 * (nsu + nsc)) : off,
 			1
 		];
-		if (z < 2) err(13);
 	}
 	return [
 		sc,
@@ -4885,37 +4939,53 @@ var exfl = function(ex) {
 	var le = 0;
 	if (ex) for (var k in ex) {
 		var l = ex[k].length;
-		if (l > 65535) err(9);
 		le += l + 4;
 	}
+	if (le > 65535) err(9);
 	return le;
 };
+var z64es = function(su, sc, lh) {
+	return Math.max(su, sc, lh) > 0xffffffff ? lh < 0 ? 20 : 28 : 0;
+};
 var wzh = function(d, b, f, fn, u, c, ce, co) {
-	var fl = fn.length, ex = f.extra, col = co && co.length;
-	var exl = exfl(ex);
-	wbytes(d, b, ce != null ? 33639248 : 67324752), b += 4;
-	if (ce != null) d[b++] = 20, d[b++] = f.os;
+	var fl = fn.length, col = co && co.length;
+	var ex = f.extra, su = f.size;
+	if (ex && ex[1]) err(9);
+	wbytes(d, b, ce >= 0 ? 33639248 : 67324752), b += 4;
+	if (ce >= 0) d[b++] = 20, d[b++] = f.os;
 	d[b] = 20, b += 2;
 	d[b++] = f.flag << 1 | (c < 0 && 8), d[b++] = u && 8;
-	d[b++] = f.compression & 255, d[b++] = f.compression >> 8;
+	d[b++] = f.compression, d[b++] = f.compression >> 8;
 	var dt = new Date(f.mtime == null ? Date.now() : f.mtime), y = dt.getFullYear() - 1980;
 	if (y < 0 || y > 119) err(10);
 	wbytes(d, b, y << 25 | dt.getMonth() + 1 << 21 | dt.getDate() << 16 | dt.getHours() << 11 | dt.getMinutes() << 5 | dt.getSeconds() >> 1), b += 4;
-	if (c != -1) {
+	if (c >= 0) {
+		var z64s = z64es(su, c, ce);
+		if (z64s) {
+			var z64e = new u8(z64s - 4);
+			ex = mrg(ex || {}, { 1: z64e });
+			wbytes8(z64e, 0, su);
+			wbytes8(z64e, 8, c);
+			if (ce >= 0) {
+				wbytes8(z64e, 16, ce);
+				ce = 0xffffffff;
+			}
+			su = c = 0xffffffff;
+		}
 		wbytes(d, b, f.crc);
-		wbytes(d, b + 4, c < 0 ? -c - 2 : c);
-		wbytes(d, b + 8, f.size);
+		wbytes(d, b + 4, c);
+		wbytes(d, b + 8, su);
 	}
 	wbytes(d, b + 12, fl);
-	wbytes(d, b + 14, exl), b += 16;
-	if (ce != null) {
+	wbytes(d, b + 14, exfl(ex)), b += 16;
+	if (ce >= 0) {
 		wbytes(d, b, col);
 		wbytes(d, b + 6, f.attrs);
 		wbytes(d, b + 10, ce), b += 14;
 	}
 	d.set(fn, b);
 	b += fl;
-	if (exl) for (var k in ex) {
+	for (var k in ex) {
 		var exf = ex[k], l = exf.length;
 		wbytes(d, b, +k);
 		wbytes(d, b + 2, l);
@@ -4924,7 +4994,23 @@ var wzh = function(d, b, f, fn, u, c, ce, co) {
 	if (col) d.set(co, b), b += col;
 	return b;
 };
-var wzf = function(o, b, c, d, e) {
+var zfl = function(c, e) {
+	return c > 65535 || e > 0xffffffff ? 98 : 22;
+};
+var wzf = function(o, b, p, c, d, e) {
+	if (c > 65535 || e > 0xffffffff) {
+		wbytes(o, b, 0x6064b50);
+		o[b + 4] = 44;
+		o[b + 12] = o[b + 14] = 45;
+		wbytes8(o, b + 24, c);
+		wbytes8(o, b + 32, c);
+		wbytes8(o, b + 40, d);
+		wbytes8(o, b + 48, e);
+		wbytes(o, b + 56, 0x7064b50);
+		wbytes8(o, b + 64, b + p);
+		o[b + 72] = 1;
+		c = 65535, d = e = 0xffffffff, b += 76;
+	}
 	wbytes(o, b, 0x6054b50);
 	wbytes(o, b + 8, c);
 	wbytes(o, b + 10, c);
@@ -4940,7 +5026,7 @@ var wzf = function(o, b, c, d, e) {
 */
 function zipSync(data, opts) {
 	if (!opts) opts = {};
-	var r = {};
+	var r = Object.create(null);
 	var files = [];
 	fltn(data, "", r, opts);
 	var o = 0;
@@ -4949,9 +5035,10 @@ function zipSync(data, opts) {
 		var _a = r[fn], file = _a[0], p = _a[1];
 		var compression = p.level == 0 ? 0 : 8;
 		var f = strToU8(fn), s = f.length;
-		var com = p.comment, m = com && strToU8(com), ms = m && m.length;
+		var com = p.comment, m = com && strToU8(com), ms = m ? m.length : 0;
 		var exl = exfl(p.extra);
 		if (s > 65535) err(11);
+		if (ms > 65535) err(15);
 		var d = compression ? deflateSync(file, p) : file, l = d.length;
 		var c = crc();
 		c.p(file);
@@ -4965,18 +5052,17 @@ function zipSync(data, opts) {
 			o,
 			compression
 		}));
-		o += 30 + s + exl + l;
-		tot += 76 + 2 * (s + exl) + (ms || 0) + l;
+		var linc = 30 + s + exl + z64es(file.length, l, -1) + l;
+		tot += linc + 46 + s + exl + z64es(file.length, l, o) + ms;
+		o += linc;
 	}
-	var out = new u8(tot + 22), oe = o, cdl = tot - o;
+	var out = new u8(tot + zfl(files.length, o)), oe = o, cdl = tot - o;
 	for (var i = 0; i < files.length; ++i) {
 		var f = files[i];
-		wzh(out, f.o, f, f.f, f.u, f.c.length);
-		var badd = 30 + f.f.length + exfl(f.extra);
-		out.set(f.c, f.o + badd);
-		wzh(out, o, f, f.f, f.u, f.c.length, f.o, f.m), o += 16 + badd + (f.m ? f.m.length : 0);
+		out.set(f.c, wzh(out, f.o, f, f.f, f.u, f.c.length, -1));
+		o = wzh(out, o, f, f.f, f.u, f.c.length, f.o, f.m);
 	}
-	wzf(out, o, files.length, cdl, oe);
+	wzf(out, o, 0, files.length, cdl, oe);
 	return out;
 }
 /**
@@ -4987,34 +5073,37 @@ function zipSync(data, opts) {
 * @returns The decompressed files
 */
 function unzipSync(data, opts) {
-	var files = {};
-	var e = data.length - 22;
-	for (; b4(data, e) != 0x6054b50; --e) if (!e || data.length - e > 65558) err(13);
+	var files = Object.create(null);
+	var l = data.length;
+	var e = l - 22;
+	for (; b4(data, e) != 0x6054b50; --e) if (e < 0 || l - e > 65558) err(13);
 	var c = b2(data, e + 8);
-	if (!c) return {};
 	var o = b4(data, e + 16);
-	var z = b4(data, e - 20) == 0x7064b50;
-	if (z) {
-		var ze = b4(data, e - 12);
-		z = b4(data, ze) == 0x6064b50;
-		if (z) {
+	if (b4(data, e - 20) == 0x7064b50) {
+		var ze = b8(data, e - 12);
+		if (b4(data, ze) == 0x6064b50) {
 			c = b4(data, ze + 32);
-			o = b4(data, ze + 48);
+			o = b8(data, ze + 48);
 		}
 	}
+	if (!c) return files;
 	var fltr = opts && opts.filter;
+	var fnd = opts && opts.filenameDecoder;
 	for (var i = 0; i < c; ++i) {
-		var _a = zh(data, o, z), c_2 = _a[0], sc = _a[1], su = _a[2], fn = _a[3], no = _a[4], b = slzh(data, _a[5]);
+		var _a = zh(data, o, fnd), c_1 = _a[0], mtm = _a[1], sc = _a[2], su = _a[3], fn = _a[4], no = _a[5], ea = _a[6], b = slzh(data, _a[7]);
 		o = no;
+		if (o > l || b + sc > l || c_1 == 8 && su > sc * 1032) err(13);
 		if (!fltr || fltr({
 			name: fn,
+			compression: c_1,
+			mtime: mtm,
+			attrs: ea,
 			size: sc,
-			originalSize: su,
-			compression: c_2
+			originalSize: su
 		})) {
-			if (!c_2) files[fn] = slc(data, b, b + sc);
-			else if (c_2 == 8) files[fn] = inflateSync(data.subarray(b, b + sc), { out: new u8(su) });
-			else err(14, "unknown compression type " + c_2);
+			if (!c_1) files[fn] = slc(data, b, b + sc);
+			else if (c_1 == 8) files[fn] = inflateSync(data.subarray(b, b + sc), { out: new u8(su) });
+			else err(14, "unknown compression type " + c_1);
 		}
 	}
 	return files;
@@ -7072,4 +7161,4 @@ var require_jpeg_js = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	};
 }));
 
-export { unzipSync as a, zlibSync as c, strToU8 as i, require_pako as l, gunzipSync as n, unzlibSync as o, strFromU8 as r, zipSync as s, require_jpeg_js as t, require_json_schema_traverse as u };
+export { strToU8 as a, zipSync as c, require_json_schema_traverse as d, strFromU8 as i, zlibSync as l, Inflate as n, unzipSync as o, gunzipSync as r, unzlibSync as s, require_jpeg_js as t, require_pako as u };

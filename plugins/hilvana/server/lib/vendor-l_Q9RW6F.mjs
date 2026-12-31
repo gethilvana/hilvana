@@ -1,9 +1,9 @@
 // Hilvana MCP server, bundled for the Claude plugin. Source: https://github.com/gethilvana/hilvana
-// Version 0.29.19. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
-import { t as __commonJSMin } from "./rolldown-runtime-CJWe10dn.mjs";
-import { n as require_build$1, t as require_cjs } from "./vendor-B_ZqXpa2.mjs";
-import { n as require_utils, r as require_build$2 } from "./vendor-B-3TXn8m.mjs";
-import { n as require_sha1, t as require_sha2 } from "./vendor-CQt76TiD.mjs";
+// Version 0.30.0. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
+import { t as __commonJSMin } from "./rolldown-runtime-BozFWXSe.mjs";
+import { n as require_build$1, t as require_cjs } from "./vendor-DXip1pjN.mjs";
+import { n as require_utils, r as require_build$2 } from "./vendor-Cjma1TNb.mjs";
+import { n as require_sha1, t as require_sha2 } from "./vendor-Dd3UJmt4.mjs";
 
 // node_modules/pkijs/build/index.js
 /*!

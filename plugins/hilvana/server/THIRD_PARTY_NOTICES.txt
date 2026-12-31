@@ -1,8 +1,8 @@
-Hilvana MCP server 0.29.19: libraries bundled into lib/.
+Hilvana MCP server 0.30.0: libraries bundled into lib/.
 Fonts carry their own licenses in assets/fonts/<family>/.
 
 ========================================================================
-@fontsource/arimo 5.3.0 (OFL-1.1)
+@fontsource/arimo 5.3.1 (OFL-1.1)
 ========================================================================
 
 Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo) Arimo-Italic[wght].ttf: Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo)
@@ -100,7 +100,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
-@fontsource/caladea 5.3.0 (OFL-1.1)
+@fontsource/caladea 5.3.1 (OFL-1.1)
 ========================================================================
 
 Copyright 2012 The Caladea Project Authors (https://github.com/huertatipografica/Caladea) Caladea-Italic.ttf: Copyright 2012 The Caladea Project Authors (https://github.com/huertatipografica/Caladea) Caladea-Bold.ttf: Copyright 2012 The Caladea Project Authors (https://github.com/huertatipografica/Caladea) Caladea-BoldItalic.ttf: Copyright 2012 The Caladea Project Authors (https://github.com/huertatipografica/Caladea)
@@ -198,7 +198,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
-@fontsource/carlito 5.3.0 (OFL-1.1)
+@fontsource/carlito 5.3.1 (OFL-1.1)
 ========================================================================
 
 Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito) Carlito-Italic.ttf: Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito) Carlito-Bold.ttf: Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito) Carlito-BoldItalic.ttf: Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito)
@@ -296,7 +296,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
-@fontsource/cousine 5.3.0 (OFL-1.1)
+@fontsource/cousine 5.3.1 (OFL-1.1)
 ========================================================================
 
 Copyright 2026 The Cousine Project Authors (https://github.com/googlefonts/cousine) Cousine-Italic.ttf: Copyright 2026 The Cousine Project Authors (https://github.com/googlefonts/cousine) Cousine-Bold.ttf: Copyright 2026 The Cousine Project Authors (https://github.com/googlefonts/cousine) Cousine-BoldItalic.ttf: Copyright 2026 The Cousine Project Authors (https://github.com/googlefonts/cousine)
@@ -394,7 +394,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
-@fontsource/noto-sans-symbols-2 5.3.0 (OFL-1.1)
+@fontsource/noto-sans-symbols-2 5.3.1 (OFL-1.1)
 ========================================================================
 
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts/symbols)
@@ -492,7 +492,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
-@fontsource/tinos 5.3.0 (OFL-1.1)
+@fontsource/tinos 5.3.1 (OFL-1.1)
 ========================================================================
 
 Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos) Tinos-Italic.ttf: Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos) Tinos-Bold.ttf: Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos) Tinos-BoldItalic.ttf: Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos)
@@ -796,7 +796,7 @@ Apache License
    limitations under the License.
 
 ========================================================================
-@libpdf/core 0.5.3 (MIT)
+@libpdf/core 0.5.4 (MIT)
 ========================================================================
 
 MIT License
@@ -1808,7 +1808,7 @@ The complete list of contributors can be found at:
 - https://github.com/garycourt/uri-js/graphs/contributors
 
 ========================================================================
-fflate 0.8.3 (MIT)
+fflate 0.8.4 (MIT)
 ========================================================================
 
 MIT License

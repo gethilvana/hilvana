@@ -1,9 +1,9 @@
 // Hilvana MCP server, bundled for the Claude plugin. Source: https://github.com/gethilvana/hilvana
-// Version 0.29.19. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
-import { a as __toCommonJS, t as __commonJSMin } from "./rolldown-runtime-CJWe10dn.mjs";
-import { n as tslib_es6_exports, t as init_tslib_es6 } from "./vendor-2IocD4ol.mjs";
-import { a as require_UPNG, o as require_lib } from "./vendor-B_ZqXpa2.mjs";
-import { l as require_pako } from "./vendor-DTVh2zRX.mjs";
+// Version 0.30.0. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
+import { a as __requireESM, t as __commonJSMin } from "./rolldown-runtime-BozFWXSe.mjs";
+import { n as tslib_es6_exports, t as init_tslib_es6 } from "./vendor-DxUlE5a2.mjs";
+import { a as require_UPNG, o as require_lib } from "./vendor-DXip1pjN.mjs";
+import { u as require_pako } from "./vendor-Cgpte7Rl.mjs";
 
 // node_modules/pdf-lib/cjs/utils/base64.js
 var require_base64 = /* @__PURE__ */ __commonJSMin(((exports) => {
@@ -953,7 +953,7 @@ var require_Cache = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/utils/index.js
 var require_utils$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	tslib_1.__exportStar(require_arrays(), exports);
 	tslib_1.__exportStar(require_async(), exports);
 	tslib_1.__exportStar(require_strings(), exports);
@@ -977,7 +977,7 @@ var require_utils$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_errors$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.MissingKeywordError = exports.MissingPDFHeaderError = exports.StalledParserError = exports.UnbalancedParenthesisError = exports.PDFStreamParsingError = exports.PDFInvalidObjectParsingError = exports.PDFObjectParsingError = exports.NextByteAssertionError = exports.PDFParsingError = exports.NumberParsingError = exports.MissingTfOperatorError = exports.MissingDAEntryError = exports.MultiSelectValueError = exports.InvalidAcroFieldValueError = exports.IndexOutOfBoundsError = exports.CorruptPageTreeError = exports.InvalidTargetIndexError = exports.InvalidPDFDateStringError = exports.PDFArrayIsNotRectangleError = exports.PageEmbeddingMismatchedContextError = exports.UnrecognizedStreamTypeError = exports.MissingPageContentsEmbeddingError = exports.MissingCatalogError = exports.ReparseError = exports.UnsupportedEncodingError = exports.UnexpectedObjectTypeError = exports.PrivateConstructorError = exports.MethodNotImplementedError = void 0;
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var utils_1 = require_utils$1();
 	var MethodNotImplementedError = function(_super) {
 		tslib_1.__extends(MethodNotImplementedError, _super);
@@ -1355,7 +1355,7 @@ var require_CharCodes = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/document/PDFHeader.js
 var require_PDFHeader = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var CharCodes_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports)).__importDefault(require_CharCodes());
+	var CharCodes_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports)).__importDefault(require_CharCodes());
 	var utils_1 = require_utils$1();
 	var PDFHeader = function() {
 		function PDFHeader(major, minor) {
@@ -1421,7 +1421,7 @@ var require_PDFObject = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFNumber.js
 var require_PDFNumber = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var index_1 = require_utils$1();
 	var PDFNumber = function(_super) {
 		tslib_1.__extends(PDFNumber, _super);
@@ -1462,7 +1462,7 @@ var require_PDFNumber = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFArray.js
 var require_PDFArray = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFNumber_1 = tslib_1.__importDefault(require_PDFNumber());
 	var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
@@ -1575,7 +1575,7 @@ var require_PDFArray = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFBool.js
 var require_PDFBool = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
@@ -1628,7 +1628,7 @@ var require_PDFBool = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_Delimiters = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.IsDelimiter = void 0;
-	var CharCodes_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports)).__importDefault(require_CharCodes());
+	var CharCodes_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports)).__importDefault(require_CharCodes());
 	exports.IsDelimiter = /* @__PURE__ */ new Uint8Array(256);
 	exports.IsDelimiter[CharCodes_1.default.LeftParen] = 1;
 	exports.IsDelimiter[CharCodes_1.default.RightParen] = 1;
@@ -1646,7 +1646,7 @@ var require_Delimiters = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_Whitespace = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.IsWhitespace = void 0;
-	var CharCodes_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports)).__importDefault(require_CharCodes());
+	var CharCodes_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports)).__importDefault(require_CharCodes());
 	exports.IsWhitespace = /* @__PURE__ */ new Uint8Array(256);
 	exports.IsWhitespace[CharCodes_1.default.Null] = 1;
 	exports.IsWhitespace[CharCodes_1.default.Tab] = 1;
@@ -1660,7 +1660,7 @@ var require_Whitespace = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_Irregular = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.IsIrregular = void 0;
-	var CharCodes_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports)).__importDefault(require_CharCodes());
+	var CharCodes_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports)).__importDefault(require_CharCodes());
 	var Delimiters_1 = require_Delimiters();
 	var Whitespace_1 = require_Whitespace();
 	exports.IsIrregular = /* @__PURE__ */ new Uint8Array(256);
@@ -1671,7 +1671,7 @@ var require_Irregular = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFName.js
 var require_PDFName = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
@@ -1793,7 +1793,7 @@ var require_PDFName = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFNull.js
 var require_PDFNull = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
 	var PDFNull = function(_super) {
@@ -1828,7 +1828,7 @@ var require_PDFNull = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFDict.js
 var require_PDFDict = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFNull_1 = tslib_1.__importDefault(require_PDFNull());
 	var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
@@ -1954,7 +1954,7 @@ var require_PDFDict = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFStream.js
 var require_PDFStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFNumber_1 = tslib_1.__importDefault(require_PDFNumber());
@@ -2029,7 +2029,7 @@ var require_PDFStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFRawStream.js
 var require_PDFRawStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFStream_1 = tslib_1.__importDefault(require_PDFStream());
 	var utils_1 = require_utils$1();
 	var PDFRawStream = function(_super) {
@@ -2065,7 +2065,7 @@ var require_PDFRawStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFRef.js
 var require_PDFRef = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
 	var utils_1 = require_utils$1();
@@ -2113,7 +2113,7 @@ var require_PDFRef = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/operators/PDFOperator.js
 var require_PDFOperator = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
 	var utils_1 = require_utils$1();
@@ -2249,7 +2249,7 @@ var require_PDFOperatorNames = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/structures/PDFFlateStream.js
 var require_PDFFlateStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var pako_1 = tslib_1.__importDefault(require_pako());
 	var errors_1 = require_errors$1();
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -2285,7 +2285,7 @@ var require_PDFFlateStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/structures/PDFContentStream.js
 var require_PDFContentStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFFlateStream_1 = tslib_1.__importDefault(require_PDFFlateStream());
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
 	var PDFContentStream = function(_super) {
@@ -2366,7 +2366,7 @@ var require_rng = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/PDFContext.js
 var require_PDFContext = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var pako_1 = tslib_1.__importDefault(require_pako());
 	var PDFHeader_1 = tslib_1.__importDefault(require_PDFHeader());
 	var errors_1 = require_errors$1();
@@ -2536,7 +2536,7 @@ var require_PDFContext = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/structures/PDFPageLeaf.js
 var require_PDFPageLeaf = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
 	var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -2727,7 +2727,7 @@ var require_PDFPageLeaf = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/PDFObjectCopier.js
 var require_PDFObjectCopier = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
 	var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -2831,7 +2831,7 @@ var require_PDFObjectCopier = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/document/PDFCrossRefSection.js
 var require_PDFCrossRefSection = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFRef_1 = tslib_1.__importDefault(require_PDFRef());
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
 	var utils_1 = require_utils$1();
@@ -2966,7 +2966,7 @@ var require_PDFCrossRefSection = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/document/PDFTrailer.js
 var require_PDFTrailer = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var CharCodes_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports)).__importDefault(require_CharCodes());
+	var CharCodes_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports)).__importDefault(require_CharCodes());
 	var utils_1 = require_utils$1();
 	var PDFTrailer = function() {
 		function PDFTrailer(lastXRefOffset) {
@@ -3010,7 +3010,7 @@ var require_PDFTrailer = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/document/PDFTrailerDict.js
 var require_PDFTrailerDict = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var CharCodes_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports)).__importDefault(require_CharCodes());
+	var CharCodes_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports)).__importDefault(require_CharCodes());
 	var PDFTrailerDict = function() {
 		function PDFTrailerDict(dict) {
 			this.dict = dict;
@@ -3045,7 +3045,7 @@ var require_PDFTrailerDict = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/structures/PDFObjectStream.js
 var require_PDFObjectStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFNumber_1 = tslib_1.__importDefault(require_PDFNumber());
 	var PDFFlateStream_1 = tslib_1.__importDefault(require_PDFFlateStream());
@@ -3121,7 +3121,7 @@ var require_PDFObjectStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/writers/PDFWriter.js
 var require_PDFWriter = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFCrossRefSection_1 = tslib_1.__importDefault(require_PDFCrossRefSection());
 	var PDFHeader_1 = tslib_1.__importDefault(require_PDFHeader());
 	var PDFTrailer_1 = tslib_1.__importDefault(require_PDFTrailer());
@@ -3272,7 +3272,7 @@ var require_PDFWriter = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFInvalidObject.js
 var require_PDFInvalidObject = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFInvalidObject = function(_super) {
 		tslib_1.__extends(PDFInvalidObject, _super);
 		function PDFInvalidObject(data) {
@@ -3306,7 +3306,7 @@ var require_PDFInvalidObject = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_PDFCrossRefStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.EntryType = void 0;
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFRef_1 = tslib_1.__importDefault(require_PDFRef());
 	var PDFFlateStream_1 = tslib_1.__importDefault(require_PDFFlateStream());
@@ -3502,7 +3502,7 @@ var require_PDFCrossRefStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/writers/PDFStreamWriter.js
 var require_PDFStreamWriter = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFHeader_1 = tslib_1.__importDefault(require_PDFHeader());
 	var PDFTrailer_1 = tslib_1.__importDefault(require_PDFTrailer());
 	var PDFInvalidObject_1 = tslib_1.__importDefault(require_PDFInvalidObject());
@@ -3619,7 +3619,7 @@ var require_PDFStreamWriter = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFHexString.js
 var require_PDFHexString = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
 	var utils_1 = require_utils$1();
@@ -3691,7 +3691,7 @@ var require_PDFHexString = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js
 var require_StandardFontEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var standard_fonts_1 = require_lib();
 	var PDFHexString_1 = tslib_1.__importDefault(require_PDFHexString());
 	var utils_1 = require_utils$1();
@@ -3854,7 +3854,7 @@ var require_FontFlags = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/objects/PDFString.js
 var require_PDFString = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
 	var utils_1 = require_utils$1();
@@ -3950,7 +3950,7 @@ var require_PDFString = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/embedders/CustomFontEmbedder.js
 var require_CustomFontEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var CMap_1 = require_CMap();
 	var FontFlags_1 = require_FontFlags();
 	var PDFHexString_1 = tslib_1.__importDefault(require_PDFHexString());
@@ -4177,7 +4177,7 @@ var require_CustomFontEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/embedders/CustomFontSubsetEmbedder.js
 var require_CustomFontSubsetEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var CustomFontEmbedder_1 = tslib_1.__importDefault(require_CustomFontEmbedder());
 	var PDFHexString_1 = tslib_1.__importDefault(require_PDFHexString());
 	var utils_1 = require_utils$1();
@@ -4252,7 +4252,7 @@ var require_CustomFontSubsetEmbedder = /* @__PURE__ */ __commonJSMin(((exports) 
 var require_FileEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.AFRelationship = void 0;
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFString_1 = tslib_1.__importDefault(require_PDFString());
 	var PDFHexString_1 = tslib_1.__importDefault(require_PDFHexString());
 	(function(AFRelationship) {
@@ -4314,7 +4314,7 @@ var require_FileEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/embedders/JpegEmbedder.js
 var require_JpegEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var MARKERS = [
 		65472,
 		65473,
@@ -4424,7 +4424,7 @@ var require_JpegEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_png = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.PNG = exports.PngType = void 0;
-	var upng_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports)).__importDefault(require_UPNG());
+	var upng_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports)).__importDefault(require_UPNG());
 	var getImageType = function(ctype) {
 		if (ctype === 0) return PngType.Greyscale;
 		if (ctype === 2) return PngType.Truecolour;
@@ -4485,7 +4485,7 @@ var require_png = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/embedders/PngEmbedder.js
 var require_PngEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var png_1 = require_png();
 	/**
 	* A note of thanks to the developers of https://github.com/foliojs/pdfkit, as
@@ -4640,7 +4640,7 @@ var require_Stream = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/streams/DecodeStream.js
 var require_DecodeStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var Stream_1 = tslib_1.__importDefault(require_Stream());
 	var emptyBuffer = /* @__PURE__ */ new Uint8Array(0);
@@ -4750,7 +4750,7 @@ var require_DecodeStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/streams/Ascii85Stream.js
 var require_Ascii85Stream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var DecodeStream_1 = tslib_1.__importDefault(require_DecodeStream());
 	var isSpace = function(ch) {
 		return ch === 32 || ch === 9 || ch === 13 || ch === 10;
@@ -4813,7 +4813,7 @@ var require_Ascii85Stream = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/streams/AsciiHexStream.js
 var require_AsciiHexStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var AsciiHexStream = function(_super) {
 		tslib_1.__extends(AsciiHexStream, _super);
 		function AsciiHexStream(stream, maybeLength) {
@@ -4863,7 +4863,7 @@ var require_AsciiHexStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/streams/FlateStream.js
 var require_FlateStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var DecodeStream_1 = tslib_1.__importDefault(require_DecodeStream());
 	var codeLenCodeMap = new Int32Array([
 		16,
@@ -5690,7 +5690,7 @@ var require_FlateStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/streams/LZWStream.js
 var require_LZWStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var LZWStream = function(_super) {
 		tslib_1.__extends(LZWStream, _super);
 		function LZWStream(stream, maybeLength, earlyChange) {
@@ -5808,7 +5808,7 @@ var require_LZWStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/streams/RunLengthStream.js
 var require_RunLengthStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var RunLengthStream = function(_super) {
 		tslib_1.__extends(RunLengthStream, _super);
 		function RunLengthStream(stream, maybeLength) {
@@ -5850,7 +5850,7 @@ var require_RunLengthStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_decode = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.decodePDFRawStream = void 0;
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
 	var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
@@ -5892,7 +5892,7 @@ var require_decode = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/embedders/PDFPageEmbedder.js
 var require_PDFPageEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var PDFNumber_1 = tslib_1.__importDefault(require_PDFNumber());
 	var PDFRawStream_1 = tslib_1.__importDefault(require_PDFRawStream());
@@ -5986,7 +5986,7 @@ var require_PDFPageEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_ViewerPreferences = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.Duplex = exports.PrintScaling = exports.ReadingDirection = exports.NonFullScreenPageMode = void 0;
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
 	var PDFBool_1 = tslib_1.__importDefault(require_PDFBool());
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -6480,7 +6480,7 @@ var require_ViewerPreferences = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroField.js
 var require_PDFAcroField = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
 	var PDFString_1 = tslib_1.__importDefault(require_PDFString());
 	var PDFHexString_1 = tslib_1.__importDefault(require_PDFHexString());
@@ -6601,7 +6601,7 @@ var require_PDFAcroField = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/annotation/BorderStyle.js
 var require_BorderStyle = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFNumber_1 = tslib_1.__importDefault(require_PDFNumber());
 	var BorderStyle = function() {
@@ -6631,7 +6631,7 @@ var require_BorderStyle = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/annotation/PDFAnnotation.js
 var require_PDFAnnotation = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFStream_1 = tslib_1.__importDefault(require_PDFStream());
@@ -6757,7 +6757,7 @@ var require_PDFAnnotation = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/annotation/AppearanceCharacteristics.js
 var require_AppearanceCharacteristics = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFNumber_1 = tslib_1.__importDefault(require_PDFNumber());
 	var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
@@ -6860,7 +6860,7 @@ var require_AppearanceCharacteristics = /* @__PURE__ */ __commonJSMin(((exports)
 // node_modules/pdf-lib/cjs/core/annotation/PDFWidgetAnnotation.js
 var require_PDFWidgetAnnotation = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFRef_1 = tslib_1.__importDefault(require_PDFRef());
@@ -6958,7 +6958,7 @@ var require_PDFWidgetAnnotation = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroTerminal.js
 var require_PDFAcroTerminal = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFAcroField_1 = tslib_1.__importDefault(require_PDFAcroField());
@@ -7015,7 +7015,7 @@ var require_PDFAcroTerminal = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroButton.js
 var require_PDFAcroButton = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFString_1 = tslib_1.__importDefault(require_PDFString());
 	var PDFHexString_1 = tslib_1.__importDefault(require_PDFHexString());
 	var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
@@ -7098,7 +7098,7 @@ var require_PDFAcroButton = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroCheckBox.js
 var require_PDFAcroCheckBox = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFAcroButton_1 = tslib_1.__importDefault(require_PDFAcroButton());
 	var errors_1 = require_errors$1();
@@ -7291,7 +7291,7 @@ var require_flags$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroChoice.js
 var require_PDFAcroChoice = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFAcroTerminal_1 = tslib_1.__importDefault(require_PDFAcroTerminal());
 	var PDFHexString_1 = tslib_1.__importDefault(require_PDFHexString());
 	var PDFString_1 = tslib_1.__importDefault(require_PDFString());
@@ -7403,7 +7403,7 @@ var require_PDFAcroChoice = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroComboBox.js
 var require_PDFAcroComboBox = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFAcroChoice_1 = tslib_1.__importDefault(require_PDFAcroChoice());
 	var flags_1 = require_flags$1();
 	var PDFAcroComboBox = function(_super) {
@@ -7430,7 +7430,7 @@ var require_PDFAcroComboBox = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroNonTerminal.js
 var require_PDFAcroNonTerminal = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFAcroNonTerminal = function(_super) {
 		tslib_1.__extends(PDFAcroNonTerminal, _super);
@@ -7464,7 +7464,7 @@ var require_PDFAcroNonTerminal = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroSignature.js
 var require_PDFAcroSignature = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFAcroSignature = function(_super) {
 		tslib_1.__extends(PDFAcroSignature, _super);
 		function PDFAcroSignature() {
@@ -7481,7 +7481,7 @@ var require_PDFAcroSignature = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroText.js
 var require_PDFAcroText = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFNumber_1 = tslib_1.__importDefault(require_PDFNumber());
 	var PDFString_1 = tslib_1.__importDefault(require_PDFString());
 	var PDFHexString_1 = tslib_1.__importDefault(require_PDFHexString());
@@ -7544,7 +7544,7 @@ var require_PDFAcroText = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroPushButton.js
 var require_PDFAcroPushButton = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFAcroButton_1 = tslib_1.__importDefault(require_PDFAcroButton());
 	var flags_1 = require_flags$1();
 	var PDFAcroPushButton = function(_super) {
@@ -7571,7 +7571,7 @@ var require_PDFAcroPushButton = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroRadioButton.js
 var require_PDFAcroRadioButton = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFAcroButton_1 = tslib_1.__importDefault(require_PDFAcroButton());
 	var flags_1 = require_flags$1();
@@ -7624,7 +7624,7 @@ var require_PDFAcroRadioButton = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroListBox.js
 var require_PDFAcroListBox = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFAcroListBox = function(_super) {
 		tslib_1.__extends(PDFAcroListBox, _super);
 		function PDFAcroListBox() {
@@ -7649,7 +7649,7 @@ var require_PDFAcroListBox = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_utils = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.createPDFAcroField = exports.createPDFAcroFields = void 0;
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFNumber_1 = tslib_1.__importDefault(require_PDFNumber());
 	var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -7732,7 +7732,7 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/PDFAcroForm.js
 var require_PDFAcroForm = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
 	var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -7804,7 +7804,7 @@ var require_PDFAcroForm = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/acroform/index.js
 var require_acroform = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFAcroButton_1 = require_PDFAcroButton();
 	Object.defineProperty(exports, "PDFAcroButton", {
 		enumerable: true,
@@ -7903,7 +7903,7 @@ var require_acroform = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/structures/PDFCatalog.js
 var require_PDFCatalog = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var acroform_1 = require_acroform();
@@ -7981,7 +7981,7 @@ var require_PDFCatalog = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/structures/PDFPageTree.js
 var require_PDFPageTree = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
 	var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -8126,7 +8126,7 @@ var require_PDFPageTree = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_Numeric = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.IsNumeric = exports.IsNumericPrefix = exports.IsDigit = void 0;
-	var CharCodes_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports)).__importDefault(require_CharCodes());
+	var CharCodes_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports)).__importDefault(require_CharCodes());
 	exports.IsDigit = /* @__PURE__ */ new Uint8Array(256);
 	exports.IsDigit[CharCodes_1.default.Zero] = 1;
 	exports.IsDigit[CharCodes_1.default.One] = 1;
@@ -8149,7 +8149,7 @@ var require_Numeric = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/parser/BaseParser.js
 var require_BaseParser = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
 	var Numeric_1 = require_Numeric();
@@ -8240,7 +8240,7 @@ var require_BaseParser = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/parser/ByteStream.js
 var require_ByteStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var decode_1 = require_decode();
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
@@ -8307,7 +8307,7 @@ var require_ByteStream = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_Keywords = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.Keywords = void 0;
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
 	var Space = CharCodes_1.default.Space;
 	var CarriageReturn = CharCodes_1.default.CarriageReturn;
@@ -8423,7 +8423,7 @@ var require_Keywords = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/parser/PDFObjectParser.js
 var require_PDFObjectParser = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
 	var PDFBool_1 = tslib_1.__importDefault(require_PDFBool());
@@ -8598,7 +8598,7 @@ var require_PDFObjectParser = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/parser/PDFObjectStreamParser.js
 var require_PDFObjectStreamParser = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
 	var PDFNumber_1 = tslib_1.__importDefault(require_PDFNumber());
@@ -8675,7 +8675,7 @@ var require_PDFObjectStreamParser = /* @__PURE__ */ __commonJSMin(((exports) => 
 // node_modules/pdf-lib/cjs/core/parser/PDFXRefStreamParser.js
 var require_PDFXRefStreamParser = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors$1();
 	var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
 	var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -8759,7 +8759,7 @@ var require_PDFXRefStreamParser = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/parser/PDFParser.js
 var require_PDFParser = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFCrossRefSection_1 = tslib_1.__importDefault(require_PDFCrossRefSection());
 	var PDFHeader_1 = tslib_1.__importDefault(require_PDFHeader());
 	var PDFTrailer_1 = tslib_1.__importDefault(require_PDFTrailer());
@@ -9163,7 +9163,7 @@ var require_flags = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/annotation/index.js
 var require_annotation = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFAnnotation_1 = require_PDFAnnotation();
 	Object.defineProperty(exports, "PDFAnnotation", {
 		enumerable: true,
@@ -9191,7 +9191,7 @@ var require_annotation = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/index.js
 var require_core = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	tslib_1.__exportStar(require_errors$1(), exports);
 	var CharCodes_1 = require_CharCodes();
 	Object.defineProperty(exports, "CharCodes", {
@@ -10320,7 +10320,7 @@ var require_svgPath = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_operations = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.drawOptionList = exports.drawTextField = exports.drawTextLines = exports.drawButton = exports.drawRadioButton = exports.drawCheckBox = exports.rotateInPlace = exports.drawCheckMark = exports.drawSvgPath = exports.drawEllipse = exports.drawEllipsePath = exports.drawRectangle = exports.drawLine = exports.drawPage = exports.drawImage = exports.drawLinesOfText = exports.drawText = void 0;
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var colors_1 = require_colors();
 	var operators_1 = require_operators();
 	var rotations_1 = require_rotations();
@@ -10725,7 +10725,7 @@ var require_operations = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_errors = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.InvalidMaxLengthError = exports.ExceededMaxLengthError = exports.CombedTextLayoutError = exports.RichTextFieldReadError = exports.FieldExistsAsNonTerminalError = exports.InvalidFieldNamePartError = exports.FieldAlreadyExistsError = exports.MissingOnValueCheckError = exports.UnexpectedFieldTypeError = exports.NoSuchFieldError = exports.RemovePageFromEmptyDocumentError = exports.ForeignPageError = exports.FontkitNotRegisteredError = exports.EncryptedPDFError = void 0;
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var EncryptedPDFError = function(_super) {
 		tslib_1.__extends(EncryptedPDFError, _super);
 		function EncryptedPDFError() {
@@ -11091,7 +11091,7 @@ var require_layout = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_appearances = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.defaultOptionListAppearanceProvider = exports.defaultDropdownAppearanceProvider = exports.defaultTextFieldAppearanceProvider = exports.defaultButtonAppearanceProvider = exports.defaultRadioGroupAppearanceProvider = exports.defaultCheckBoxAppearanceProvider = exports.normalizeAppearance = void 0;
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var operations_1 = require_operations();
 	var colors_1 = require_colors();
 	var rotations_1 = require_rotations();
@@ -11484,7 +11484,7 @@ var require_appearances = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/PDFEmbeddedPage.js
 var require_PDFEmbeddedPage = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFDocument_1 = tslib_1.__importDefault(require_PDFDocument());
 	var core_1 = require_core();
 	var utils_1 = require_utils$1();
@@ -11584,7 +11584,7 @@ var require_PDFEmbeddedPage = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/PDFFont.js
 var require_PDFFont = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFDocument_1 = tslib_1.__importDefault(require_PDFDocument());
 	var core_1 = require_core();
 	var utils_1 = require_utils$1();
@@ -11720,7 +11720,7 @@ var require_PDFFont = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/PDFImage.js
 var require_PDFImage = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFDocument_1 = tslib_1.__importDefault(require_PDFDocument());
 	var core_1 = require_core();
 	var utils_1 = require_utils$1();
@@ -11859,14 +11859,14 @@ var require_alignment = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/image/index.js
 var require_image = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	(init_tslib_es6(), __toCommonJS(tslib_es6_exports)).__exportStar(require_alignment(), exports);
+	(init_tslib_es6(), __requireESM(tslib_es6_exports)).__exportStar(require_alignment(), exports);
 }));
 
 // node_modules/pdf-lib/cjs/api/form/PDFField.js
 var require_PDFField = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.assertFieldAppearanceOptions = void 0;
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFDocument_1 = tslib_1.__importDefault(require_PDFDocument());
 	var colors_1 = require_colors();
 	var rotations_1 = require_rotations();
@@ -12229,7 +12229,7 @@ var require_PDFField = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/form/PDFCheckBox.js
 var require_PDFCheckBox = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
 	var appearances_1 = require_appearances();
 	var colors_1 = require_colors();
@@ -12453,7 +12453,7 @@ var require_PDFCheckBox = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/form/PDFDropdown.js
 var require_PDFDropdown = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
 	var PDFFont_1 = tslib_1.__importDefault(require_PDFFont());
 	var PDFField_1 = tslib_1.__importStar(require_PDFField());
@@ -12999,7 +12999,7 @@ var require_PDFDropdown = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/form/PDFOptionList.js
 var require_PDFOptionList = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
 	var PDFFont_1 = tslib_1.__importDefault(require_PDFFont());
 	var PDFField_1 = tslib_1.__importStar(require_PDFField());
@@ -13466,7 +13466,7 @@ var require_PDFOptionList = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/form/PDFRadioGroup.js
 var require_PDFRadioGroup = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
 	var PDFField_1 = tslib_1.__importStar(require_PDFField());
 	var appearances_1 = require_appearances();
@@ -13831,7 +13831,7 @@ var require_PDFRadioGroup = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/form/PDFSignature.js
 var require_PDFSignature = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFField_1 = tslib_1.__importDefault(require_PDFField());
 	var core_1 = require_core();
 	var utils_1 = require_utils$1();
@@ -13876,7 +13876,7 @@ var require_PDFSignature = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/form/PDFTextField.js
 var require_PDFTextField = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
 	var PDFFont_1 = tslib_1.__importDefault(require_PDFFont());
 	var PDFField_1 = tslib_1.__importStar(require_PDFField());
@@ -14598,7 +14598,7 @@ var require_StandardFonts = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/form/PDFForm.js
 var require_PDFForm = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFDocument_1 = tslib_1.__importDefault(require_PDFDocument());
 	var PDFButton_1 = tslib_1.__importDefault(require_PDFButton());
 	var PDFCheckBox_1 = tslib_1.__importDefault(require_PDFCheckBox());
@@ -15343,7 +15343,7 @@ var require_PDFDocumentOptions = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/PDFEmbeddedFile.js
 var require_PDFEmbeddedFile = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var core_1 = require_core();
 	/**
 	* Represents a file that has been embedded in a [[PDFDocument]].
@@ -15421,7 +15421,7 @@ var require_PDFEmbeddedFile = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/PDFJavaScript.js
 var require_PDFJavaScript = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var core_1 = require_core();
 	/**
 	* Represents JavaScript that has been embedded in a [[PDFDocument]].
@@ -15490,7 +15490,7 @@ var require_PDFJavaScript = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/core/embedders/JavaScriptEmbedder.js
 var require_JavaScriptEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFHexString_1 = tslib_1.__importDefault(require_PDFHexString());
 	var JavaScriptEmbedder = function() {
 		function JavaScriptEmbedder(script, scriptName) {
@@ -15524,7 +15524,7 @@ var require_JavaScriptEmbedder = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/PDFDocument.js
 var require_PDFDocument = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var errors_1 = require_errors();
 	var PDFEmbeddedPage_1 = tslib_1.__importDefault(require_PDFEmbeddedPage());
 	var PDFFont_1 = tslib_1.__importDefault(require_PDFFont());
@@ -16887,7 +16887,7 @@ var require_PDFPageOptions = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/PDFPage.js
 var require_PDFPage = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var colors_1 = require_colors();
 	var operations_1 = require_operations();
 	var operators_1 = require_operators();
@@ -18304,7 +18304,7 @@ var require_PDFPage = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/form/PDFButton.js
 var require_PDFButton = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
 	var PDFFont_1 = tslib_1.__importDefault(require_PDFFont());
 	var alignment_1 = require_alignment();
@@ -18514,7 +18514,7 @@ var require_PDFButton = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/form/index.js
 var require_form = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	(init_tslib_es6(), __toCommonJS(tslib_es6_exports)).__exportStar(require_appearances(), exports);
+	(init_tslib_es6(), __requireESM(tslib_es6_exports)).__exportStar(require_appearances(), exports);
 	var PDFButton_1 = require_PDFButton();
 	Object.defineProperty(exports, "PDFButton", {
 		enumerable: true,
@@ -18583,7 +18583,7 @@ var require_form = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/text/index.js
 var require_text = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	tslib_1.__exportStar(require_alignment$1(), exports);
 	tslib_1.__exportStar(require_layout(), exports);
 }));
@@ -18591,7 +18591,7 @@ var require_text = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/api/index.js
 var require_api = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	tslib_1.__exportStar(require_form(), exports);
 	tslib_1.__exportStar(require_text(), exports);
 	tslib_1.__exportStar(require_colors(), exports);
@@ -18657,7 +18657,7 @@ var require_types = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/pdf-lib/cjs/index.js
 var require_cjs = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+	var tslib_1 = (init_tslib_es6(), __requireESM(tslib_es6_exports));
 	tslib_1.__exportStar(require_api(), exports);
 	tslib_1.__exportStar(require_core(), exports);
 	tslib_1.__exportStar(require_types(), exports);

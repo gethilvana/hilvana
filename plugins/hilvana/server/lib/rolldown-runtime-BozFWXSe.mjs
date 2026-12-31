@@ -1,5 +1,5 @@
 // Hilvana MCP server, bundled for the Claude plugin. Source: https://github.com/gethilvana/hilvana
-// Version 0.29.19. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
+// Version 0.30.0. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
 import { createRequire } from "node:module";
 
 // \0rolldown/runtime.js
@@ -50,6 +50,16 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 	enumerable: true
 }) : target, mod));
 var __toCommonJS = (mod) => __hasOwnProp.call(mod, "module.exports") ? mod["module.exports"] : __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var __requireESM = /* @__PURE__ */ (() => {
+	var cache = new WeakMap();
+	return (mod) => {
+		var value = cache.get(mod);
+		if (value) return value;
+		value = __toCommonJS(mod);
+		cache.set(mod, value);
+		return value;
+	};
+})();
 var __require = /* #__PURE__ */ (() => createRequire(import.meta.url))();
 
-export { __toCommonJS as a, __require as i, __esmMin as n, __toESM as o, __exportAll as r, __commonJSMin as t };
+export { __requireESM as a, __require as i, __esmMin as n, __toESM as o, __exportAll as r, __commonJSMin as t };

@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 // Hilvana MCP server, bundled for the Claude plugin. Source: https://github.com/gethilvana/hilvana
-// Version 0.29.19. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
-import { o as __toESM, r as __exportAll } from "./rolldown-runtime-CJWe10dn.mjs";
-import { C as toJSONSchema, S as unknown, b as string, c as array, d as discriminatedUnion, g as object, h as number, l as boolean, o as _enum, p as literal, x as union$1, y as record } from "./vendor-wfytYfe8.mjs";
+// Version 0.30.0. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
+import { o as __toESM, r as __exportAll } from "./rolldown-runtime-BozFWXSe.mjs";
+import { C as toJSONSchema, S as unknown, b as string, c as array, d as discriminatedUnion, g as object, h as number, l as boolean, o as _enum, p as literal, x as union$1, y as record } from "./vendor-CFjWzU03.mjs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { a as StdioServerTransport, i as ResourceTemplate, r as McpServer } from "./vendor-DaheQ_os.mjs";
+import { a as StdioServerTransport, i as ResourceTemplate, r as McpServer } from "./vendor-Beq-zP7I.mjs";
 import { promises } from "node:fs";
 import os from "node:os";
 import { createRequire } from "node:module";
-import { t as require_cjs } from "./vendor-oxbPVDRN.mjs";
-import { i as require_fontkit_umd, o as require_lib, r as require_lib$1 } from "./vendor-B_ZqXpa2.mjs";
-import { a as unzipSync, c as zlibSync, i as strToU8, n as gunzipSync, o as unzlibSync, r as strFromU8, s as zipSync, t as require_jpeg_js } from "./vendor-DTVh2zRX.mjs";
+import { t as require_cjs } from "./vendor-GOS1hna7.mjs";
+import { i as require_fontkit_umd, o as require_lib, r as require_lib$1 } from "./vendor-DXip1pjN.mjs";
+import { a as strToU8, c as zipSync, i as strFromU8, l as zlibSync, n as Inflate, o as unzipSync, r as gunzipSync, s as unzlibSync, t as require_jpeg_js } from "./vendor-Cgpte7Rl.mjs";
 
 // packages/mcp/dist/fsguard.js
 /**
@@ -642,7 +642,7 @@ let forceFallback = false;
 const isNode$1 = typeof process === "object" && typeof process.versions === "object" && !!process.versions.node;
 async function loadMoz() {
 	try {
-		const mod = await import("./vendor-DaheQ_os.mjs").then((n) => n.n);
+		const mod = await import("./vendor-Beq-zP7I.mjs").then((n) => n.n);
 		if (isNode$1) {
 			const [{ readFile }, { createRequire }] = await Promise.all([import("node:fs/promises"), import("node:module")]);
 			const assets = process.env.HILVANA_ASSETS;
@@ -879,7 +879,7 @@ const TEXT_AND_LOSSLESS = /* @__PURE__ */ new Set([
 	"/RunLengthDecode",
 	"/RL"
 ]);
-function filters(dict) {
+function filters$1(dict) {
 	const f = dict.get(import_cjs.PDFName.of("Filter"));
 	if (f instanceof import_cjs.PDFName) return [f.asString()];
 	if (f instanceof import_cjs.PDFArray) return f.asArray().map((x) => x instanceof import_cjs.PDFName ? x.asString() : "?");
@@ -889,28 +889,28 @@ function filters(dict) {
 *  Handles chains (ReportLab writes page content as [/ASCII85Decode /FlateDecode]): Flate, LZW, ASCII85,
 *  ASCIIHex and RunLength, with PNG predictors on Flate and LZW. Image codecs (DCT, JPX, JBIG2, CCITT) are not. */
 function decodeStream(s) {
-	return decodeFilters(s, filters(s.dict).length);
+	return decodeFilters(s, filters$1(s.dict).length);
 }
 /**
 * The JPEG bytes of an image whose last filter is DCTDecode, with any text or lossless filters around
 * them undone ([/ASCII85Decode /DCTDecode] as ReportLab writes it). Undefined for any other image.
 */
 function jpegBytes(s) {
-	const f = filters(s.dict);
+	const f = filters$1(s.dict);
 	if (!f.length || f[f.length - 1] !== "/DCTDecode" && f[f.length - 1] !== "/DCT") return void 0;
 	if (!f.slice(0, -1).every((x) => TEXT_AND_LOSSLESS.has(x))) return void 0;
 	return decodeFilters(s, f.length - 1);
 }
 /** True when decodeStream can undo every filter of the stream (raw pixels for an image). */
 function decodable(s) {
-	return filters(s.dict).every((x) => TEXT_AND_LOSSLESS.has(x));
+	return filters$1(s.dict).every((x) => TEXT_AND_LOSSLESS.has(x));
 }
 /**
 * Applies the first `count` filters of a stream's chain. With `count` one less than the chain's length,
 * this unwraps what sits around an image codec: [/ASCII85Decode /DCTDecode] gives the JPEG bytes.
 */
 function decodeFilters(s, count) {
-	const f = filters(s.dict);
+	const f = filters$1(s.dict);
 	if (f.length === 0 || count === 0) return s.contents;
 	const p = s.dict.lookup(import_cjs.PDFName.of("DecodeParms"));
 	const parmsAt = (i) => {
@@ -949,14 +949,14 @@ function unpredict(raw, parms) {
 	const columns = parms?.lookupMaybe(import_cjs.PDFName.of("Columns"), import_cjs.PDFNumber)?.asNumber() ?? 1;
 	return unpredictPng(raw, Math.ceil(colors * bpc * columns / 8), Math.max(1, Math.ceil(colors * bpc / 8)));
 }
-const isWhite = (c) => c === 32 || c === 10 || c === 13 || c === 9 || c === 12 || c === 0;
+const isWhite$2 = (c) => c === 32 || c === 10 || c === 13 || c === 9 || c === 12 || c === 0;
 /** ASCII85 (PDF 32000-1, 7.4.3): groups of five characters from ! to u, z for four zeros, ending at ~>. */
 function ascii85Decode(src) {
 	const out = [];
 	let group = [];
 	for (let i = 0; i < src.length; i++) {
 		const c = src[i];
-		if (isWhite(c)) continue;
+		if (isWhite$2(c)) continue;
 		if (c === 126) break;
 		if (c === 122 && group.length === 0) {
 			out.push(0, 0, 0, 0);
@@ -993,7 +993,7 @@ function asciiHexDecode(src) {
 	let hi = -1;
 	for (let i = 0; i < src.length; i++) {
 		const c = src[i];
-		if (isWhite(c)) continue;
+		if (isWhite$2(c)) continue;
 		if (c === 62) break;
 		const v = c >= 48 && c <= 57 ? c - 48 : c >= 65 && c <= 70 ? c - 55 : c >= 97 && c <= 102 ? c - 87 : -1;
 		if (v < 0) throw new Error("bad ASCIIHex");
@@ -1341,37 +1341,71 @@ function fromRgba(rgba, channels) {
 	}
 	return out;
 }
-async function recompressImage(doc, ref, img, target, displayed) {
+/** The cheap checks that decide whether an image can be recompressed at all, without decoding it. */
+function recompressible(doc, img) {
 	const d = img.dict;
 	const W = d.lookupMaybe(import_cjs.PDFName.of("Width"), import_cjs.PDFNumber)?.asNumber() ?? 0;
 	const H = d.lookupMaybe(import_cjs.PDFName.of("Height"), import_cjs.PDFNumber)?.asNumber() ?? 0;
 	const bpc = d.lookupMaybe(import_cjs.PDFName.of("BitsPerComponent"), import_cjs.PDFNumber)?.asNumber();
-	const f = filters(d);
-	if (W * H < 4096 || img.contents.length < 16384) return "skipped";
-	if (d.get(import_cjs.PDFName.of("ImageMask")) || d.get(import_cjs.PDFName.of("Decode")) || d.get(import_cjs.PDFName.of("Mask"))) return "skipped";
+	const f = filters$1(d);
+	if (W * H < 4096 || img.contents.length < 16384) return false;
+	if (d.get(import_cjs.PDFName.of("ImageMask")) || d.get(import_cjs.PDFName.of("Decode")) || d.get(import_cjs.PDFName.of("Mask"))) return false;
+	if (!components(doc, d.get(import_cjs.PDFName.of("ColorSpace"))) || bpc !== 8) return false;
+	return f[f.length - 1] === "/DCTDecode" || f.every((x) => TEXT_AND_LOSSLESS.has(x));
+}
+function decodeImage(doc, img) {
+	if (!recompressible(doc, img)) return void 0;
+	const d = img.dict;
+	const W = d.lookup(import_cjs.PDFName.of("Width"), import_cjs.PDFNumber).asNumber();
+	const H = d.lookup(import_cjs.PDFName.of("Height"), import_cjs.PDFNumber).asNumber();
 	const ch = components(doc, d.get(import_cjs.PDFName.of("ColorSpace")));
-	if (!ch || bpc !== 8) return "skipped";
+	const f = filters$1(d);
 	const isJpeg = f[f.length - 1] === "/DCTDecode";
-	if (!isJpeg && f.some((x) => !TEXT_AND_LOSSLESS.has(x))) return "skipped";
 	let px;
 	if (isJpeg) try {
 		const jpegBytes = decodeFilters(img, f.length - 1);
-		if (!jpegBytes) return "skipped";
+		if (!jpegBytes) return void 0;
 		const decoded = import_jpeg_js.default.decode(jpegBytes, {
 			useTArray: true,
 			formatAsRGBA: true,
 			maxMemoryUsageInMB: 1024,
 			maxResolutionInMP: 200
 		});
-		if (decoded.width !== W || decoded.height !== H) return "skipped";
+		if (decoded.width !== W || decoded.height !== H) return void 0;
 		px = fromRgba(decoded.data, ch);
 	} catch {
-		return "skipped";
+		return;
 	}
 	else {
 		px = decodeStream(img);
-		if (!px || px.length < W * H * ch) return "skipped";
+		if (!px || px.length < W * H * ch) return void 0;
 	}
+	const smaskRef = d.get(import_cjs.PDFName.of("SMask"));
+	let mask;
+	const maskOf = () => {
+		if (mask !== void 0) return mask ?? void 0;
+		mask = null;
+		const sm = smaskRef instanceof import_cjs.PDFRef ? doc.context.lookup(smaskRef) : void 0;
+		if (!(sm instanceof import_cjs.PDFRawStream)) return void 0;
+		const mw = sm.dict.lookupMaybe(import_cjs.PDFName.of("Width"), import_cjs.PDFNumber)?.asNumber();
+		const mh = sm.dict.lookupMaybe(import_cjs.PDFName.of("Height"), import_cjs.PDFNumber)?.asNumber();
+		const mpx = sm.dict.lookupMaybe(import_cjs.PDFName.of("BitsPerComponent"), import_cjs.PDFNumber)?.asNumber() === 8 && mw === W && mh === H ? decodeStream(sm) : void 0;
+		if (mpx && mpx.length >= W * H) mask = mpx;
+		return mask ?? void 0;
+	};
+	return {
+		W,
+		H,
+		ch,
+		isJpeg,
+		px: px.subarray(0, W * H * ch),
+		maskOf,
+		smaskRef: smaskRef instanceof import_cjs.PDFRef ? smaskRef : void 0
+	};
+}
+/** Encodes a decoded image for one level, or undefined when the result would not be clearly smaller than `original` bytes. */
+async function encodeImage(img, target, displayed, original) {
+	const { W, H, ch, isJpeg, px } = img;
 	const needW = Math.ceil(displayed.w / 72 * target.dpi);
 	const needH = Math.ceil(displayed.h / 72 * target.dpi);
 	const scale = Math.min(1, needW / W, needH / H);
@@ -1380,67 +1414,70 @@ async function recompressImage(doc, ref, img, target, displayed) {
 		nw = Math.max(1, Math.round(W * scale));
 		nh = Math.max(1, Math.round(H * scale));
 	}
-	const smaskRef = d.get(import_cjs.PDFName.of("SMask"));
-	let newMask;
-	if (smaskRef instanceof import_cjs.PDFRef && (nw !== W || nh !== H)) {
-		const sm = doc.context.lookup(smaskRef);
-		const mw = sm instanceof import_cjs.PDFRawStream ? sm.dict.lookupMaybe(import_cjs.PDFName.of("Width"), import_cjs.PDFNumber)?.asNumber() : void 0;
-		const mh = sm instanceof import_cjs.PDFRawStream ? sm.dict.lookupMaybe(import_cjs.PDFName.of("Height"), import_cjs.PDFNumber)?.asNumber() : void 0;
-		const mbpc = sm instanceof import_cjs.PDFRawStream ? sm.dict.lookupMaybe(import_cjs.PDFName.of("BitsPerComponent"), import_cjs.PDFNumber)?.asNumber() : void 0;
-		const mpx = sm instanceof import_cjs.PDFRawStream && mbpc === 8 && mw === W && mh === H ? decodeStream(sm) : void 0;
-		if (!mpx || mpx.length < W * H) {
+	let mask;
+	if (img.smaskRef && (nw !== W || nh !== H)) {
+		const samples = img.maskOf();
+		if (!samples) {
 			nw = W;
 			nh = H;
-		} else newMask = doc.context.flateStream(downsample(mpx, W, H, 1, nw, nh), {
-			Type: "XObject",
-			Subtype: "Image",
-			Width: nw,
-			Height: nh,
-			ColorSpace: "DeviceGray",
-			BitsPerComponent: 8
-		});
+		} else mask = downsample(samples, W, H, 1, nw, nh);
 	}
-	const resized = nw !== W || nh !== H ? downsample(px.subarray(0, W * H * ch), W, H, ch, nw, nh) : px.subarray(0, W * H * ch);
+	const resized = nw !== W || nh !== H ? downsample(px, W, H, ch, nw, nh) : px;
 	const sameSize = nw === W && nh === H;
 	const jpegOut = isJpeg || looksLikePhoto(resized, ch) ? await encodeJpegBest(resized, nw, nh, ch, target.quality) : void 0;
 	const flateData = !isJpeg && !(sameSize && jpegOut === void 0) ? zlibSync(resized, { level: 9 }) : void 0;
-	if (!jpegOut && !flateData) return "skipped";
+	if (!jpegOut && !flateData) return void 0;
 	const useJpeg = !!jpegOut && (!flateData || flateData.length > jpegOut.data.length * 1.5);
-	let encoded;
-	let filter;
-	let colorSpace = d.get(import_cjs.PDFName.of("ColorSpace"));
-	if (useJpeg) {
-		encoded = jpegOut.data;
-		filter = "DCTDecode";
-		if (jpegOut.components !== ch) colorSpace = import_cjs.PDFName.of("DeviceRGB");
-	} else {
-		encoded = flateData;
-		filter = "FlateDecode";
-	}
-	if (encoded.length >= img.contents.length * .95) return "skipped";
+	const data = useJpeg ? jpegOut.data : flateData;
+	if (data.length >= original * .95) return void 0;
+	return {
+		data,
+		filter: useJpeg ? "DCTDecode" : "FlateDecode",
+		rgb: useJpeg && jpegOut.components !== ch,
+		nw,
+		nh,
+		mask
+	};
+}
+function maskStream(doc, enc) {
+	return doc.context.flateStream(enc.mask, {
+		Type: "XObject",
+		Subtype: "Image",
+		Width: enc.nw,
+		Height: enc.nh,
+		ColorSpace: "DeviceGray",
+		BitsPerComponent: 8
+	});
+}
+async function recompressImage(doc, ref, img, target, displayed) {
+	const decoded = decodeImage(doc, img);
+	if (!decoded) return "skipped";
+	const enc = await encodeImage(decoded, target, displayed, img.contents.length);
+	if (!enc) return "skipped";
+	const d = img.dict;
 	const dict = {
 		Type: "XObject",
 		Subtype: "Image",
-		Width: nw,
-		Height: nh,
+		Width: enc.nw,
+		Height: enc.nh,
 		BitsPerComponent: 8,
-		Filter: filter
+		Filter: enc.filter
 	};
-	const stream = doc.context.stream(encoded, dict);
-	stream.dict.set(import_cjs.PDFName.of("ColorSpace"), colorSpace);
-	if (smaskRef instanceof import_cjs.PDFRef) {
-		stream.dict.set(import_cjs.PDFName.of("SMask"), smaskRef);
-		if (newMask) doc.context.assign(smaskRef, newMask);
+	const stream = doc.context.stream(enc.data, dict);
+	stream.dict.set(import_cjs.PDFName.of("ColorSpace"), enc.rgb ? import_cjs.PDFName.of("DeviceRGB") : d.get(import_cjs.PDFName.of("ColorSpace")));
+	if (decoded.smaskRef) {
+		stream.dict.set(import_cjs.PDFName.of("SMask"), decoded.smaskRef);
+		if (enc.mask) doc.context.assign(decoded.smaskRef, maskStream(doc, enc));
 	}
 	const interp = d.get(import_cjs.PDFName.of("Interpolate"));
 	if (interp) stream.dict.set(import_cjs.PDFName.of("Interpolate"), interp);
 	doc.context.assign(ref, stream);
-	return nw !== W || nh !== H ? "downsampled" : "recompressed";
+	return enc.nw !== decoded.W || enc.nh !== decoded.H ? "downsampled" : "recompressed";
 }
 function deflateUncompressedStreams(doc) {
 	for (const [ref, obj] of doc.context.enumerateIndirectObjects()) {
 		if (!(obj instanceof import_cjs.PDFRawStream)) continue;
-		if (filters(obj.dict).length > 0 || obj.contents.length < 256) continue;
+		if (filters$1(obj.dict).length > 0 || obj.contents.length < 256) continue;
 		if (obj.dict.get(import_cjs.PDFName.of("Type")) === import_cjs.PDFName.of("Metadata")) continue;
 		const packed = zlibSync(obj.contents, { level: 9 });
 		if (packed.length >= obj.contents.length * .9) continue;
@@ -1743,7 +1780,7 @@ const IDENTITY = [
 	0,
 	0
 ];
-const mul$3 = (m, n) => [
+const mul$4 = (m, n) => [
 	m[0] * n[0] + m[1] * n[2],
 	m[0] * n[1] + m[1] * n[3],
 	m[2] * n[0] + m[3] * n[2],
@@ -1764,7 +1801,7 @@ function invert(m) {
 		(m[1] * m[4] - m[0] * m[5]) / det
 	];
 }
-const boxOf = (pts) => ({
+const boxOf$1 = (pts) => ({
 	x0: Math.min(...pts.map((p) => p[0])),
 	y0: Math.min(...pts.map((p) => p[1])),
 	x1: Math.max(...pts.map((p) => p[0])),
@@ -2061,30 +2098,30 @@ function redactStream(scope, src, resources, start, depth) {
 			const w0 = font.width(code) / 1e3;
 			const space = step === 1 && code === 32 ? gs.tw : 0;
 			const advance = (w0 * gs.size + gs.tc + space) * th;
-			const m = mul$3(tm, gs.ctm);
+			const m = mul$4(tm, gs.ctm);
 			const gw = Math.max(w0 * gs.size, gs.size * .05) * th;
 			const y0 = font.descent / 1e3 * gs.size + gs.ts;
 			const y1 = font.ascent / 1e3 * gs.size + gs.ts;
-			const box = font.vertical ? boxOf([
+			const box = font.vertical ? boxOf$1([
 				apply$3(m, -gs.size / 2, 0),
 				apply$3(m, gs.size / 2, 0),
 				apply$3(m, -gs.size / 2, -gs.size),
 				apply$3(m, gs.size / 2, -gs.size)
-			]) : boxOf([
+			]) : boxOf$1([
 				apply$3(m, 0, y0),
 				apply$3(m, gw, y0),
 				apply$3(m, 0, y1),
 				apply$3(m, gw, y1)
 			]);
 			collect(bytes.subarray(k, k + step), advance, glyphHit(box, rects));
-			tm = font.vertical ? mul$3([
+			tm = font.vertical ? mul$4([
 				1,
 				0,
 				0,
 				1,
 				0,
 				-(gs.size + gs.tc + space)
-			], tm) : mul$3([
+			], tm) : mul$4([
 				1,
 				0,
 				0,
@@ -2111,14 +2148,14 @@ function redactStream(scope, src, resources, start, depth) {
 			});
 		};
 		for (const it of items) if (it.type === "number") {
-			tm = fontOf().vertical ? mul$3([
+			tm = fontOf().vertical ? mul$4([
 				1,
 				0,
 				0,
 				1,
 				0,
 				-(it.value / 1e3) * gs.size
-			], tm) : mul$3([
+			], tm) : mul$4([
 				1,
 				0,
 				0,
@@ -2180,7 +2217,7 @@ function redactStream(scope, src, resources, start, depth) {
 				gs = stack.pop() ?? gs;
 				break;
 			case "cm":
-				if (a.length === 6) gs.ctm = mul$3(a.map(num), gs.ctm);
+				if (a.length === 6) gs.ctm = mul$4(a.map(num), gs.ctm);
 				break;
 			case "BT":
 				tm = tlm = IDENTITY;
@@ -2211,7 +2248,7 @@ function redactStream(scope, src, resources, start, depth) {
 				gs.ts = num(a[0]);
 				break;
 			case "Td":
-				tm = tlm = mul$3([
+				tm = tlm = mul$4([
 					1,
 					0,
 					0,
@@ -2222,7 +2259,7 @@ function redactStream(scope, src, resources, start, depth) {
 				break;
 			case "TD":
 				gs.tl = -num(a[1]);
-				tm = tlm = mul$3([
+				tm = tlm = mul$4([
 					1,
 					0,
 					0,
@@ -2235,7 +2272,7 @@ function redactStream(scope, src, resources, start, depth) {
 				if (a.length === 6) tm = tlm = a.map(num);
 				break;
 			case "T*":
-				tm = tlm = mul$3([
+				tm = tlm = mul$4([
 					1,
 					0,
 					0,
@@ -2251,7 +2288,7 @@ function redactStream(scope, src, resources, start, depth) {
 				if (a[0]?.type === "array") showOp(op, a[0].value, []);
 				break;
 			case "'":
-				tm = tlm = mul$3([
+				tm = tlm = mul$4([
 					1,
 					0,
 					0,
@@ -2264,7 +2301,7 @@ function redactStream(scope, src, resources, start, depth) {
 			case "\"":
 				gs.tw = num(a[0]);
 				gs.tc = num(a[1]);
-				tm = tlm = mul$3([
+				tm = tlm = mul$4([
 					1,
 					0,
 					0,
@@ -2304,7 +2341,7 @@ function redactStream(scope, src, resources, start, depth) {
 			case "b":
 			case "b*":
 				if (path.length) {
-					const b = boxOf(path);
+					const b = boxOf$1(path);
 					if (rects.some((r) => contains(r, b))) {
 						replace.set(op, ["n"]);
 						counters.shapes++;
@@ -2316,7 +2353,7 @@ function redactStream(scope, src, resources, start, depth) {
 				path = [];
 				break;
 			case "BI": {
-				const box = boxOf([
+				const box = boxOf$1([
 					apply$3(gs.ctm, 0, 0),
 					apply$3(gs.ctm, 1, 0),
 					apply$3(gs.ctm, 0, 1),
@@ -2340,7 +2377,7 @@ function redactStream(scope, src, resources, start, depth) {
 				if (!(xo instanceof import_cjs.PDFRawStream) || !(ref instanceof import_cjs.PDFRef)) break;
 				const subtype = xo.dict.get(import_cjs.PDFName.of("Subtype"));
 				if (subtype === import_cjs.PDFName.of("Image")) {
-					const box = boxOf([
+					const box = boxOf$1([
 						apply$3(gs.ctm, 0, 0),
 						apply$3(gs.ctm, 1, 0),
 						apply$3(gs.ctm, 0, 1),
@@ -2359,7 +2396,7 @@ function redactStream(scope, src, resources, start, depth) {
 							apply$3(inv, r.x0, r.y1),
 							apply$3(inv, r.x1, r.y1)
 						];
-						const u = boxOf(pts);
+						const u = boxOf$1(pts);
 						return {
 							x0: u.x0 * W,
 							x1: u.x1 * W,
@@ -2379,7 +2416,7 @@ function redactStream(scope, src, resources, start, depth) {
 					const inner = decodeStream(xo);
 					if (!inner) throw new HilvanaError("REDACTION_UNSUPPORTED", { reason: "form with an unsupported filter" });
 					const fm = xo.dict.lookupMaybe(import_cjs.PDFName.of("Matrix"), import_cjs.PDFArray)?.asArray().map((x) => doc.context.lookup(x).asNumber()) ?? IDENTITY;
-					const done = redactStream(scope, inner, xo.dict.lookupMaybe(import_cjs.PDFName.of("Resources"), import_cjs.PDFDict) ?? res, mul$3(fm, gs.ctm), depth + 1);
+					const done = redactStream(scope, inner, xo.dict.lookupMaybe(import_cjs.PDFName.of("Resources"), import_cjs.PDFDict) ?? res, mul$4(fm, gs.ctm), depth + 1);
 					if (!done) break;
 					const d = xo.dict.clone(doc.context);
 					for (const k of [
@@ -2675,7 +2712,7 @@ function charBoxes(it) {
 	return chars.map((ch) => {
 		const w = relativeWidth(ch) / total * width;
 		const p = (s, t) => [e + dir[0] * s + up[0] * t, f + dir[1] * s + up[1] * t];
-		const box = boxOf([
+		const box = boxOf$1([
 			p(along, -.22 * size),
 			p(along + w, -.22 * size),
 			p(along, .9 * size),
@@ -2719,8 +2756,8 @@ function ensurePromiseWithResolvers() {
 async function openPdfJs() {
 	ensurePromiseWithResolvers();
 	const g = globalThis;
-	if (!g.pdfjsWorker) g.pdfjsWorker = await import("./vendor-BsPEofLI.mjs");
-	return import("./vendor-PGl8-ZZL.mjs");
+	if (!g.pdfjsWorker) g.pdfjsWorker = await import("./vendor-CVFFmsVA.mjs");
+	return import("./vendor-Dq1Cv6n6.mjs");
 }
 /**
 * Finds words, numbers and common personal data in a PDF's text and returns the areas that cover
@@ -2861,6 +2898,7 @@ const BLEED_H = .25;
 /** Page sizes may be rounded by the exporting program (Word writes 0.13" for 0.125"): 1.5 pt of slack. */
 const SIZE_TOLERANCE = 1.5;
 const MIN_DPI = 300;
+const MAX_TRAILING_BLANK_PAGES = 10;
 function trimOf(spec) {
 	if (typeof spec.trim !== "string") return {
 		...spec.trim,
@@ -2929,7 +2967,7 @@ function kdpMargins(pageCount, bleed) {
 		bottom: edge
 	};
 }
-const mul$2 = (m, n) => [
+const mul$3 = (m, n) => [
 	m[0] * n[0] + m[1] * n[2],
 	m[0] * n[1] + m[1] * n[3],
 	m[2] * n[0] + m[3] * n[2],
@@ -3036,7 +3074,7 @@ async function pageGeometry(bytes) {
 			];
 			const stack = [];
 			const imageAt = (pxW, pxH) => {
-				const box = boxThrough(mul$2(ctm, origin), [
+				const box = boxThrough(mul$3(ctm, origin), [
 					0,
 					0,
 					1,
@@ -3055,17 +3093,17 @@ async function pageGeometry(bytes) {
 				const args = ol.argsArray[i];
 				if (fn === OPS.save) stack.push(ctm);
 				else if (fn === OPS.restore) ctm = stack.pop() ?? ctm;
-				else if (fn === OPS.transform) ctm = mul$2(args, ctm);
+				else if (fn === OPS.transform) ctm = mul$3(args, ctm);
 				else if (fn === OPS.paintFormXObjectBegin) {
 					stack.push(ctm);
 					const matrix = args[0];
-					if (matrix) ctm = mul$2(Array.from(matrix), ctm);
+					if (matrix) ctm = mul$3(Array.from(matrix), ctm);
 				} else if (fn === OPS.paintFormXObjectEnd) ctm = stack.pop() ?? ctm;
 				else if (fn === OPS.constructPath) {
 					const paint = Number(args[0]);
 					const mm = args[2];
 					if (paint === OPS.endPath || !mm || !Number.isFinite(mm[0]) || mm[0] > mm[2]) continue;
-					const box = boxThrough(mul$2(ctm, origin), [
+					const box = boxThrough(mul$3(ctm, origin), [
 						mm[0],
 						mm[1],
 						mm[2],
@@ -3077,7 +3115,7 @@ async function pageGeometry(bytes) {
 				else if (fn === OPS.paintInlineImageXObject) {
 					const img = args[0];
 					imageAt(img?.width ?? 0, img?.height ?? 0);
-				} else if (fn === OPS.paintImageMaskXObject || fn === OPS.paintSolidColorImageMask) g.art.push(boxThrough(mul$2(ctm, origin), [
+				} else if (fn === OPS.paintImageMaskXObject || fn === OPS.paintSolidColorImageMask) g.art.push(boxThrough(mul$3(ctm, origin), [
 					0,
 					0,
 					1,
@@ -3372,6 +3410,23 @@ async function kdpCheck(bytes, spec) {
 		max: pr.max
 	});
 	if (pageCount % 2 === 1) add("KDP_PAGE_COUNT_ODD", "warning", void 0, { count: pageCount });
+	const pages = doc.getPages();
+	const contentsKey = import_cjs.PDFName.of("Contents");
+	let trailingStart = pageCount;
+	while (trailingStart > 0) {
+		const { node } = pages[trailingStart - 1];
+		if (node.Annots()?.size()) break;
+		if (node.has(contentsKey)) {
+			const contents = node.Contents();
+			if (!(contents instanceof import_cjs.PDFArray) || contents.size() !== 0) break;
+		}
+		trailingStart--;
+	}
+	const trailing = pageCount - trailingStart;
+	if (trailing > MAX_TRAILING_BLANK_PAGES) add("KDP_TRAILING_BLANK_PAGES", "error", Array.from({ length: trailing }, (_, i) => trailingStart + i + 1), {
+		count: trailing,
+		max: MAX_TRAILING_BLANK_PAGES
+	});
 	const geometry = await pageGeometry(bytes);
 	const wrongSize = [];
 	const rotated = [];
@@ -3537,6 +3592,49 @@ async function kdpPrepare(bytes, spec, opts = {}) {
 	return {
 		bytes: out,
 		report
+	};
+}
+/**
+* Builds a coloring book interior for KDP from drawings (PNG or JPEG): every page at the trim size
+* (plus bleed when set), each drawing scaled to fill the area inside KDP's margins for the final page count
+* and centered there, an even page count, and blank pages up to KDP's minimum when asked. The result
+* carries no text, fonts, annotations or metadata. Check it with kdpCheck: low resolution and too many
+* trailing blank pages are reported there, not refused here.
+*/
+async function kdpColoringBook(images, spec, opts = {}) {
+	if (images.length === 0) throw new HilvanaError("NO_INPUTS");
+	const trim = trimOf(spec);
+	const bleed = !!spec.bleed;
+	const W = (trim.width + (bleed ? BLEED_W : 0)) * 72;
+	const H = (trim.height + (bleed ? BLEED_H : 0)) * 72;
+	const singleSided = opts.singleSided ?? true;
+	const range = kdpPageRange(spec);
+	const drawings = images.map((_, i) => singleSided ? 2 * i + 1 : i + 1);
+	const used = singleSided ? 2 * images.length : images.length;
+	let pageCount = used;
+	if ((opts.padToMinimum ?? true) && range && pageCount < range.min) pageCount = range.min;
+	if (pageCount % 2 === 1) pageCount += 1;
+	const margins = kdpMargins(pageCount, bleed);
+	const doc = await import_cjs.PDFDocument.create({ updateMetadata: false });
+	let minDpi = 1e400;
+	const pages = Array.from({ length: pageCount }, () => doc.addPage([W, H]));
+	for (let i = 0; i < images.length; i++) {
+		const img = await embedPlacedImage(doc, images[i]);
+		const n = drawings[i];
+		const [x0, y0, x1, y1] = safeBox(n, W, H, margins);
+		const scale = Math.min((x1 - x0) / img.width, (y1 - y0) / img.height);
+		drawPlacedImage(pages[n - 1], img, x0 + (x1 - x0 - img.width * scale) / 2, y0 + (y1 - y0 - img.height * scale) / 2, scale);
+		minDpi = Math.min(minDpi, 72 / scale);
+	}
+	return {
+		bytes: await doc.save({ useObjectStreams: true }),
+		report: {
+			drawings,
+			added: pageCount - used,
+			pageCount,
+			margins,
+			minDpi: Math.floor(minDpi)
+		}
 	};
 }
 
@@ -4572,7 +4670,7 @@ async function unlock(bytes, password = "") {
 	};
 	const filter = securityFilter(bytes);
 	if (filter && filter !== "Standard") throw new HilvanaError("ENCRYPTED", { filter });
-	const { PDF } = await import("./vendor-DaheQ_os.mjs").then((n) => n.t);
+	const { PDF } = await import("./vendor-Beq-zP7I.mjs").then((n) => n.t);
 	bytes = signedPermissions(bytes) ?? bytes;
 	const open = async (pw) => {
 		try {
@@ -5248,6 +5346,56 @@ async function optimize(bytes) {
 	const { compress } = await Promise.resolve().then(() => compress_exports);
 	return (await compress(bytes, { level: "lossless" })).bytes;
 }
+/** Embeds an image for drawing with drawPlacedImage(). Raises UNSUPPORTED_IMAGE or HEIC_NOT_SUPPORTED for other formats. */
+async function embedPlacedImage(doc, bytes) {
+	const image = await embedImage(doc, bytes);
+	const turn = {
+		3: 180,
+		6: 90,
+		8: 270
+	}[jpegOrientation(bytes) ?? 1] ?? 0;
+	const sideways = turn === 90 || turn === 270;
+	return {
+		image,
+		turn,
+		width: sideways ? image.height : image.width,
+		height: sideways ? image.width : image.height
+	};
+}
+/** Draws an embedded image as shown, its shown box at (x, y) and `scale` points per pixel. */
+function drawPlacedImage(page, p, x, y, scale) {
+	const bw = p.width * scale;
+	const bh = p.height * scale;
+	const w = p.image.width * scale;
+	const h = p.image.height * scale;
+	if (p.turn === 90) page.drawImage(p.image, {
+		x,
+		y: y + bh,
+		width: w,
+		height: h,
+		rotate: (0, import_cjs.degrees)(-90)
+	});
+	else if (p.turn === 270) page.drawImage(p.image, {
+		x: x + bw,
+		y,
+		width: w,
+		height: h,
+		rotate: (0, import_cjs.degrees)(90)
+	});
+	else if (p.turn === 180) page.drawImage(p.image, {
+		x: x + bw,
+		y: y + bh,
+		width: w,
+		height: h,
+		rotate: (0, import_cjs.degrees)(180)
+	});
+	else page.drawImage(p.image, {
+		x,
+		y,
+		width: w,
+		height: h
+	});
+}
 /** Builds a PDF with one image per page, each page sized to the image (or to A4/Letter with fit). */
 async function imagesToPdf(images, opts = {}) {
 	if (images.length === 0) throw new HilvanaError("NO_INPUTS");
@@ -5257,61 +5405,20 @@ async function imagesToPdf(images, opts = {}) {
 		letter: [612, 792]
 	};
 	for (const bytes of images) {
-		const img = await embedImage(doc, bytes);
-		const turn = {
-			3: 180,
-			6: 90,
-			8: 270
-		}[jpegOrientation(bytes) ?? 1] ?? 0;
-		const sideways = turn === 90 || turn === 270;
-		const shownW = sideways ? img.height : img.width;
-		const shownH = sideways ? img.width : img.height;
+		const img = await embedPlacedImage(doc, bytes);
 		let W, H, scale;
 		if ((opts.pageSize ?? "image") === "image") [W, H, scale] = [
-			shownW,
-			shownH,
+			img.width,
+			img.height,
 			1
 		];
 		else {
 			const [a, b] = sizes[opts.pageSize];
-			[W, H] = shownW > shownH ? [b, a] : [a, b];
+			[W, H] = img.width > img.height ? [b, a] : [a, b];
 			const m = opts.margin ?? 36;
-			scale = Math.min((W - 2 * m) / shownW, (H - 2 * m) / shownH, 1);
+			scale = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height, 1);
 		}
-		const page = doc.addPage([W, H]);
-		const bw = shownW * scale;
-		const bh = shownH * scale;
-		const X = (W - bw) / 2;
-		const Y = (H - bh) / 2;
-		const w = img.width * scale;
-		const h = img.height * scale;
-		if (turn === 90) page.drawImage(img, {
-			x: X,
-			y: Y + bh,
-			width: w,
-			height: h,
-			rotate: (0, import_cjs.degrees)(-90)
-		});
-		else if (turn === 270) page.drawImage(img, {
-			x: X + bw,
-			y: Y,
-			width: w,
-			height: h,
-			rotate: (0, import_cjs.degrees)(90)
-		});
-		else if (turn === 180) page.drawImage(img, {
-			x: X + bw,
-			y: Y + bh,
-			width: w,
-			height: h,
-			rotate: (0, import_cjs.degrees)(180)
-		});
-		else page.drawImage(img, {
-			x: X,
-			y: Y,
-			width: w,
-			height: h
-		});
+		drawPlacedImage(doc.addPage([W, H]), img, (W - img.width * scale) / 2, (H - img.height * scale) / 2, scale);
 	}
 	return save(doc);
 }
@@ -5327,7 +5434,7 @@ async function protect(bytes, opts) {
 	let open = (await unlock(bytes)).bytes;
 	const doc = await load(open);
 	if (dropSignatures(doc) > 0) open = await doc.save({ useObjectStreams: true });
-	const { PDF } = await import("./vendor-DaheQ_os.mjs").then((n) => n.t);
+	const { PDF } = await import("./vendor-Beq-zP7I.mjs").then((n) => n.t);
 	const pdf = await PDF.load(open);
 	const modify = opts.allowModify ?? true;
 	pdf.setProtection({
@@ -5420,7 +5527,7 @@ function describeCertificate(cert) {
 	}
 }
 async function loadSigner(p12, password) {
-	const { P12Signer } = await import("./vendor-DaheQ_os.mjs").then((n) => n.t);
+	const { P12Signer } = await import("./vendor-Beq-zP7I.mjs").then((n) => n.t);
 	try {
 		return await P12Signer.create(p12, password);
 	} catch (err) {
@@ -5480,7 +5587,7 @@ async function signWithCertificate(bytes, opts) {
 	const opened = await unlock(bytes, opts.openPassword);
 	let base = opened.bytes;
 	const previous = countSignatures(await load(base));
-	const { PDF, PdfDict, PdfArray, PdfRef } = await import("./vendor-DaheQ_os.mjs").then((n) => n.t);
+	const { PDF, PdfDict, PdfArray, PdfRef } = await import("./vendor-Beq-zP7I.mjs").then((n) => n.t);
 	if (previous > 0 && opened.protection !== "none") {
 		const pdf = await quietDecryption(() => PDF.load(bytes, { credentials: opts.openPassword ?? "" }));
 		keepReadObjectsUnchanged(pdf, PdfDict, PdfArray, PdfRef);
@@ -5544,7 +5651,7 @@ async function pagesWithoutText(bytes, minChars = 10) {
 	}
 	return out;
 }
-const mul$1 = (m, n) => [
+const mul$2 = (m, n) => [
 	m[0] * n[0] + m[1] * n[2],
 	m[0] * n[1] + m[1] * n[3],
 	m[2] * n[0] + m[3] * n[2],
@@ -5654,7 +5761,7 @@ async function scannedImages(bytes, page) {
 			const num = (i) => op.args[i]?.type === "number" ? op.args[i].value : 0;
 			if (op.op === "q") stack.push(ctm);
 			else if (op.op === "Q") ctm = stack.pop() ?? start;
-			else if (op.op === "cm" && op.args.length === 6) ctm = mul$1([
+			else if (op.op === "cm" && op.args.length === 6) ctm = mul$2([
 				0,
 				1,
 				2,
@@ -5684,7 +5791,7 @@ async function scannedImages(bytes, page) {
 					];
 					images.push({
 						image: img,
-						toPage: mul$1(unit, ctm)
+						toPage: mul$2(unit, ctm)
 					});
 				} else if (sub === import_cjs.PDFName.of("Form") && depth < 6) {
 					const inner = decodeStream(xo);
@@ -5696,7 +5803,7 @@ async function scannedImages(bytes, page) {
 						0,
 						0
 					];
-					if (inner) walk(inner, xo.dict.lookupMaybe(import_cjs.PDFName.of("Resources"), import_cjs.PDFDict) ?? res, mul$1(fm, ctm), depth + 1);
+					if (inner) walk(inner, xo.dict.lookupMaybe(import_cjs.PDFName.of("Resources"), import_cjs.PDFDict) ?? res, mul$2(fm, ctm), depth + 1);
 				}
 			}
 		}
@@ -5855,6 +5962,540 @@ function encodePng(width, height, channels, data) {
 * soft mask. Formats pdf-lib cannot decode here (JBIG2, CCITT fax, JPEG 2000, LZW…) are read with pdf.js.
 */
 const isNode = typeof process === "object" && typeof process.versions === "object" && !!process.versions.node;
+/** Folder of pdf.js's WebAssembly decoders: the one given, or in Node the copy in node_modules. */
+async function pdfjsWasm(given) {
+	if (given || !isNode) return given;
+	try {
+		if (process.env.HILVANA_ASSETS) return `${process.env.HILVANA_ASSETS}/pdfjs/wasm/`;
+		const [{ createRequire }, { dirname }] = await Promise.all([import("node:module"), import("node:path")]);
+		return `${dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json"))}/wasm/`;
+	} catch {
+		return;
+	}
+}
+
+// packages/core/dist/ink.js
+/**
+* Pixel measurements for scanned pages: how much ink a page carries (to tell a blank page from one
+* with content) and how far its lines of text lean (to straighten it). Plain arithmetic on gray
+* pixels, with no dependencies, so it runs the same in the browser, in Node and in a Worker.
+*/
+/**
+* Converts decoded pixels (1 gray channel, RGB or RGBA) to gray, averaging blocks of pixels so the
+* longer side is at most `maxSide`. Transparent pixels count as white paper.
+*/
+function toGray(data, width, height, channels, maxSide) {
+	const f = Math.max(1, Math.ceil(Math.max(width, height) / Math.max(1, maxSide)));
+	const w = Math.max(1, Math.floor(width / f)), h = Math.max(1, Math.floor(height / f));
+	const out = new Uint8Array(w * h);
+	const n = f * f;
+	for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+		let sum = 0;
+		for (let dy = 0; dy < f; dy++) {
+			let i = ((y * f + dy) * width + x * f) * channels;
+			for (let dx = 0; dx < f; dx++, i += channels) if (channels === 1) sum += data[i];
+			else {
+				const v = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1e3;
+				sum += channels === 4 ? 255 - (255 - v) * data[i + 3] / 255 : v;
+			}
+		}
+		out[y * w + x] = Math.round(sum / n);
+	}
+	return {
+		data: out,
+		width: w,
+		height: h
+	};
+}
+/** The gray value below which a fraction `p` of the pixels inside the box fall. */
+function percentile(g, box, p) {
+	const hist = /* @__PURE__ */ new Uint32Array(256);
+	let total = 0;
+	for (let y = box.y0; y < box.y1; y++) for (let x = box.x0; x < box.x1; x++) {
+		hist[g.data[y * g.width + x]]++;
+		total++;
+	}
+	let seen = 0;
+	for (let v = 0; v < 256; v++) {
+		seen += hist[v];
+		if (seen >= total * p) return v;
+	}
+	return 255;
+}
+const inner = (g, margin) => {
+	const mx = Math.round(g.width * margin), my = Math.round(g.height * margin);
+	return {
+		x0: mx,
+		y0: my,
+		x1: Math.max(mx + 1, g.width - mx),
+		y1: Math.max(my + 1, g.height - my)
+	};
+};
+/**
+* The darkness that counts as ink: well below the paper (its 90th percentile, so specks and text do not
+* shift it), and at most halfway to the darkest pixels. Faint show-through from the back of the sheet and
+* scanner noise stay above it. Undefined for dark paper, where ink cannot be told apart.
+*/
+function inkLevel(g, box) {
+	const paper = percentile(g, box, .9);
+	if (paper < 140) return void 0;
+	const dark = percentile(g, box, .02);
+	return Math.min(paper - 80, Math.round((paper + dark) / 2));
+}
+/**
+* Share of the page (inside its margins) covered by ink, from 0 to 1. Dust (marks smaller than
+* `minSpeck` pixels) does not count. A page on dark paper, or a dark photograph, counts as full (1):
+* its ink cannot be measured against the paper, and it is certainly not blank.
+*/
+function inkRatio(g, opts = {}) {
+	const box = inner(g, opts.margin ?? .06);
+	const level = inkLevel(g, box);
+	if (level === void 0) return 1;
+	const bw = box.x1 - box.x0, bh = box.y1 - box.y0;
+	const ink = new Uint8Array(bw * bh);
+	for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) ink[y * bw + x] = g.data[(y + box.y0) * g.width + x + box.x0] <= level ? 1 : 0;
+	const min = opts.minSpeck ?? 4;
+	const stack = [];
+	let kept = 0;
+	for (let start = 0; start < ink.length; start++) {
+		if (ink[start] !== 1) continue;
+		ink[start] = 2;
+		stack.push(start);
+		let size = 0;
+		while (stack.length) {
+			const i = stack.pop();
+			size++;
+			const x = i % bw;
+			if (x > 0 && ink[i - 1] === 1) {
+				ink[i - 1] = 2;
+				stack.push(i - 1);
+			}
+			if (x < bw - 1 && ink[i + 1] === 1) {
+				ink[i + 1] = 2;
+				stack.push(i + 1);
+			}
+			if (i >= bw && ink[i - bw] === 1) {
+				ink[i - bw] = 2;
+				stack.push(i - bw);
+			}
+			if (i + bw < ink.length && ink[i + bw] === 1) {
+				ink[i + bw] = 2;
+				stack.push(i + bw);
+			}
+		}
+		if (size >= min) kept += size;
+	}
+	return kept / (bw * bh);
+}
+/** Below this, the lines found are too weak to trust (a photograph, a drawing, a near-empty page). */
+const MIN_SKEW_CONFIDENCE = 1.5;
+/**
+* How far the lines of text (or table rules) of a scanned page lean, by projection profiles: at the
+* right angle, ink piles up into narrow bands. Looks within ±`maxDegrees` of the image's rows and of its
+* columns (a page scanned sideways). Undefined when there is too little ink, the lines are too weak, or
+* the best angle is at the edge of the search (the page leans more than that, or is not text).
+*/
+function estimateSkew(g, maxDegrees = 10) {
+	const box = inner(g, .03);
+	const level = inkLevel(g, box);
+	if (level === void 0) return void 0;
+	const xs = [], ys = [];
+	for (let y = box.y0; y < box.y1; y++) for (let x = box.x0; x < box.x1; x++) if (g.data[y * g.width + x] <= level) {
+		xs.push(x);
+		ys.push(y);
+	}
+	if (xs.length < 300) return void 0;
+	const step = Math.max(1, Math.floor(xs.length / 8e4));
+	const px = [], py = [];
+	for (let i = 0; i < xs.length; i += step) {
+		px.push(xs[i]);
+		py.push(ys[i]);
+	}
+	const span = Math.ceil(Math.hypot(g.width, g.height)) * 2 + 2;
+	const bins = new Float64Array(span);
+	const score = (u, v, deg) => {
+		const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+		bins.fill(0);
+		for (let i = 0; i < u.length; i++) bins[Math.round(v[i] * c - u[i] * s) + (span >> 1)]++;
+		let sum = 0;
+		for (let i = 0; i < span; i++) sum += bins[i] * bins[i];
+		return sum;
+	};
+	const search = (u, v) => {
+		const coarse = [];
+		for (let deg = -maxDegrees; deg <= maxDegrees + 1e-9; deg += .5) coarse.push({
+			deg,
+			s: score(u, v, deg)
+		});
+		const best = coarse.reduce((a, b) => b.s > a.s ? b : a);
+		const mean = coarse.reduce((a, b) => a + b.s, 0) / coarse.length;
+		let fine = best;
+		for (let deg = best.deg - .5; deg <= best.deg + .5 + 1e-9; deg += .05) {
+			const s = score(u, v, deg);
+			if (s > fine.s) fine = {
+				deg,
+				s
+			};
+		}
+		return {
+			deg: fine.deg,
+			confidence: fine.s / mean,
+			edge: Math.abs(best.deg) > maxDegrees - .25
+		};
+	};
+	const rows = search(px, py);
+	const cols = search(py, px);
+	const pick = rows.confidence >= cols.confidence ? rows : cols;
+	if (pick.edge || pick.confidence < 1.5) return void 0;
+	const a = pick.deg * Math.PI / 180;
+	const [dx, dy] = pick === rows ? [Math.cos(a), Math.sin(a)] : [Math.sin(a), Math.cos(a)];
+	return {
+		dx,
+		dy,
+		degrees: Math.round(pick.deg * 100) / 100,
+		confidence: pick.confidence
+	};
+}
+
+// packages/core/dist/scans.js
+/**
+* Scanned documents: find blank pages (to remove them) and straighten pages scanned at a slant. Pages are
+* read with pdf.js, on the device: what they draw (visible text, vector art, images) and, for scans, the
+* decoded image itself, whatever its format (JPEG, PNG, CCITT fax, JBIG2, JPEG 2000). Nothing leaves the
+* device. Text in invisible mode (an OCR layer) is not content: a blank scan with an OCR layer is still blank.
+*/
+const mul$1 = (m, n) => [
+	m[0] * n[0] + m[1] * n[2],
+	m[0] * n[1] + m[1] * n[3],
+	m[2] * n[0] + m[3] * n[2],
+	m[2] * n[1] + m[3] * n[3],
+	m[4] * n[0] + m[5] * n[2] + n[4],
+	m[4] * n[1] + m[5] * n[3] + n[5]
+];
+/** An image covering at least this share of the page is a scan; smaller ones are pictures (content). */
+const SCAN_SHARE = .25;
+/** Scans are measured at most this many pixels on their longer side (about 150 dpi on a letter page). */
+const WORK_SIDE = 1600;
+/** Default most ink a blank page may carry, as a percentage of its area inside the margins. */
+const DEFAULT_MAX_INK = .005;
+const isWhite$1 = (rgb) => !!rgb && rgb.every((v) => v >= 240);
+function rgbOf(args) {
+	const a = args[0];
+	if (typeof a === "string" && /^#[0-9a-f]{6}$/i.test(a)) return [
+		0,
+		2,
+		4
+	].map((k) => parseInt(a.slice(1 + k, 3 + k), 16));
+	const v = args.length >= 3 ? args : a && typeof a === "object" && "length" in a ? Array.from(a) : [];
+	if (v.length < 3 || v.slice(0, 3).some((x) => typeof x !== "number")) return void 0;
+	const scale = v.slice(0, 3).some((x) => x > 1) ? 1 : 255;
+	return [
+		v[0] * scale,
+		v[1] * scale,
+		v[2] * scale
+	];
+}
+/**
+* Reads the pages in `targets` (1-based) one at a time and hands each to `visit`: decoded scans are let
+* go after each page, so a long scanned book does not fill the memory.
+*/
+async function eachPage(bytes, targets, wasmUrl, visit) {
+	const pdfjs = await openPdfJs();
+	const wasm = await pdfjsWasm(wasmUrl);
+	const task = pdfjs.getDocument({
+		data: new Uint8Array(bytes),
+		verbosity: 0,
+		useSystemFonts: false,
+		isOffscreenCanvasSupported: false,
+		isImageDecoderSupported: false,
+		...wasm ? { wasmUrl: wasm } : {}
+	});
+	let doc;
+	try {
+		doc = await task.promise;
+	} catch {}
+	try {
+		const OPS = pdfjs.OPS;
+		const showOps = /* @__PURE__ */ new Set([
+			OPS.showText,
+			OPS.showSpacedText,
+			OPS.nextLineShowText,
+			OPS.nextLineSetSpacingShowText
+		]);
+		const maskOps = /* @__PURE__ */ new Set([
+			OPS.paintImageMaskXObject,
+			OPS.paintImageMaskXObjectGroup,
+			OPS.paintImageMaskXObjectRepeat,
+			OPS.paintSolidColorImageMask,
+			OPS.shadingFill
+		]);
+		for (const n of targets) {
+			const marks = {
+				page: n,
+				failed: false,
+				glyphs: 0,
+				art: 0,
+				pictures: 0,
+				scans: [],
+				undecoded: 0
+			};
+			if (!doc) {
+				marks.failed = true;
+				visit(marks);
+				continue;
+			}
+			try {
+				const page = await doc.getPage(n);
+				const [vx0, vy0, vx1, vy1] = page.view;
+				const pageW = vx1 - vx0, pageH = vy1 - vy0;
+				const ol = await page.getOperatorList({ annotationMode: pdfjs.AnnotationMode.DISABLE });
+				let state = {
+					ctm: [
+						1,
+						0,
+						0,
+						1,
+						0,
+						0
+					],
+					mode: 0,
+					fill: [
+						0,
+						0,
+						0
+					]
+				};
+				const stack = [];
+				const wanted = [];
+				const image = (ctm, id) => {
+					if (Math.abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]) / (pageW * pageH) < SCAN_SHARE || !id) marks.pictures++;
+					else wanted.push({
+						id,
+						ctm
+					});
+				};
+				for (let i = 0; i < ol.fnArray.length; i++) {
+					const fn = ol.fnArray[i];
+					const args = ol.argsArray[i] ?? [];
+					if (fn === OPS.save) stack.push({ ...state });
+					else if (fn === OPS.restore) state = stack.pop() ?? state;
+					else if (fn === OPS.transform) state.ctm = mul$1(Array.from(args).slice(0, 6), state.ctm);
+					else if (fn === OPS.paintFormXObjectBegin) {
+						stack.push({ ...state });
+						const m = args[0];
+						if (m) state.ctm = mul$1(Array.from(m).slice(0, 6), state.ctm);
+					} else if (fn === OPS.paintFormXObjectEnd) state = stack.pop() ?? state;
+					else if (fn === OPS.setTextRenderingMode) state.mode = Number(args[0]) || 0;
+					else if (fn === OPS.setFillRGBColor) state.fill = rgbOf(args);
+					else if (fn === OPS.setFillGray) {
+						const g = Number(args[0]);
+						state.fill = Number.isFinite(g) ? [
+							g * 255,
+							g * 255,
+							g * 255
+						] : void 0;
+					} else if (fn === OPS.setFillColor || fn === OPS.setFillColorN || fn === OPS.setFillCMYKColor) state.fill = void 0;
+					else if (showOps.has(fn)) {
+						if (state.mode === 3 || state.mode === 7) continue;
+						const glyphs = fn === OPS.nextLineSetSpacingShowText ? args[2] : args[0];
+						for (const g of glyphs ?? []) if (g && typeof g === "object" && !g.isSpace) marks.glyphs++;
+					} else if (fn === OPS.constructPath) {
+						const paint = Number(args[0]);
+						const mm = args[2];
+						if (paint === OPS.endPath || !mm || !Number.isFinite(mm[0]) || mm[0] > mm[2]) continue;
+						if ((paint === OPS.fill || paint === OPS.eoFill) && isWhite$1(state.fill)) {
+							const c = state.ctm;
+							if (Math.abs(mm[2] - mm[0]) * Math.hypot(c[0], c[1]) * (Math.abs(mm[3] - mm[1]) * Math.hypot(c[2], c[3])) >= pageW * pageH * .5) continue;
+						}
+						marks.art++;
+					} else if (fn === OPS.paintImageXObject || fn === OPS.paintImageXObjectRepeat) image(state.ctm, typeof args[0] === "string" ? args[0] : void 0);
+					else if (fn === OPS.paintInlineImageXObject || fn === OPS.paintInlineImageXObjectGroup) marks.pictures++;
+					else if (maskOps.has(fn)) marks.art++;
+				}
+				for (const w of wanted) {
+					const objs = w.id.startsWith("g_") ? page.commonObjs : page.objs;
+					const img = await new Promise((resolve) => {
+						const timer = setTimeout(() => resolve(void 0), 3e4);
+						try {
+							objs.get(w.id, (o) => {
+								clearTimeout(timer);
+								resolve(o);
+							});
+						} catch {
+							clearTimeout(timer);
+							resolve(void 0);
+						}
+					});
+					if (!img?.data || !img.width || !img.height) {
+						marks.undecoded++;
+						continue;
+					}
+					let px = img.data;
+					let ch = img.kind === 3 ? 4 : 3;
+					if (img.kind === 1) {
+						const rowBytes = img.width + 7 >> 3;
+						const bits = new Uint8Array(img.width * img.height);
+						for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) bits[y * img.width + x] = img.data[y * rowBytes + (x >> 3)] >> 7 - (x & 7) & 1 ? 255 : 0;
+						px = bits;
+						ch = 1;
+					}
+					const gray = toGray(px, img.width, img.height, ch, WORK_SIDE);
+					const toPage = mul$1([
+						1 / gray.width,
+						0,
+						0,
+						-1 / gray.height,
+						0,
+						1
+					], w.ctm);
+					const inches = Math.hypot(w.ctm[0], w.ctm[1]) / 72;
+					marks.scans.push({
+						gray,
+						toPage,
+						dpi: inches > 0 ? gray.width / inches : 150
+					});
+				}
+				page.cleanup();
+			} catch {
+				marks.failed = true;
+			}
+			visit(marks);
+		}
+	} finally {
+		await task.destroy();
+	}
+}
+/**
+* Finds the blank pages of a document: pages that draw nothing (no visible text, drawing, picture or
+* annotation; a white background does not count), and scans whose ink, once dust, page edges and
+* show-through are left out, stays under `maxInk`. A scan with a few words or a page number in its body
+* is not blank; a page number in the bottom margin alone does not count as ink.
+*/
+async function findBlankPages(bytes, opts = {}) {
+	const maxInk = opts.maxInk ?? .005;
+	if (!Number.isFinite(maxInk) || maxInk < 0 || maxInk > 100) throw new HilvanaError("INVALID_ARGUMENT", { maxInk });
+	const doc = await load(bytes);
+	const targets = parsePageRange(opts.pages ?? "all", doc.getPageCount()).map((i) => i + 1);
+	const report = {
+		blank: [],
+		unmeasured: [],
+		checked: targets.length
+	};
+	await eachPage(bytes, targets, opts.wasmUrl, (m) => {
+		if (m.failed) {
+			report.unmeasured.push(m.page);
+			return;
+		}
+		if (m.glyphs || m.art || m.pictures || annotationRects(doc, doc.getPage(m.page - 1)).length) return;
+		if (m.undecoded) {
+			report.unmeasured.push(m.page);
+			return;
+		}
+		if (!m.scans.length) {
+			report.blank.push({
+				page: m.page,
+				kind: "empty",
+				ink: 0
+			});
+			return;
+		}
+		const ink = Math.max(...m.scans.map((s) => inkRatio(s.gray, { minSpeck: Math.max(4, Math.round((.5 / 25.4 * s.dpi) ** 2)) }))) * 100;
+		if (ink <= maxInk) report.blank.push({
+			page: m.page,
+			kind: "scan",
+			ink: Math.round(ink * 1e4) / 1e4
+		});
+	});
+	return report;
+}
+/** Below this, a slant cannot be seen. */
+const MIN_ANGLE = .1;
+/**
+* Straightens pages scanned at a slant. Only pages that are one scan (an image over the page, with at
+* most an invisible OCR layer) are touched: the slant of their lines of text is measured on the image,
+* and the page's content is turned around its center to make them level. Nothing is resampled: the
+* scan keeps its pixels and quality, and an OCR layer turns with it. The corners that turn past the
+* page edge are hidden; the ones that turn in show the page's background.
+*/
+async function deskew(bytes, opts = {}) {
+	const maxAngle = opts.maxAngle ?? 10;
+	if (!Number.isFinite(maxAngle) || maxAngle < 1 || maxAngle > 20) throw new HilvanaError("INVALID_ARGUMENT", { maxAngle });
+	const doc = await load(bytes);
+	const targets = parsePageRange(opts.pages ?? "all", doc.getPageCount()).map((i) => i + 1);
+	const report = {
+		straightened: [],
+		level: [],
+		skipped: [],
+		unmeasured: []
+	};
+	const turns = [];
+	await eachPage(bytes, targets, opts.wasmUrl, (m) => {
+		if (m.failed) {
+			report.unmeasured.push(m.page);
+			return;
+		}
+		if (m.glyphs || m.art || m.pictures || m.scans.length + m.undecoded !== 1) {
+			report.skipped.push(m.page);
+			return;
+		}
+		if (m.undecoded) {
+			report.unmeasured.push(m.page);
+			return;
+		}
+		const scan = m.scans[0];
+		const skew = estimateSkew(scan.gray, maxAngle);
+		if (!skew) {
+			report.skipped.push(m.page);
+			return;
+		}
+		const t = scan.toPage;
+		const phi = Math.atan2(t[1] * skew.dx + t[3] * skew.dy, t[0] * skew.dx + t[2] * skew.dy) * 180 / Math.PI;
+		const off = phi - 90 * Math.round(phi / 90);
+		if (Math.abs(off) < MIN_ANGLE) {
+			report.level.push(m.page);
+			return;
+		}
+		if (Math.abs(off) > maxAngle) {
+			report.skipped.push(m.page);
+			return;
+		}
+		turns.push({
+			page: m.page,
+			degrees: Math.round(-off * 100) / 100
+		});
+	});
+	if (!turns.length) return {
+		bytes,
+		report
+	};
+	for (const { page: n, degrees } of turns) {
+		const page = doc.getPage(n - 1);
+		const box = page.getCropBox();
+		const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+		const a = degrees * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+		const tx = cx - c * cx + s * cy, ty = cy - s * cx - c * cy;
+		const r = (v) => Math.round(v * 1e6) / 1e6;
+		const before = doc.context.register(doc.context.flateStream(`q ${r(c)} ${r(s)} ${r(-s)} ${r(c)} ${r(tx)} ${r(ty)} cm`));
+		const after = doc.context.register(doc.context.flateStream("Q"));
+		const existing = page.node.get(import_cjs.PDFName.of("Contents"));
+		const resolved = existing instanceof import_cjs.PDFRef ? doc.context.lookup(existing) : existing;
+		const list = resolved instanceof import_cjs.PDFArray ? resolved.asArray() : existing instanceof import_cjs.PDFRef ? [existing] : [];
+		page.node.set(import_cjs.PDFName.of("Contents"), doc.context.obj([
+			before,
+			...list,
+			after
+		]));
+		report.straightened.push({
+			page: n,
+			degrees
+		});
+	}
+	dropSignatures(doc);
+	return {
+		bytes: await doc.save({ useObjectStreams: true }),
+		report
+	};
+}
 
 // packages/core/dist/docx-writer.js
 /**
@@ -5864,17 +6505,17 @@ const isNode = typeof process === "object" && typeof process.versions === "objec
 */
 const tw = (pt) => Math.round(pt * 20);
 const emu = (pt) => Math.round(pt * 12700);
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const clean$2 = (s) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, "");
+const esc$1 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const clean$3 = (s) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, "");
 function runXml(r) {
 	const props = [
-		r.font ? `<w:rFonts w:ascii="${esc(r.font)}" w:hAnsi="${esc(r.font)}" w:cs="${esc(r.font)}" w:eastAsia="${esc(r.font)}"/>` : "",
+		r.font ? `<w:rFonts w:ascii="${esc$1(r.font)}" w:hAnsi="${esc$1(r.font)}" w:cs="${esc$1(r.font)}" w:eastAsia="${esc$1(r.font)}"/>` : "",
 		r.bold ? "<w:b/><w:bCs/>" : r.bold === false ? "<w:b w:val=\"0\"/><w:bCs w:val=\"0\"/>" : "",
 		r.italic ? "<w:i/><w:iCs/>" : "",
 		r.color && r.color !== "000000" ? `<w:color w:val="${r.color}"/>` : "",
 		r.size ? `<w:sz w:val="${Math.round(r.size * 2)}"/><w:szCs w:val="${Math.round(r.size * 2)}"/>` : ""
 	].join("");
-	const body = clean$2(r.text).split(/(\t|\n)/).filter((p) => p !== "").map((p) => p === "	" ? "<w:tab/>" : p === "\n" ? "<w:br/>" : `<w:t xml:space="preserve">${esc(p)}</w:t>`).join("");
+	const body = clean$3(r.text).split(/(\t|\n)/).filter((p) => p !== "").map((p) => p === "	" ? "<w:tab/>" : p === "\n" ? "<w:br/>" : `<w:t xml:space="preserve">${esc$1(p)}</w:t>`).join("");
 	return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ""}${body}</w:r>`;
 }
 function pPr(p) {
@@ -5957,7 +6598,7 @@ function buildDocx(doc) {
 	const sect = sectPr();
 	const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body}${doc.blocks.length && doc.blocks[doc.blocks.length - 1].type === "table" ? "<w:p/>" : ""}${sect}</w:body></w:document>`;
-	const font = esc(doc.defaultFont ?? "Calibri");
+	const font = esc$1(doc.defaultFont ?? "Calibri");
 	const size = Math.round((doc.defaultSize ?? 11) * 2);
 	const heading = (id, name, outline, scale) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:outlineLvl w:val="${outline}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${Math.round(size * scale)}"/></w:rPr></w:style>`;
 	const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -5974,7 +6615,7 @@ function buildDocx(doc) {
 		"word/_rels/document.xml.rels": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${rels}</Relationships>`),
 		"docProps/core.xml": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${doc.title ? `<dc:title>${esc(clean$2(doc.title))}</dc:title>` : ""}<dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`),
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${doc.title ? `<dc:title>${esc$1(clean$3(doc.title))}</dc:title>` : ""}<dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`),
 		"docProps/app.xml": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Hilvana</Application></Properties>`)
 	};
@@ -6880,7 +7521,8 @@ function spaceOut(blocks, top, bodySize) {
 		return out;
 	});
 }
-async function pdfToWord(bytes, opts = {}) {
+/** @internal Opens the PDF with pdf.js and reads the pages asked for; shared by PDF → Word and PDF → Excel. */
+async function readDocument(bytes, opts = {}) {
 	ensurePromiseWithResolvers();
 	const pdfjs = await openPdfJs();
 	const task = pdfjs.getDocument({
@@ -6938,10 +7580,6 @@ async function pdfToWord(bytes, opts = {}) {
 		const byFont = /* @__PURE__ */ new Map();
 		for (const p of pages) for (const it of p.items) byFont.set(it.font.family, (byFont.get(it.font.family) ?? 0) + it.text.length);
 		const bodyFont = [...byFont.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Calibri";
-		const first = pages[0] ?? {
-			width: 612,
-			height: 792
-		};
 		const edges = pages.flatMap((p) => [...p.items.filter((i) => !isSpace(i.text)).map((i) => ({
 			l: i.x,
 			r: i.x + i.w,
@@ -6958,16 +7596,34 @@ async function pdfToWord(bytes, opts = {}) {
 			H: p.height
 		}))]);
 		const clamp = (v) => Math.min(108, Math.max(18, v));
-		const margins = edges.length ? {
-			left: clamp(Math.min(...edges.map((e) => e.l)) - 2),
-			right: clamp(Math.min(...edges.map((e) => e.W - e.r)) - 2),
-			top: clamp(Math.min(...edges.map((e) => e.t)) - 2),
-			bottom: clamp(Math.min(...edges.map((e) => e.H - e.b)) - 2)
-		} : {
-			left: 72,
-			right: 72,
-			top: 72,
-			bottom: 72
+		return {
+			pages,
+			numbers,
+			unreadable,
+			bodySize,
+			bodyFont,
+			margins: edges.length ? {
+				left: clamp(Math.min(...edges.map((e) => e.l)) - 2),
+				right: clamp(Math.min(...edges.map((e) => e.W - e.r)) - 2),
+				top: clamp(Math.min(...edges.map((e) => e.t)) - 2),
+				bottom: clamp(Math.min(...edges.map((e) => e.H - e.b)) - 2)
+			} : {
+				left: 72,
+				right: 72,
+				top: 72,
+				bottom: 72
+			}
+		};
+	} finally {
+		await task.destroy();
+	}
+}
+async function pdfToWord(bytes, opts = {}) {
+	const { pages, numbers, unreadable, bodySize, bodyFont, margins } = await readDocument(bytes, opts);
+	{
+		const first = pages[0] ?? {
+			width: 612,
+			height: 792
 		};
 		const report = {
 			pages: pages.length,
@@ -7135,9 +7791,1248 @@ async function pdfToWord(bytes, opts = {}) {
 			}),
 			report
 		};
-	} finally {
-		await task.destroy();
 	}
+}
+
+// packages/core/dist/xlsx-writer.js
+/**
+* A small Excel (.xlsx) writer: sheets of text and number cells, bold, wrapped text, number formats,
+* merged cells and column widths. Enough for what PDF → Excel rebuilds (toexcel.ts), written by hand
+* on fflate like the Word writer, so the browser worker carries no extra library.
+*
+* Text is always written as text (shared strings), never as a formula: a cell that reads "=SUM(A1)"
+* in the PDF stays those characters in the workbook.
+*/
+/** XML 1.0 allows tab, newline and carriage return among control characters; the rest, and lone surrogates, would break the file. */
+function clean$2(s) {
+	let out = "";
+	for (let i = 0; i < s.length; i++) {
+		const c = s.charCodeAt(i);
+		if (c >= 55296 && c <= 56319) {
+			const d = s.charCodeAt(i + 1);
+			if (d >= 56320 && d <= 57343) {
+				out += s[i] + s[i + 1];
+				i++;
+			}
+			continue;
+		}
+		if (c >= 56320 && c <= 57343 || c === 65534 || c === 65535 || c < 32 && c !== 9 && c !== 10 && c !== 13) continue;
+		out += s[i];
+	}
+	return out;
+}
+const esc = (s) => clean$2(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** Column letters: 0 → A, 25 → Z, 26 → AA. */
+function columnName(index) {
+	let n = index + 1, out = "";
+	while (n > 0) {
+		const r = (n - 1) % 26;
+		out = String.fromCharCode(65 + r) + out;
+		n = Math.floor((n - 1) / 26);
+	}
+	return out;
+}
+const ref = (row, col) => `${columnName(col)}${row + 1}`;
+/** Excel's limits: 31 characters, none of []:*?/\, not empty, not "History", unique ignoring case. */
+function sheetNames(wanted) {
+	const taken = /* @__PURE__ */ new Set();
+	return wanted.map((w, i) => {
+		let base = w.replace(/[[\]:*?/\\]/g, " ").replace(/^'+|'+$/g, "").replace(/\s+/g, " ").trim().slice(0, 31) || `Sheet${i + 1}`;
+		if (base.toLowerCase() === "history") base = `${base} 1`;
+		let name = base, k = 2;
+		while (taken.has(name.toLowerCase())) {
+			const tail = ` (${k++})`;
+			name = base.slice(0, 31 - tail.length) + tail;
+		}
+		taken.add(name.toLowerCase());
+		return name;
+	});
+}
+const MAX_TEXT = 32767;
+/** Formats every spreadsheet app already knows by number (ECMA-376, 18.8.30). */
+const BUILTIN_FORMATS = {
+	"0": 1,
+	"0.00": 2,
+	"#,##0": 3,
+	"#,##0.00": 4,
+	"0%": 9,
+	"0.00%": 10
+};
+function buildXlsx(book) {
+	const sheets = book.sheets.length ? book.sheets : [{
+		name: "Sheet1",
+		rows: []
+	}];
+	const names = sheetNames(sheets.map((s) => s.name));
+	const strings = [];
+	const stringIndex = /* @__PURE__ */ new Map();
+	const formats = [];
+	const styles = [{
+		bold: false,
+		fmt: 0,
+		wrap: false
+	}];
+	const styleIndex = /* @__PURE__ */ new Map([["0|0||0", 0]]);
+	const styleOf = (c, wrap) => {
+		let fmt = 0;
+		if (typeof c.value === "number" && c.format) {
+			const builtin = BUILTIN_FORMATS[c.format];
+			const at = formats.indexOf(c.format);
+			fmt = builtin ?? 164 + (at >= 0 ? at : formats.push(c.format) - 1);
+		}
+		const key = `${c.bold ? 1 : 0}|${fmt}|${c.align ?? ""}|${wrap ? 1 : 0}`;
+		let i = styleIndex.get(key);
+		if (i === void 0) {
+			i = styles.push({
+				bold: !!c.bold,
+				fmt,
+				align: c.align,
+				wrap
+			}) - 1;
+			styleIndex.set(key, i);
+		}
+		return i;
+	};
+	const files = {};
+	sheets.forEach((sheet, si) => {
+		const rowsXml = [];
+		const width = [];
+		sheet.rows.forEach((row, r) => {
+			const cells = [];
+			row.forEach((c, col) => {
+				if (!c || c.value === "") return;
+				if (typeof c.value === "number") {
+					if (!Number.isFinite(c.value)) return;
+					width[col] = Math.max(width[col] ?? 0, String(c.value).length + 2);
+					cells.push(`<c r="${ref(r, col)}" s="${styleOf(c, false)}"><v>${c.value}</v></c>`);
+					return;
+				}
+				const text = clean$2(String(c.value)).slice(0, MAX_TEXT);
+				const wrap = text.includes("\n");
+				let idx = stringIndex.get(text);
+				if (idx === void 0) {
+					idx = strings.push(text) - 1;
+					stringIndex.set(text, idx);
+				}
+				const longest = Math.max(...text.split("\n").map((l) => l.length));
+				width[col] = Math.max(width[col] ?? 0, longest + 1);
+				const s = styleOf(c, wrap);
+				cells.push(`<c r="${ref(r, col)}"${s ? ` s="${s}"` : ""} t="s"><v>${idx}</v></c>`);
+			});
+			if (cells.length) rowsXml.push(`<row r="${r + 1}">${cells.join("")}</row>`);
+		});
+		const cols = (sheet.widths ?? width).map((w, i) => w ? `<col min="${i + 1}" max="${i + 1}" width="${Math.min(60, Math.max(8, w)).toFixed(1)}" customWidth="1"/>` : "").join("");
+		const merges = (sheet.merges ?? []).filter((m) => m.rows > 1 || m.cols > 1);
+		files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">" + (cols ? `<cols>${cols}</cols>` : "") + `<sheetData>${rowsXml.join("")}</sheetData>` + (merges.length ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${ref(m.row, m.col)}:${ref(m.row + m.rows - 1, m.col + m.cols - 1)}"/>`).join("")}</mergeCells>` : "") + "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/></worksheet>");
+	});
+	files["xl/sharedStrings.xml"] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${strings.length}" uniqueCount="${strings.length}">` + strings.map((s) => `<si><t xml:space="preserve">${esc(s)}</t></si>`).join("") + "</sst>");
+	files["xl/styles.xml"] = strToU8("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">" + (formats.length ? `<numFmts count="${formats.length}">${formats.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${esc(f)}"/>`).join("")}</numFmts>` : "") + `<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${styles.length}">${styles.map((s) => {
+		const attrs = `numFmtId="${s.fmt}" fontId="${s.bold ? 1 : 0}" fillId="0" borderId="0" xfId="0"${s.fmt ? " applyNumberFormat=\"1\"" : ""}${s.bold ? " applyFont=\"1\"" : ""}`;
+		const align = s.align || s.wrap ? `<alignment${s.align ? ` horizontal="${s.align}"` : ""}${s.wrap ? " wrapText=\"1\" vertical=\"top\"" : ""}/>` : "";
+		return align ? `<xf ${attrs} applyAlignment="1">${align}</xf>` : `<xf ${attrs}/>`;
+	}).join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+	files["xl/workbook.xml"] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${esc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`);
+	files["xl/_rels/workbook.xml.rels"] = strToU8("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + names.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("") + `<Relationship Id="rId${names.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId${names.length + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>`);
+	files["_rels/.rels"] = strToU8("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/></Relationships>");
+	files["docProps/core.xml"] = strToU8("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">" + (book.title ? `<dc:title>${esc(book.title)}</dc:title>` : "") + "<dc:creator>Hilvana</dc:creator></cp:coreProperties>");
+	files["[Content_Types].xml"] = strToU8("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>" + names.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("") + "<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/><Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml\"/><Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/></Types>");
+	return zipSync(files, { level: 6 });
+}
+
+// packages/core/dist/toexcel.js
+const CURRENCY_BEFORE = /^(US\$|COP\s?\$|MX\$|R\$|S\/\.?|[$€£¥₡₲]|COP|USD|EUR|MXN|PEN|CLP|ARS)\s?/i;
+const CURRENCY_AFTER = /\s?([$€£]|COP|USD|EUR|MXN|PEN|CLP|ARS)$/i;
+/** The parts of something that looks like a figure ("$ (1.234,56)", "-12 %", "3,5"), or undefined. */
+function figureParts(raw) {
+	let s = raw.trim().replace(/[   ]/g, " ");
+	if (!s || s.length > 40 || !/\d/.test(s)) return void 0;
+	let negative = false, parens = false, percent = false;
+	let currency;
+	const sign = () => {
+		const m = /^[-−–]\s?/.exec(s);
+		if (m) {
+			negative = !negative;
+			s = s.slice(m[0].length);
+		} else if (/^\+\s?/.test(s)) s = s.replace(/^\+\s?/, "");
+	};
+	sign();
+	if (/^\(.*\)$/.test(s)) {
+		negative = !negative;
+		parens = true;
+		s = s.slice(1, -1).trim();
+	}
+	let m = CURRENCY_BEFORE.exec(s);
+	if (m) {
+		currency = {
+			symbol: m[1],
+			after: false
+		};
+		s = s.slice(m[0].length);
+		sign();
+	}
+	if (/^\(.*\)$/.test(s)) {
+		negative = !negative;
+		parens = true;
+		s = s.slice(1, -1).trim();
+	}
+	if (/\s?%$/.test(s)) {
+		percent = true;
+		s = s.replace(/\s?%$/, "");
+	}
+	m = CURRENCY_AFTER.exec(s);
+	if (m && !currency) {
+		currency = {
+			symbol: m[1],
+			after: true
+		};
+		s = s.slice(0, -m[0].length);
+	}
+	if (/[-−]$/.test(s)) {
+		negative = !negative;
+		s = s.slice(0, -1);
+	}
+	if (!/^\d[\d., ']*$/.test(s) || !/\d$/.test(s) || /[., ']{2}/.test(s)) return void 0;
+	return {
+		digits: s,
+		negative,
+		parens,
+		percent,
+		currency
+	};
+}
+/** Which mark a figure's digits say is the decimal one, if they say. */
+function decimalVote(digits) {
+	const commas = (digits.match(/,/g) ?? []).length, dots = (digits.match(/\./g) ?? []).length;
+	if (commas && dots) return digits.lastIndexOf(",") > digits.lastIndexOf(".") ? "," : ".";
+	const mark = commas ? "," : dots ? "." : void 0;
+	if (!mark) return void 0;
+	if (commas + dots > 1) return mark === "," ? "." : ",";
+	return digits.length - digits.indexOf(mark) - 1 === 3 ? void 0 : mark;
+}
+/** The value of a figure and the Excel format that shows it the same way, or undefined for text. */
+function parseFigure(raw, decimal) {
+	const f = figureParts(raw);
+	if (!f) return void 0;
+	const group = decimal === "," ? /[. ']/ : decimal === "." ? /[, ']/ : /[ ']/;
+	let int = f.digits, frac = "";
+	if (decimal && int.includes(decimal)) {
+		const at = int.lastIndexOf(decimal);
+		frac = int.slice(at + 1);
+		int = int.slice(0, at);
+		if (!/^\d+$/.test(frac) || int.includes(decimal) || int === "") return void 0;
+	}
+	const groups = int.split(group);
+	if (/[.,]/.test(groups.join(""))) return void 0;
+	const seps = int.replace(/\d/g, "");
+	if (groups.length > 1 && (new Set(seps).size > 1 || !/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some((g) => !/^\d{3}$/.test(g)))) return void 0;
+	const whole = groups.join("");
+	if (whole.length > 1 && whole.startsWith("0") && groups.length === 1 && !frac) return void 0;
+	if (whole.length + frac.length > 15) return void 0;
+	let value = Number(`${whole}.${frac || "0"}`);
+	if (!Number.isFinite(value)) return void 0;
+	if (f.negative) value = -value;
+	let format = (groups.length > 1 ? "#,##0" : "0") + (frac ? "." + "0".repeat(frac.length) : "");
+	if (f.percent) {
+		value = Number((value / 100).toPrecision(15));
+		format += "%";
+	}
+	if (f.currency) format = f.currency.after ? `${format} "${f.currency.symbol}"` : `"${f.currency.symbol}"${/^[A-Z]/i.test(f.currency.symbol) ? " " : ""}${format}`;
+	if (f.parens) format = `${format};(${format})`;
+	return {
+		value,
+		format: format === "0" ? "0" : format
+	};
+}
+const paragraphText = (p) => p.runs.map((r) => r.text).join("").replace(/\t/g, " ");
+function cellOf(blocks) {
+	const paras = blocks.filter((b) => b.type === "paragraph");
+	const text = paras.map(paragraphText).map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+	if (!text) return void 0;
+	const runs = paras.flatMap((p) => p.runs).filter((r) => r.text.trim());
+	const align = paras.find((p) => p.align)?.align;
+	return {
+		text,
+		bold: runs.length > 0 && runs.every((r) => r.bold),
+		align: align === "center" || align === "right" ? align : void 0
+	};
+}
+/** A Word table as a grid of cells, with its merged cells. */
+function tableRows(t) {
+	const starts = t.rows.map((row) => {
+		let c = 0;
+		return row.cells.map((cell) => {
+			const at = c;
+			c += cell.span ?? 1;
+			return at;
+		});
+	});
+	const rows = t.rows.map(() => []);
+	const merges = [];
+	t.rows.forEach((row, r) => row.cells.forEach((cell, k) => {
+		if (cell.vMerge === "continue") return;
+		const col = starts[r][k];
+		const cols = cell.span ?? 1;
+		let down = 1;
+		if (cell.vMerge === "start") while (r + down < t.rows.length) {
+			const below = t.rows[r + down].cells.findIndex((_, j) => starts[r + down][j] === col);
+			if (below < 0 || t.rows[r + down].cells[below].vMerge !== "continue") break;
+			down++;
+		}
+		rows[r][col] = cellOf(cell.blocks);
+		if (cols > 1 || down > 1) merges.push({
+			row: r,
+			col,
+			rows: down,
+			cols
+		});
+	}));
+	const width = Math.max(0, ...starts.map((s, r) => s.length ? s[s.length - 1] + (t.rows[r].cells[s.length - 1].span ?? 1) : 0));
+	const used = Array.from({ length: width }, (_, c) => rows.some((row) => row[c]) || merges.some((m) => m.col <= c && c < m.col + m.cols && m.cols > 1));
+	if (used.every(Boolean)) return {
+		rows,
+		merges
+	};
+	const map = [];
+	let n = 0;
+	used.forEach((u, c) => {
+		map[c] = n;
+		if (u) n++;
+	});
+	return {
+		rows: rows.map((row) => {
+			const out = [];
+			row.forEach((cell, c) => {
+				if (used[c]) out[map[c]] = cell;
+			});
+			return out;
+		}),
+		merges: merges.map((m) => {
+			const end = m.col + m.cols;
+			const cols = used.slice(m.col, end).filter(Boolean).length;
+			return {
+				...m,
+				col: map[m.col],
+				cols: Math.max(1, cols)
+			};
+		}).filter((m) => m.rows > 1 || m.cols > 1)
+	};
+}
+/** A line of text as cells: wide gaps (where Word would put a tab) separate them. */
+function lineRow(l) {
+	const { runs } = lineRuns(l, l.left);
+	const bold = runs.length > 0 && runs.every((r) => r.bold || !r.text.trim());
+	return runs.map((r) => r.text).join("").split("	").map((t) => t.replace(/\s+/g, " ").trim()).map((text) => text ? {
+		text,
+		bold
+	} : void 0);
+}
+const rowKey = (row) => row.map((c) => c?.text.toLowerCase() ?? "").join("");
+/** Distinguish header-like rows from identical text data at a page boundary. */
+function headerSignals(rows, merges, decimal) {
+	const first = rows[0] ?? [];
+	const labels = first.filter((c) => !!c && !!c.text.trim());
+	const body = rows.slice(1).filter((row) => row.some(Boolean));
+	if (!labels.length || !body.length || labels.some((c) => figureParts(c.text)) || merges.some((m) => m.row === 0)) return void 0;
+	const bold = labels.every((c) => c.bold) && body.some((r) => r.some((c) => c && !c.bold));
+	const numericColumns = [];
+	if (body.length >= 2) first.forEach((c, i) => {
+		if (c && body.every((row) => {
+			const value = row[i];
+			return value && parseFigure(value.text, decimal);
+		})) numericColumns.push(i);
+	});
+	return bold || numericColumns.length ? {
+		bold,
+		numericColumns
+	} : void 0;
+}
+async function pdfToExcel(bytes, opts = {}) {
+	const { pages, numbers, unreadable, bodySize, margins } = await readDocument(bytes, opts);
+	const lang = opts.lang ?? "es";
+	const withText = opts.text !== false;
+	const report = {
+		pages: pages.length,
+		sheets: 0,
+		tables: 0,
+		rows: 0,
+		numbers: 0,
+		merged: 0,
+		textLines: 0,
+		repeatedHeaders: 0,
+		decimal: null,
+		scannedPages: [],
+		unreadablePages: unreadable,
+		emptyPages: []
+	};
+	const perPage = pages.map((page, index) => {
+		const blocks = [];
+		const used = /* @__PURE__ */ new Set();
+		for (const grid of findGrids(page.h, page.v)) {
+			const t = buildTable(grid, page, bodySize, margins.left);
+			if (t.table.rows.length * t.table.columns.length < 2 || t.used.size === 0 && t.table.rows.length * t.table.columns.length < 4) continue;
+			t.used.forEach((i) => used.add(i));
+			const { rows, merges } = tableRows(t.table);
+			if (!rows.some((r) => r.some(Boolean))) continue;
+			blocks.push({
+				top: grid.box.y0,
+				kind: "table",
+				rows,
+				merges
+			});
+		}
+		let free = buildLines(page.items.filter((i) => !used.has(i)));
+		for (const t of ruleless(free, margins.left)) {
+			const { rows, merges } = tableRows(t.table);
+			blocks.push({
+				top: t.top,
+				kind: "table",
+				rows,
+				merges
+			});
+			const gone = new Set(t.lines);
+			free = free.filter((l) => !gone.has(l));
+		}
+		for (const l of free) blocks.push({
+			top: l.top,
+			kind: "line",
+			rows: [lineRow(l)],
+			merges: []
+		});
+		const big = page.pics.some((p) => p.w * p.h > page.width * page.height * .5);
+		if (!page.items.some((i) => !isSpace(i.text)) && big) report.scannedPages.push(numbers[index]);
+		return blocks.sort((a, b) => a.top - b.top);
+	});
+	const all = perPage.flat().filter((b) => withText || b.kind === "table").flatMap((b) => b.rows.flat()).filter((c) => !!c);
+	let decimal = opts.decimal === "," || opts.decimal === "." ? opts.decimal : null;
+	if (!decimal) {
+		let comma = 0, dot = 0, groupDot = 0, groupComma = 0;
+		for (const c of all) {
+			const f = figureParts(c.text);
+			if (!f) continue;
+			const v = decimalVote(f.digits);
+			if (v === ",") comma++;
+			else if (v === ".") dot++;
+			else if (/^\d{1,3}\.\d{3}$/.test(f.digits)) groupDot++;
+			else if (/^\d{1,3},\d{3}$/.test(f.digits)) groupComma++;
+		}
+		if (!comma && !dot) [comma, dot] = [groupDot, groupComma];
+		decimal = comma > dot ? "," : dot > comma ? "." : null;
+	}
+	report.decimal = decimal;
+	const toNumbers = opts.numbers !== false;
+	const label = lang === "es" ? "Página" : "Page";
+	const sheets = [];
+	let current;
+	let lastTable;
+	let lastWasTable = false;
+	const start = (name) => {
+		current = {
+			name,
+			rows: [],
+			merges: []
+		};
+		sheets.push(current);
+		lastTable = void 0;
+		lastWasTable = false;
+	};
+	if (opts.sheets === "single") start(opts.title || (lang === "es" ? "Tablas" : "Tables"));
+	perPage.forEach((blocks, index) => {
+		if (!blocks.some((b) => withText || b.kind === "table")) {
+			report.emptyPages.push(numbers[index]);
+			lastTable = void 0;
+			return;
+		}
+		if (opts.sheets !== "single") start(`${label} ${numbers[index]}`);
+		const sheet = current;
+		for (const b of blocks) {
+			let rows = b.rows, merges = b.merges;
+			if (b.kind === "table") {
+				report.tables++;
+				if (opts.sheets === "single") {
+					const page = numbers[index];
+					const cols = Math.max(...rows.map((r) => r.length));
+					const key = rowKey(rows[0] ?? []);
+					const header = headerSignals(rows, merges, decimal);
+					const previous = lastTable;
+					if (header && previous && previous.page + 1 === page && previous.cols === cols && previous.key === key && (header.bold && previous.header.bold || header.numericColumns.some((col) => previous.header.numericColumns.includes(col)))) {
+						rows = rows.slice(1);
+						merges = merges.map((m) => ({
+							...m,
+							row: m.row - 1
+						}));
+						report.repeatedHeaders++;
+					}
+					lastTable = header ? {
+						key,
+						cols,
+						page,
+						header
+					} : void 0;
+				}
+				if (sheet.rows.length && !(lastWasTable && rows !== b.rows)) sheet.rows.push([]);
+			} else {
+				lastTable = void 0;
+				if (!withText) continue;
+				if (lastWasTable) sheet.rows.push([]);
+				report.textLines++;
+			}
+			const at = sheet.rows.length;
+			for (const row of rows) sheet.rows.push(row.map((c) => {
+				if (!c) return void 0;
+				const fig = toNumbers ? parseFigure(c.text, decimal) : void 0;
+				if (fig) {
+					report.numbers++;
+					return {
+						value: fig.value,
+						format: fig.format,
+						bold: c.bold || void 0
+					};
+				}
+				return {
+					value: c.text,
+					bold: c.bold || void 0,
+					align: c.align
+				};
+			}));
+			sheet.merges.push(...merges.map((m) => ({
+				...m,
+				row: m.row + at
+			})));
+			lastWasTable = b.kind === "table";
+		}
+	});
+	for (const s of sheets) {
+		report.rows += s.rows.filter((r) => r.some(Boolean)).length;
+		report.merged += s.merges?.length ?? 0;
+	}
+	const book = sheets.filter((s) => s.rows.length);
+	report.sheets = book.length;
+	return {
+		bytes: buildXlsx({
+			sheets: book.length ? book : [{
+				name: lang === "es" ? "Hoja1" : "Sheet1",
+				rows: []
+			}],
+			title: opts.title
+		}),
+		report
+	};
+}
+
+// packages/core/dist/repair.js
+/**
+* Repairs damaged PDFs locally: a broken or missing cross-reference table, a missing trailer, a file
+* cut short (an interrupted download or copy), junk before the header, a broken page tree, content
+* that no longer decompresses whole, and references to objects that are gone. The file is read
+* object by object, the way a reader recovers it, and saved again as a clean, consistent copy.
+*
+* It says honestly what it recovered and what it could not: pages lost or left blank, pages whose
+* content was cut short, and a guessed page size. A file with nothing to repair comes back unchanged.
+*/
+const latin1 = (bytes, start = 0, end = bytes.length) => {
+	let out = "";
+	for (let i = start; i < end; i += 32768) out += String.fromCharCode(...bytes.subarray(i, Math.min(end, i + 32768)));
+	return out;
+};
+const isWhite = (c) => c === 32 || c === 10 || c === 13 || c === 9 || c === 12 || c === 0;
+/** The offset a PDFObjectParser has reached (pdf-lib keeps its byte stream protected). */
+const parserOffset = (p) => p.bytes.offset();
+/** Decompresses Flate data, whole if it can, else as far as it goes. */
+function inflateAsFarAsPossible(data) {
+	try {
+		return {
+			out: unzlibSync(data),
+			whole: true
+		};
+	} catch {}
+	const body = data.length >= 2 && (data[0] & 15) === 8 && (data[0] << 8 | data[1]) % 31 === 0 ? data.subarray(2) : data;
+	const parts = [];
+	const inf = new Inflate((chunk) => parts.push(chunk.slice()));
+	try {
+		for (let i = 0; i < body.length; i += 4096) inf.push(body.subarray(i, Math.min(body.length, i + 4096)), false);
+	} catch {}
+	const size = parts.reduce((n, p) => n + p.length, 0);
+	const out = new Uint8Array(size);
+	let at = 0;
+	for (const p of parts) {
+		out.set(p, at);
+		at += p.length;
+	}
+	return {
+		out,
+		whole: false
+	};
+}
+function filters(dict) {
+	const f = dict.get(import_cjs.PDFName.of("Filter"));
+	if (f instanceof import_cjs.PDFName) return [f.decodeText()];
+	if (f instanceof import_cjs.PDFArray) return f.asArray().map((x) => x instanceof import_cjs.PDFName ? x.decodeText() : "?");
+	return [];
+}
+/**
+* Reads every "N G obj" in the file, in order, as a reader recovering a damaged file does. Objects
+* defined later (incremental updates) replace earlier ones with the same number.
+*/
+function scanObjects(bytes, ctx) {
+	const text = latin1(bytes);
+	const header = /(?<![0-9])(\d{1,10})[ \t\r\n\f\0]+(\d{1,5})[ \t\r\n\f\0]+obj\b/g;
+	const starts = [];
+	for (let m; m = header.exec(text);) starts.push({
+		num: Number(m[1]),
+		gen: Number(m[2]),
+		pos: m.index,
+		body: m.index + m[0].length
+	});
+	const found = /* @__PURE__ */ new Map();
+	let unreadable = 0;
+	let consumed = 0;
+	for (let k = 0; k < starts.length; k++) {
+		const s = starts[k];
+		if (s.pos < consumed) continue;
+		const next = starts.slice(k + 1).find((t) => t.pos >= s.body)?.pos ?? bytes.length;
+		let obj;
+		let cut = false;
+		try {
+			const parser = import_cjs.PDFObjectParser.forBytes(bytes.subarray(s.body), ctx);
+			obj = parser.parseObject();
+			consumed = s.body + parserOffset(parser);
+		} catch {
+			const salvaged = salvage(bytes.subarray(s.body, next), ctx);
+			if (salvaged) {
+				obj = salvaged;
+				cut = true;
+				consumed = next;
+			}
+		}
+		if (!obj) {
+			unreadable++;
+			continue;
+		}
+		const prev = found.get(s.num);
+		if (!prev || prev.pos <= s.pos) found.set(s.num, {
+			gen: s.gen,
+			obj,
+			pos: s.pos,
+			...cut ? { cut } : {}
+		});
+	}
+	return {
+		found,
+		unreadable,
+		text
+	};
+}
+/** A stream whose data was cut short or has no "endstream": its dictionary and the bytes that remain. */
+function salvage(slice, ctx) {
+	const text = latin1(slice);
+	const at = text.search(/>>\s*stream(\r\n|\n|\r)/);
+	if (at < 0) return void 0;
+	let dict;
+	try {
+		dict = import_cjs.PDFObjectParser.forBytes(slice.subarray(0, text.indexOf("stream", at)), ctx).parseObject();
+	} catch {
+		return;
+	}
+	if (!(dict instanceof import_cjs.PDFDict)) return void 0;
+	const m = /stream(\r\n|\n|\r)/.exec(text.slice(at));
+	const dataStart = at + m.index + m[0].length;
+	let end = text.indexOf("endstream", dataStart);
+	if (end < 0) {
+		end = slice.length;
+		const obj = text.lastIndexOf("endobj");
+		if (obj > dataStart) end = obj;
+	}
+	while (end > dataStart && isWhite(slice[end - 1])) end--;
+	return import_cjs.PDFRawStream.of(dict, slice.slice(dataStart, end));
+}
+/** The objects packed in an object stream (as far as it decompresses). */
+function unpackObjectStream(stream, ctx) {
+	const fs = filters(stream.dict);
+	let data = stream.contents;
+	let damaged = false;
+	if (fs.length === 1 && fs[0] === "FlateDecode") {
+		const res = inflateAsFarAsPossible(data);
+		data = res.out;
+		damaged = !res.whole;
+	} else if (fs.length) return {
+		objs: [],
+		damaged: true,
+		unreadable: 0
+	};
+	const n = stream.dict.lookupMaybe(import_cjs.PDFName.of("N"), import_cjs.PDFNumber)?.asNumber() ?? 0;
+	const first = stream.dict.lookupMaybe(import_cjs.PDFName.of("First"), import_cjs.PDFNumber)?.asNumber() ?? 0;
+	const nums = latin1(data, 0, Math.min(first, data.length)).trim().split(/\s+/).map(Number);
+	const objs = [];
+	let unreadable = 0;
+	for (let i = 0; i < n && 2 * i + 1 < nums.length; i++) {
+		const num = nums[2 * i];
+		const off = first + nums[2 * i + 1];
+		if (!Number.isFinite(num) || !Number.isFinite(off) || off >= data.length) {
+			unreadable++;
+			continue;
+		}
+		try {
+			objs.push([num, import_cjs.PDFObjectParser.forBytes(data.subarray(off), ctx).parseObject()]);
+		} catch {
+			unreadable++;
+		}
+	}
+	return {
+		objs,
+		damaged,
+		unreadable
+	};
+}
+/** Does the cross-reference data at the last startxref describe this file? */
+function xrefIsSound(bytes, text, ctx) {
+	const objectAt = (off, num) => {
+		const m = /^\s*(\d+)\s+(\d+)\s+obj\b/.exec(text.slice(off, off + 40));
+		return !!m && Number(m[1]) === num;
+	};
+	const sx = text.lastIndexOf("startxref");
+	if (sx < 0) return false;
+	let offset = Number(/^startxref\s+(\d+)/.exec(text.slice(sx, sx + 40))?.[1] ?? NaN);
+	const seen = /* @__PURE__ */ new Set();
+	for (let hops = 0; Number.isFinite(offset) && hops < 32; hops++) {
+		if (offset < 0 || offset >= bytes.length || seen.has(offset)) return false;
+		seen.add(offset);
+		let prev;
+		if (/^\s*xref\b/.test(text.slice(offset, offset + 16))) {
+			let at = text.indexOf("xref", offset) + 4;
+			const sub = /\s*(\d+)\s+(\d+)\s*(?:\r\n|\n|\r)/y;
+			for (;;) {
+				sub.lastIndex = at;
+				const m = sub.exec(text);
+				if (!m) break;
+				let num = Number(m[1]);
+				const count = Number(m[2]);
+				at = sub.lastIndex;
+				for (let i = 0; i < count; i++, num++) {
+					const e = /^\s*(\d{10}) (\d{5}) ([nf])/.exec(text.slice(at, at + 24));
+					if (!e) return false;
+					at += 20;
+					if (e[3] === "n" && Number(e[1]) !== 0 && !objectAt(Number(e[1]), num)) return false;
+				}
+			}
+			const t = text.indexOf("trailer", at);
+			if (t < 0) return false;
+			try {
+				const trailer = import_cjs.PDFObjectParser.forBytes(bytes.subarray(t + 7), ctx).parseObject();
+				if (!(trailer instanceof import_cjs.PDFDict)) return false;
+				prev = trailer.lookupMaybe(import_cjs.PDFName.of("Prev"), import_cjs.PDFNumber)?.asNumber();
+			} catch {
+				return false;
+			}
+		} else {
+			const m = /^\s*(\d+)\s+(\d+)\s+obj\b/.exec(text.slice(offset, offset + 40));
+			if (!m) return false;
+			let stream;
+			try {
+				stream = import_cjs.PDFObjectParser.forBytes(bytes.subarray(offset + m[0].length), ctx).parseObject();
+			} catch {
+				return false;
+			}
+			if (!(stream instanceof import_cjs.PDFRawStream) || stream.dict.get(import_cjs.PDFName.of("Type")) !== import_cjs.PDFName.of("XRef")) return false;
+			const fs = filters(stream.dict);
+			if (fs.length > 1 || fs.length === 1 && fs[0] !== "FlateDecode") return true;
+			let data;
+			try {
+				data = fs.length ? unzlibSync(stream.contents) : stream.contents;
+			} catch {
+				return false;
+			}
+			const w = stream.dict.lookupMaybe(import_cjs.PDFName.of("W"), import_cjs.PDFArray)?.asArray().map((x) => x instanceof import_cjs.PDFNumber ? x.asNumber() : 0);
+			if (!w || w.length !== 3) return false;
+			const size = stream.dict.lookupMaybe(import_cjs.PDFName.of("Size"), import_cjs.PDFNumber)?.asNumber() ?? 0;
+			const index = stream.dict.lookupMaybe(import_cjs.PDFName.of("Index"), import_cjs.PDFArray)?.asArray().map((x) => x instanceof import_cjs.PDFNumber ? x.asNumber() : 0) ?? [0, size];
+			const rowLen = w[0] + w[1] + w[2];
+			if ((stream.dict.lookupMaybe(import_cjs.PDFName.of("DecodeParms"), import_cjs.PDFDict)?.lookupMaybe(import_cjs.PDFName.of("Predictor"), import_cjs.PDFNumber)?.asNumber() ?? 1) >= 10) data = undoPng(data, rowLen);
+			let row = 0;
+			const field = (start, len, dflt) => {
+				if (!len) return dflt;
+				let v = 0;
+				for (let i = 0; i < len; i++) v = v * 256 + (data[start + i] ?? 0);
+				return v;
+			};
+			for (let s = 0; s + 1 < index.length; s += 2) for (let i = 0; i < index[s + 1]; i++, row++) {
+				const at = row * rowLen;
+				if (at + rowLen > data.length) return false;
+				const type = field(at, w[0], 1);
+				const off = field(at + w[0], w[1], 0);
+				if (type === 1 && off !== 0 && !objectAt(off, index[s] + i)) return false;
+			}
+			prev = stream.dict.lookupMaybe(import_cjs.PDFName.of("Prev"), import_cjs.PDFNumber)?.asNumber();
+		}
+		if (prev === void 0) return true;
+		offset = prev;
+	}
+	return false;
+}
+/** Undoes the PNG "Up" style predictors used on cross-reference stream rows. */
+function undoPng(data, cols) {
+	const rows = Math.floor(data.length / (cols + 1));
+	const out = new Uint8Array(rows * cols);
+	for (let r = 0; r < rows; r++) {
+		const type = data[r * (cols + 1)];
+		for (let c = 0; c < cols; c++) {
+			const raw = data[r * (cols + 1) + 1 + c];
+			const up = r ? out[(r - 1) * cols + c] : 0;
+			const left = c ? out[r * cols + c - 1] : 0;
+			const upLeft = r && c ? out[(r - 1) * cols + c - 1] : 0;
+			let v = raw;
+			if (type === 1) v = raw + left;
+			else if (type === 2) v = raw + up;
+			else if (type === 3) v = raw + (left + up >> 1);
+			else if (type === 4) {
+				const p = left + up - upLeft;
+				const pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - upLeft);
+				v = raw + (pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft);
+			}
+			out[r * cols + c] = v & 255;
+		}
+	}
+	return out;
+}
+/** Cuts damaged page content back to its last whole operator and closes what it left open. */
+function closeContent(data) {
+	let end = data.length;
+	while (end > 0 && !isWhite(data[end - 1])) end--;
+	const tokens = latin1(data, 0, end).split(/\s+/);
+	let q = 0, bt = 0;
+	for (const t of tokens) if (t === "q") q++;
+	else if (t === "Q") q = Math.max(0, q - 1);
+	else if (t === "BT") bt++;
+	else if (t === "ET") bt = Math.max(0, bt - 1);
+	const tail = "\n" + "ET\n".repeat(bt) + "Q\n".repeat(q);
+	const out = new Uint8Array(end + tail.length);
+	out.set(data.subarray(0, end));
+	for (let i = 0; i < tail.length; i++) out[end + i] = tail.charCodeAt(i);
+	return out;
+}
+const LETTER = [
+	0,
+	0,
+	612,
+	792
+];
+function boxOf(o, ctx) {
+	const v = o instanceof import_cjs.PDFRef ? ctx.lookup(o) : o;
+	if (!(v instanceof import_cjs.PDFArray) || v.size() !== 4) return void 0;
+	const nums = v.asArray().map((x) => {
+		const y = x instanceof import_cjs.PDFRef ? ctx.lookup(x) : x;
+		return y instanceof import_cjs.PDFNumber ? y.asNumber() : NaN;
+	});
+	if (nums.some((n) => !Number.isFinite(n))) return void 0;
+	if (Math.abs(nums[2] - nums[0]) < 1 || Math.abs(nums[3] - nums[1]) < 1) return void 0;
+	return nums;
+}
+/**
+* Repairs a damaged PDF. Encrypted files are opened first (with `password` when they need one).
+* Throws UNREPAIRABLE when no page can be recovered.
+*/
+async function repair(input, opts = {}) {
+	try {
+		return await repairUnchecked(input, opts);
+	} catch (err) {
+		if (err instanceof HilvanaError) throw err;
+		throw new HilvanaError("UNREPAIRABLE", { reason: String(err?.message ?? err).slice(0, 200) });
+	}
+}
+async function repairUnchecked(input, opts) {
+	let bytes = input;
+	let protection = "none";
+	try {
+		const open = await unlock(input, opts.password ?? "");
+		bytes = open.bytes;
+		protection = open.protection;
+	} catch (err) {
+		if (err instanceof HilvanaError && err.code !== "INVALID_PDF") throw err;
+		if (/\/Encrypt\b/.test(latin1(input, Math.max(0, input.length - 65536)))) throw new HilvanaError("UNREPAIRABLE", { reason: "encrypted" });
+	}
+	const problems = /* @__PURE__ */ new Set();
+	const head = latin1(bytes, 0, Math.min(bytes.length, 1024));
+	const pdfAt = head.indexOf("%PDF-");
+	if (pdfAt !== 0) problems.add("header");
+	const version = /%PDF-(\d)\.(\d)/.exec(head);
+	const tail = latin1(bytes, Math.max(0, bytes.length - 2048));
+	if (!/%%EOF\s*$/.test(tail.slice(-64)) && !/%%EOF/.test(tail)) problems.add("truncated");
+	const ctx = import_cjs.PDFContext.create();
+	const { found, unreadable: unreadableTop, text } = scanObjects(bytes, ctx);
+	if (problems.has("truncated") || !/startxref/.test(tail) || pdfAt === 0 && !xrefIsSound(bytes, text, ctx)) problems.add("xref");
+	let unreadable = unreadableTop;
+	let damagedStreams = 0;
+	const cutStreams = /* @__PURE__ */ new Set();
+	const objects = /* @__PURE__ */ new Map();
+	const put = (num, f) => {
+		const prev = objects.get(num);
+		if (!prev || prev.pos <= f.pos) objects.set(num, f);
+	};
+	const trailers = [];
+	for (const [num, f] of found) {
+		if (f.obj instanceof import_cjs.PDFRawStream) {
+			const type = f.obj.dict.get(import_cjs.PDFName.of("Type"));
+			if (type === import_cjs.PDFName.of("ObjStm")) {
+				const res = unpackObjectStream(f.obj, ctx);
+				if (res.damaged || f.cut) damagedStreams++;
+				unreadable += res.unreadable;
+				for (const [n, o] of res.objs) put(n, {
+					gen: 0,
+					obj: o,
+					pos: f.pos
+				});
+				continue;
+			}
+			if (type === import_cjs.PDFName.of("XRef")) {
+				trailers.push({
+					dict: f.obj.dict,
+					pos: f.pos
+				});
+				continue;
+			}
+			if (f.cut) cutStreams.add(f.obj);
+		}
+		put(num, f);
+	}
+	for (const m of text.matchAll(/trailer\s*<</g)) try {
+		const d = import_cjs.PDFObjectParser.forBytes(bytes.subarray(m.index + 7), ctx).parseObject();
+		if (d instanceof import_cjs.PDFDict) trailers.push({
+			dict: d,
+			pos: m.index
+		});
+	} catch {}
+	trailers.sort((a, b) => a.pos - b.pos);
+	for (const [num, f] of objects) ctx.assign(import_cjs.PDFRef.of(num, f.gen), f.obj);
+	const byNum = (ref) => {
+		const f = objects.get(ref.objectNumber);
+		return f ? import_cjs.PDFRef.of(ref.objectNumber, f.gen) : void 0;
+	};
+	const deref = (o) => {
+		if (!(o instanceof import_cjs.PDFRef)) return o;
+		const r = byNum(o);
+		return r ? ctx.lookup(r) : void 0;
+	};
+	const isCatalog = (o) => o instanceof import_cjs.PDFDict && (o.get(import_cjs.PDFName.of("Type")) === import_cjs.PDFName.of("Catalog") || o.has(import_cjs.PDFName.of("Pages")));
+	let rootRef;
+	let infoRef;
+	for (const t of [...trailers].reverse()) {
+		const r = t.dict.get(import_cjs.PDFName.of("Root"));
+		if (!rootRef && r instanceof import_cjs.PDFRef && isCatalog(deref(r))) rootRef = byNum(r);
+		const i = t.dict.get(import_cjs.PDFName.of("Info"));
+		if (!infoRef && i instanceof import_cjs.PDFRef && deref(i) instanceof import_cjs.PDFDict) infoRef = byNum(i);
+	}
+	if (!rootRef) {
+		problems.add("trailer");
+		let best;
+		for (const [num, f] of objects) if (f.obj instanceof import_cjs.PDFDict && f.obj.get(import_cjs.PDFName.of("Type")) === import_cjs.PDFName.of("Catalog") && (!best || f.pos >= best.pos)) {
+			best = f;
+			rootRef = import_cjs.PDFRef.of(num, f.gen);
+		}
+	}
+	let catalog = rootRef ? ctx.lookup(rootRef) : void 0;
+	if (!catalog) {
+		problems.add("catalog");
+		catalog = ctx.obj({ Type: "Catalog" });
+		rootRef = ctx.register(catalog);
+	}
+	const missing = /* @__PURE__ */ new Set();
+	const INHERITED = [
+		"Resources",
+		"MediaBox",
+		"CropBox",
+		"Rotate"
+	];
+	const pages = [];
+	const seen = /* @__PURE__ */ new Set();
+	let broken = false;
+	let declared;
+	const rootPages = catalog.get(import_cjs.PDFName.of("Pages"));
+	const walk = (ref, inherited, depth) => {
+		if (!(ref instanceof import_cjs.PDFRef)) {
+			broken = true;
+			return;
+		}
+		const real = byNum(ref);
+		const node = real && ctx.lookup(real);
+		if (!real) missing.add(ref.objectNumber);
+		if (!real || !(node instanceof import_cjs.PDFDict) || depth > 64) {
+			broken = true;
+			return;
+		}
+		if (seen.has(real.objectNumber)) return;
+		seen.add(real.objectNumber);
+		const here = new Map(inherited);
+		for (const key of INHERITED) {
+			const v = node.get(import_cjs.PDFName.of(key));
+			if (v !== void 0) here.set(key, v);
+		}
+		const type = node.get(import_cjs.PDFName.of("Type"));
+		const kids = node.get(import_cjs.PDFName.of("Kids"));
+		if (type === import_cjs.PDFName.of("Page") || type !== import_cjs.PDFName.of("Pages") && !kids) {
+			pages.push({
+				ref: real,
+				dict: node,
+				inherited: here
+			});
+			return;
+		}
+		const arr = deref(kids);
+		if (!(arr instanceof import_cjs.PDFArray)) {
+			broken = true;
+			return;
+		}
+		for (const kid of arr.asArray()) walk(kid, here, depth + 1);
+	};
+	if (rootPages !== void 0) {
+		const root = deref(rootPages);
+		if (root instanceof import_cjs.PDFDict) declared = deref(root.get(import_cjs.PDFName.of("Count"))) instanceof import_cjs.PDFNumber ? deref(root.get(import_cjs.PDFName.of("Count"))).asNumber() : void 0;
+		walk(rootPages, /* @__PURE__ */ new Map(), 0);
+	} else broken = true;
+	if (declared !== void 0 && (declared < 0 || declared > 1e6)) declared = void 0;
+	let added = 0;
+	if (broken || declared !== void 0 && declared > pages.length) {
+		const orphans = [...objects.entries()].filter(([num, f]) => !seen.has(num) && f.obj instanceof import_cjs.PDFDict && f.obj.get(import_cjs.PDFName.of("Type")) === import_cjs.PDFName.of("Page")).sort((a, b) => a[0] - b[0]);
+		for (const [num, f] of orphans) {
+			const inherited = /* @__PURE__ */ new Map();
+			let parent = deref(f.obj.get(import_cjs.PDFName.of("Parent")));
+			for (let d = 0; parent instanceof import_cjs.PDFDict && d < 32; d++) {
+				for (const key of INHERITED) if (!inherited.has(key) && parent.get(import_cjs.PDFName.of(key)) !== void 0) inherited.set(key, parent.get(import_cjs.PDFName.of(key)));
+				parent = deref(parent.get(import_cjs.PDFName.of("Parent")));
+			}
+			pages.push({
+				ref: import_cjs.PDFRef.of(num, f.gen),
+				dict: f.obj,
+				inherited
+			});
+			added++;
+		}
+		if (broken || added) problems.add("pageTree");
+	}
+	if (!pages.length) throw new HilvanaError("UNREPAIRABLE", { reason: "no pages" });
+	const sizes = /* @__PURE__ */ new Map();
+	for (const p of pages) {
+		const box = boxOf(p.dict.get(import_cjs.PDFName.of("MediaBox")) ?? p.inherited.get("MediaBox"), ctx);
+		if (box) sizes.set(box.join(" "), (sizes.get(box.join(" ")) ?? 0) + 1);
+	}
+	const usual = [...sizes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]?.split(" ").map(Number) ?? LETTER;
+	const treeRef = ctx.nextRef();
+	const kids = [];
+	const guessedSize = [];
+	const blankPages = [];
+	const partialPages = [];
+	const contentStreams = /* @__PURE__ */ new Map();
+	pages.forEach((p, i) => {
+		const n = i + 1;
+		for (const key of INHERITED) if (p.dict.get(import_cjs.PDFName.of(key)) === void 0 && p.inherited.has(key)) p.dict.set(import_cjs.PDFName.of(key), p.inherited.get(key));
+		p.dict.set(import_cjs.PDFName.of("Type"), import_cjs.PDFName.of("Page"));
+		p.dict.set(import_cjs.PDFName.of("Parent"), treeRef);
+		if (!boxOf(p.dict.get(import_cjs.PDFName.of("MediaBox")), ctx)) {
+			p.dict.set(import_cjs.PDFName.of("MediaBox"), ctx.obj(usual));
+			guessedSize.push(n);
+			problems.add("pageTree");
+		}
+		const crop = p.dict.get(import_cjs.PDFName.of("CropBox"));
+		if (crop !== void 0 && !boxOf(crop, ctx)) p.dict.delete(import_cjs.PDFName.of("CropBox"));
+		const rotate = deref(p.dict.get(import_cjs.PDFName.of("Rotate")));
+		if (rotate !== void 0 && !(rotate instanceof import_cjs.PDFNumber && rotate.asNumber() % 90 === 0)) p.dict.delete(import_cjs.PDFName.of("Rotate"));
+		if (!(deref(p.dict.get(import_cjs.PDFName.of("Resources"))) instanceof import_cjs.PDFDict)) p.dict.set(import_cjs.PDFName.of("Resources"), ctx.obj({}));
+		const raw = p.dict.get(import_cjs.PDFName.of("Contents"));
+		if (raw !== void 0) {
+			const list = raw instanceof import_cjs.PDFArray ? raw.asArray() : deref(raw) instanceof import_cjs.PDFArray ? deref(raw).asArray() : [raw];
+			const kept = [];
+			let lost = 0;
+			for (const c of list) {
+				const r = c instanceof import_cjs.PDFRef ? byNum(c) : void 0;
+				const s = r && ctx.lookup(r);
+				if (r && s instanceof import_cjs.PDFStream) {
+					kept.push(r);
+					if (s instanceof import_cjs.PDFRawStream) contentStreams.set(s, [...contentStreams.get(s) ?? [], n]);
+				} else {
+					lost++;
+					if (c instanceof import_cjs.PDFRef) missing.add(c.objectNumber);
+				}
+			}
+			if (!kept.length) {
+				p.dict.delete(import_cjs.PDFName.of("Contents"));
+				blankPages.push(n);
+			} else {
+				p.dict.set(import_cjs.PDFName.of("Contents"), kept.length === 1 ? kept[0] : ctx.obj(kept));
+				if (lost) partialPages.push(n);
+			}
+		}
+		kids.push(p.ref);
+	});
+	ctx.assign(treeRef, ctx.obj({
+		Type: "Pages",
+		Kids: kids,
+		Count: pages.length
+	}));
+	catalog.set(import_cjs.PDFName.of("Pages"), treeRef);
+	catalog.set(import_cjs.PDFName.of("Type"), import_cjs.PDFName.of("Catalog"));
+	for (const [ref, obj] of ctx.enumerateIndirectObjects()) {
+		if (!(obj instanceof import_cjs.PDFRawStream)) continue;
+		const fs = filters(obj.dict);
+		const isContent = contentStreams.has(obj);
+		const cut = cutStreams.has(obj);
+		if (fs.length === 1 && fs[0] === "FlateDecode") {
+			let whole = true;
+			let out;
+			try {
+				out = unzlibSync(obj.contents);
+			} catch {
+				out = inflateAsFarAsPossible(obj.contents).out;
+				whole = false;
+			}
+			if (whole && !cut) continue;
+			damagedStreams++;
+			if (!isContent) continue;
+			for (const n of contentStreams.get(obj)) if (!partialPages.includes(n)) partialPages.push(n);
+			const fixed = import_cjs.PDFRawStream.of(obj.dict, zlibSync(closeContent(out)));
+			ctx.assign(ref, fixed);
+		} else if (cut) {
+			damagedStreams++;
+			if (isContent && !fs.length) {
+				for (const n of contentStreams.get(obj)) if (!partialPages.includes(n)) partialPages.push(n);
+				ctx.assign(ref, import_cjs.PDFRawStream.of(obj.dict, closeContent(obj.contents)));
+			}
+		}
+	}
+	const reached = /* @__PURE__ */ new Set();
+	const fix = (o) => {
+		if (o instanceof import_cjs.PDFRef) {
+			const r = byNum(o) ?? (ctx.lookup(o) !== void 0 ? o : void 0);
+			if (!r) {
+				missing.add(o.objectNumber);
+				return;
+			}
+			if (!reached.has(r.toString())) {
+				reached.add(r.toString());
+				const target = ctx.lookup(r);
+				if (target) sweep(target);
+			}
+			return r;
+		}
+		sweep(o);
+		return o;
+	};
+	const sweep = (o) => {
+		if (o instanceof import_cjs.PDFStream) return sweep(o.dict);
+		if (o instanceof import_cjs.PDFDict) for (const [key, value] of o.entries()) {
+			const to = fix(value);
+			if (to === void 0) o.delete(key);
+			else if (to !== value) o.set(key, to);
+		}
+		else if (o instanceof import_cjs.PDFArray) for (let i = 0; i < o.size(); i++) {
+			const value = o.get(i);
+			const to = fix(value);
+			if (to === void 0) o.remove(i--);
+			else if (to !== value) o.set(i, to);
+		}
+	};
+	fix(rootRef);
+	if (infoRef) fix(infoRef);
+	for (const [ref] of ctx.enumerateIndirectObjects()) if (!reached.has(ref.toString())) ctx.delete(ref);
+	ctx.trailerInfo.Root = rootRef;
+	if (infoRef && reached.has(infoRef.toString())) ctx.trailerInfo.Info = infoRef;
+	if (version) ctx.header = import_cjs.PDFHeader.forVersion(Number(version[1]), Number(version[2]));
+	if (unreadable) problems.add("objects");
+	if (damagedStreams) problems.add("streams");
+	if (missing.size) problems.add("missingObjects");
+	if (!problems.size) {
+		try {
+			const info = await inspect(bytes);
+			if (!info.missingPages) return {
+				bytes: input,
+				report: {
+					repaired: false,
+					problems: [],
+					pages: info.pageCount,
+					lostPages: 0,
+					addedPages: 0,
+					blankPages: [],
+					partialPages: [],
+					guessedSize: [],
+					unreadableObjects: 0,
+					damagedStreams: 0,
+					missingObjects: 0,
+					protection
+				}
+			};
+		} catch {}
+		problems.add("pageTree");
+	}
+	const written = await import_cjs.PDFWriter.forContext(ctx, 50).serializeToBuffer();
+	let doc;
+	try {
+		doc = await load(written);
+	} catch (err) {
+		throw new HilvanaError("UNREPAIRABLE", { reason: String(err?.message ?? err).slice(0, 200) });
+	}
+	const out = await doc.save({
+		useObjectStreams: true,
+		addDefaultPage: false
+	});
+	const count = doc.getPageCount();
+	blankPages.sort((a, b) => a - b);
+	partialPages.sort((a, b) => a - b);
+	return {
+		bytes: out,
+		report: {
+			repaired: true,
+			problems: [...problems],
+			pages: count,
+			...declared !== void 0 ? { declaredPages: declared } : {},
+			lostPages: declared !== void 0 ? Math.max(0, declared - count) : 0,
+			addedPages: added,
+			blankPages,
+			partialPages: partialPages.filter((n) => !blankPages.includes(n)),
+			guessedSize,
+			unreadableObjects: unreadable,
+			damagedStreams,
+			missingObjects: missing.size,
+			protection
+		}
+	};
+}
+
+// packages/core/dist/content-health.js
+/**
+* Pages that come out blank because their drawing instructions are gone. A rewrite keeps the page
+* and copies any stream that is still there (a reader shows what it can of a damaged one). A page
+* that points at a content object the file no longer has has nothing to copy, so it comes out blank:
+* the same pages Repair PDF reports. Structural only: page numbers, never the text.
+*/
+/** 1-based page numbers whose content is declared but no longer in the file. */
+async function unreadableContentPages(bytes) {
+	let doc;
+	try {
+		doc = await import_cjs.PDFDocument.load(bytes, {
+			updateMetadata: false,
+			ignoreEncryption: true
+		});
+	} catch {
+		return [];
+	}
+	const bad = [];
+	doc.getPages().forEach((page, index) => {
+		if (contentMissing(doc, page.node.get(import_cjs.PDFName.of("Contents")))) bad.push(index + 1);
+	});
+	return bad;
+}
+/**
+* True when the page names content that does not resolve to a stream. A page with no Contents entry
+* is blank on purpose. A stream that is still there, even if part of it is damaged, is not: copying
+* it keeps whatever a reader can show.
+*/
+function contentMissing(doc, entry) {
+	if (entry === void 0) return false;
+	const resolved = entry instanceof import_cjs.PDFRef ? doc.context.lookup(entry) : entry;
+	if (resolved === void 0) return true;
+	const pieces = resolved instanceof import_cjs.PDFArray ? resolved.asArray() : [resolved];
+	if (!pieces.length) return true;
+	for (const piece of pieces) if (!((piece instanceof import_cjs.PDFRef ? doc.context.lookup(piece) : piece) instanceof import_cjs.PDFRawStream)) return true;
+	return false;
 }
 
 // packages/office/dist/fonts.js
@@ -7153,16 +9048,56 @@ const SYMBOL_FILES = [
 */
 const MATH_ONLY = (c) => c >= 8592 && c <= 9215 || c >= 10176 && c <= 10239 || c >= 10496 && c <= 11263 || c >= 119808 && c <= 120831 || c === 177 || c === 215 || c === 247;
 const usableFrom = (family) => family === "hilvana-math" ? MATH_ONLY : () => true;
-const SUBSETS = [
-	"latin",
-	"latin-ext",
-	"greek",
-	"greek-ext",
-	"cyrillic",
-	"cyrillic-ext",
-	"vietnamese",
-	"hebrew"
-];
+/**
+* Subsets each family actually ships (Fontsource). Caladea is Latin only; Carlito has no Hebrew.
+* Asking the browser for the others is a 404, even though a missing file is then skipped
+* (QA, 15 December 2026, HIL-04).
+*/
+const FAMILY_SUBSETS = {
+	caladea: ["latin", "latin-ext"],
+	carlito: [
+		"latin",
+		"latin-ext",
+		"greek",
+		"greek-ext",
+		"cyrillic",
+		"cyrillic-ext",
+		"vietnamese"
+	],
+	arimo: [
+		"latin",
+		"latin-ext",
+		"greek",
+		"greek-ext",
+		"cyrillic",
+		"cyrillic-ext",
+		"vietnamese",
+		"hebrew"
+	],
+	tinos: [
+		"latin",
+		"latin-ext",
+		"greek",
+		"greek-ext",
+		"cyrillic",
+		"cyrillic-ext",
+		"vietnamese",
+		"hebrew"
+	],
+	cousine: [
+		"latin",
+		"latin-ext",
+		"greek",
+		"greek-ext",
+		"cyrillic",
+		"cyrillic-ext",
+		"vietnamese",
+		"hebrew"
+	]
+};
+function subsetsFor(family) {
+	return FAMILY_SUBSETS[family] ?? [];
+}
 function familyFor(name) {
 	const n = name.toLowerCase();
 	if (/courier|consolas|mono|code|lucida console|menlo/.test(n)) return "cousine";
@@ -7231,7 +9166,7 @@ var FontManager = class {
 			const italic = style.italic ? "italic" : "normal";
 			const faces = [];
 			const pending = new Set([...chars].filter((c) => c > 32));
-			for (const subset of SUBSETS) {
+			for (const subset of subsetsFor(family)) {
 				if (faces.length > 0 && pending.size === 0) break;
 				const bytes = await this.loader(family, `${family}-${subset}-${weight}-${italic}.woff`);
 				if (!bytes) continue;
@@ -7254,7 +9189,7 @@ var FontManager = class {
 				"cyrillic-ext",
 				"vietnamese",
 				"latin-ext"
-			]) {
+			].filter((s) => subsetsFor(borrow).includes(s))) {
 				if (pending.size === 0) break;
 				const bytes = await this.loader(borrow, `${borrow}-${subset}-${weight}-${italic}.woff`);
 				if (!bytes) continue;
@@ -9711,7 +11646,7 @@ async function convertWord(docx, opts = {}) {
 	if (engine === "libreoffice") return viaLibreOffice(docx);
 	const native = await wordToPdf(docx, opts);
 	if (engine === "native" || !native.warnings.some((w) => CONTENT_LOSS.includes(w))) return native;
-	const { findLibreOffice } = await import("./libreoffice-B53OJsrE.mjs");
+	const { findLibreOffice } = await import("./libreoffice-Cg6upL2s.mjs");
 	if (!await findLibreOffice()) return native;
 	try {
 		return await viaLibreOffice(docx);
@@ -9720,7 +11655,7 @@ async function convertWord(docx, opts = {}) {
 	}
 }
 async function viaLibreOffice(docx) {
-	const { libreOfficeToPdf } = await import("./libreoffice-B53OJsrE.mjs");
+	const { libreOfficeToPdf } = await import("./libreoffice-Cg6upL2s.mjs");
 	const pdf = await libreOfficeToPdf(docx);
 	return {
 		pdf,
@@ -9755,7 +11690,7 @@ function engineFor(lang, assets) {
 	let e = engines.get(lang);
 	if (!e) {
 		e = (async () => {
-			const lib = await import("./vendor-B-3TXn8m.mjs").then((n) => n.t);
+			const lib = await import("./vendor-Cjma1TNb.mjs").then((n) => n.t);
 			const engine = await lib.createOCREngine({ wasmBinary: await assets.wasm(lib.supportsFastBuild()) });
 			const model = await assets.model(lang);
 			engine.loadModel(model[0] === 31 && model[1] === 139 ? gunzipSync(model) : model);
@@ -9766,10 +11701,24 @@ function engineFor(lang, assets) {
 	}
 	return e;
 }
-/** Recognizes the words in an image. `dpi` helps Tesseract size its expectations. */
+/**
+* The resolution Tesseract is told the image has, whatever it really is. Tesseract sizes parts of
+* its page layout analysis by the resolution. Told the real one (150 to 600 ppi for a scan), it can
+* take the columns of amounts in a table for something other than text: on an invoice of the
+* benchmark scanned at 150 ppi, both price columns came out missing or as stray letters. At 72 ppi it
+* reads them, as the Tesseract command does with images that say 72 ppi or nothing (the gap the
+* benchmark found against it). On the benchmark's Spanish scans this reads 3 to 4 points more words
+* and about 7 more numbers at 150 to 600 ppi, the same at 100 ppi, and was never worse on average.
+* See docs/ocr-comparativa.md.
+*/
+const OCR_DECLARED_DPI = 72;
+/**
+* Recognizes the words in an image. `dpi`, the image's real resolution, is no longer passed to
+* Tesseract (see {@link OCR_DECLARED_DPI}); it is kept so callers need not change.
+*/
 async function recognize(image, opts = {}) {
 	const engine = await engineFor(opts.lang ?? "spa", opts.assets ?? nodeOcrAssets);
-	engine.setVariable("user_defined_dpi", String(Math.round(Math.min(600, Math.max(70, opts.dpi ?? 200)))));
+	engine.setVariable("user_defined_dpi", String(OCR_DECLARED_DPI));
 	engine.loadImage(image);
 	try {
 		return engine.getTextBoxes("word").filter((w) => w.text.trim()).map((w) => ({
@@ -9873,6 +11822,8 @@ const MergeStep = object({
 }).strict();
 /** Source step for a single PDF: the document as it is, without its protection. */
 const UnlockStep = object({ op: literal("unlock") }).strict().describe("First step, one PDF input: the document as it is, without encryption or usage restrictions. Files that need a password are opened with the password given with that input on the person's device, never in the recipe.");
+/** Source step for a single damaged PDF: a repaired, clean copy of it. */
+const RepairStep = object({ op: literal("repair") }).strict().describe("First step, one PDF input: repairs a damaged PDF (broken cross-reference table, missing trailer, a file cut short, a broken page tree, content that no longer decompresses whole) and continues with the clean copy. The run reports what was recovered and what was lost. A file with nothing to repair stays as it is.");
 const FromImagesStep = object({
 	op: literal("fromImages"),
 	files: array(string()).min(1).optional().describe("Image input names (PNG/JPEG). Defaults to every image input."),
@@ -10011,6 +11962,12 @@ const KdpPrepareStep = KdpSpec.extend({
 	fitMargins: boolean().optional().describe("Scale content that crosses the margins into the safe area (books without bleed). Defaults to true."),
 	padToMinimum: boolean().optional().describe("Add blank pages at the end up to KDP's minimum page count. Defaults to false.")
 }).strict().describe("Prepares an Amazon KDP print interior: pages scaled to the trim size, content inside the margins, an even page count, and annotations, bookmarks and metadata removed. The result is then checked as goals.kdp.");
+const KdpColoringStep = KdpSpec.extend({
+	op: literal("kdpColoring"),
+	files: array(string()).min(1).optional().describe("Image input names (PNG/JPEG), one drawing per page, in order. Defaults to every image input."),
+	singleSided: boolean().optional().describe("Each drawing on a right-hand page with a blank back, so markers that soak through don't spoil the next drawing. Defaults to true."),
+	padToMinimum: boolean().optional().describe("Add blank pages at the end up to KDP's minimum page count. Defaults to true.")
+}).strict().describe("First step: builds an Amazon KDP coloring book interior from drawings: pages at the trim size, each drawing fitted inside KDP's margins for the final page count, an even page count. The result is then checked as goals.kdp.");
 const FillFormStep = object({
 	op: literal("fillForm"),
 	values: record(string().min(1).max(300), union$1([
@@ -10033,6 +11990,16 @@ const CropStep = object({
 	padding: number().min(0).max(50).optional().describe("With auto: millimeters kept around the content. Defaults to 3."),
 	pages: pages.optional()
 }).strict().describe("Crops pages: the page becomes smaller. What falls outside is hidden but stays in the file; to delete content, use redact.");
+const RemoveBlankStep = object({
+	op: literal("removeBlank"),
+	maxInk: number().min(0).max(5).optional().describe("Most ink a scanned page may carry and still count as blank, as a percentage of its area inside the margins. Defaults to 0.005: dust, page edges and show-through from the back of the sheet never count, a single word does. Raise it (0.05, 0.5) to also drop pages with a stray mark or only a page number."),
+	pages: pages.optional().describe("Pages to look at. Defaults to all.")
+}).strict().describe("Removes blank pages: pages that draw nothing, and scans with (almost) no ink. Read on the device; scans pdf.js cannot decode are kept. To see which pages would go first, run recipe_plan with the file: the result lists them.");
+const DeskewStep = object({
+	op: literal("deskew"),
+	maxAngle: number().min(1).max(20).optional().describe("Largest slant corrected, in degrees. Defaults to 10."),
+	pages: pages.optional()
+}).strict().describe("Straightens pages scanned at a slant, measured on their lines of text. Only pages that are a single scan change (an OCR layer turns with them); the scan keeps its pixels and quality. Pages scanned sideways or upside down are not turned: use rotate. Put it before ocr.");
 const FlattenStep = object({
 	op: literal("flatten"),
 	forms: boolean().optional().describe("Draw form fields into the page and remove the form. Defaults to true."),
@@ -10047,6 +12014,7 @@ const SanitizeStep = object({
 const Step = discriminatedUnion("op", [
 	MergeStep,
 	UnlockStep,
+	RepairStep,
 	FromImagesStep,
 	SelectStep,
 	RemoveStep,
@@ -10065,10 +12033,13 @@ const Step = discriminatedUnion("op", [
 	ProtectStep,
 	SignDigitalStep,
 	KdpPrepareStep,
+	KdpColoringStep,
 	FillFormStep,
 	CropStep,
 	FlattenStep,
-	SanitizeStep
+	SanitizeStep,
+	RemoveBlankStep,
+	DeskewStep
 ]);
 const Goals = object({
 	maxBytes: number().int().positive().optional().describe("The result must be at most this many bytes."),
@@ -10092,6 +12063,7 @@ const recipeJsonSchema = () => toJSONSchema(Recipe);
 const DESTRUCTIVE_OPS = /* @__PURE__ */ new Set([
 	"select",
 	"remove",
+	"removeBlank",
 	"stripMetadata",
 	"setMetadata",
 	"redact",
@@ -10192,6 +12164,7 @@ const messages = {
 		SELF_SIGNED_CERTIFICATE: "El certificado de \"{name}\" es autofirmado: la firma es íntegra, pero los lectores de PDF no la reconocerán como de una entidad de confianza.",
 		SIGNATURES_KEPT: "\"{name}\" ya tiene firmas; se agrega una nueva sin modificar el documento, así las anteriores siguen válidas y no se escribe la línea visible.",
 		MISSING_PAGES: "\"{name}\" está dañado: declara {count} página(s) más de las que se pudieron leer. El resultado tendrá solo las páginas legibles.",
+		DAMAGED_CONTENT: "\"{name}\": las páginas {pages} están dañadas y salen en blanco. «Reparar PDF» dice qué se perdió.",
 		BATCH_NAMED_FILES: "Para aplicar la receta a cada archivo, el paso {index} no puede nombrar archivos: quita \"files\".",
 		BATCH_FROM_IMAGES: "El paso {index} crea un PDF con imágenes; esa receta no se puede aplicar archivo por archivo.",
 		"batch.done": "{ok} de {total} archivos procesados.",
@@ -10296,6 +12269,11 @@ const messages = {
 		OCR_ASSETS_UNAVAILABLE: "Conéctate a internet para descargar el idioma elegido. Después podrás usarlo sin conexión.",
 		WORD_FONTS_UNAVAILABLE: "Para convertir Word sin conexión, antes hay que descargar sus fuentes una vez. Conéctate a internet: se volverá a intentar solo. Después funcionará sin conexión.",
 		CROP_HIDES: "Recortar oculta lo que queda fuera, pero no lo borra del archivo. Para borrar contenido de verdad, usa «Tachar».",
+		BLANK_PAGES: "Se quitarán las páginas {list}: están en blanco.",
+		BLANK_PAGES1: "Se quitará la página {list}: está en blanco.",
+		BLANK_PAGES_NONE: "No hay páginas en blanco: el documento quedará igual.",
+		BLANK_PAGES_UNMEASURED: "Páginas {list}: no se pudo leer su imagen, así que se quedan.",
+		BLANK_PAGES_LATER: "Las páginas en blanco se buscarán al aplicar este paso; el resultado dirá cuáles se quitaron.",
 		"step.cropAuto": "Recortar los bordes en blanco en {pages}",
 		"step.cropMargins": "Recortar {margins} en {pages}",
 		"side.top": "arriba",
@@ -10314,6 +12292,20 @@ const messages = {
 		"sanitize.links": "{count} enlaces externos",
 		"note.crop": "Se recortaron las páginas {list}.",
 		"note.cropNothing": "Ninguna página cambió: no había nada que recortar.",
+		"step.removeBlank": "Quitar las páginas en blanco",
+		"step.removeBlankIn": "Quitar las páginas en blanco ({pages})",
+		"step.deskew": "Enderezar las páginas escaneadas torcidas",
+		"step.deskewIn": "Enderezar las páginas escaneadas torcidas ({pages})",
+		"note.blankRemoved": "Se quitaron las páginas en blanco {list}.",
+		"note.blankRemoved1": "Se quitó la página en blanco {list}.",
+		"note.blankNone": "No había páginas en blanco.",
+		"note.blankUnmeasured": "Páginas {list}: no se pudo leer su imagen, así que se quedaron.",
+		"note.deskew": "Se enderezaron {list}.",
+		"note.deskewPage": "la página {page} ({degrees}°)",
+		"note.deskewNothing": "Ninguna página estaba torcida.",
+		"note.deskewNoScans": "No había páginas escaneadas que enderezar: solo se enderezan páginas que son una imagen escaneada.",
+		"note.deskewSkipped": "Páginas {list}: no son solo un escaneo (tienen texto o dibujos encima) y quedaron como estaban.",
+		"note.deskewUnmeasured": "Páginas {list}: no se pudo medir su inclinación y quedaron como estaban.",
 		"note.cropBlank": "Páginas {list}: están en blanco y quedaron como estaban.",
 		"note.cropUnmeasured": "Páginas {list}: no se pudo medir su contenido (parecen dañadas) y quedaron como estaban.",
 		"note.flatten": "Se aplanaron {fields} campos y {annotations} anotaciones: se ven igual, pero ya no se pueden editar.",
@@ -10324,6 +12316,27 @@ const messages = {
 		"note.flattenKeptNoAppearance": "{count} anotaciones quedaron igual y se pueden seguir editando: no traen su propia apariencia, así que Hilvana no puede dibujarlas tal como las ves.",
 		"note.unchanged": "No se generó una copia, porque no había nada que cambiar.",
 		"note.sanitize": "Se quitaron {what}.",
+		"step.repair": "Reparar el PDF dañado y seguir con una copia limpia",
+		REPAIR_ONE_PDF: "Reparar funciona con un solo PDF a la vez.",
+		UNREPAIRABLE: "No se pudo recuperar ninguna página de este PDF: está demasiado dañado.",
+		DAMAGED_PDF: "\"{name}\" está dañado y no se abre. «Reparar PDF» puede recuperar sus páginas.",
+		"repair.none": "\"{name}\" no tenía nada que reparar: se usa tal como está.",
+		"repair.done": "Se reparó \"{name}\" ({what}). Quedan {pages} página(s).",
+		"repair.lost": "\"{name}\": faltan {count} de sus {declared} página(s); no se encontraron en el archivo.",
+		"repair.blank": "\"{name}\": el contenido de la(s) página(s) {pages} se perdió; quedan en blanco.",
+		"repair.partial": "\"{name}\": de la(s) página(s) {pages} solo se recuperó una parte; revísalas.",
+		"repair.added": "\"{name}\": {count} página(s) que estaban fuera del índice del documento se añadieron al final; puede que su orden no sea el original.",
+		"repair.size": "\"{name}\": la(s) página(s) {pages} perdieron su tamaño; se les dio el de las demás páginas.",
+		"repair.streams": "\"{name}\": {count} imagen(es), fuente(s) u otros elementos internos estaban dañados; se conservó lo que se pudo leer.",
+		"problem.header": "datos extraños antes del inicio",
+		"problem.xref": "tabla de referencias rota",
+		"problem.trailer": "faltaba el cierre del archivo",
+		"problem.truncated": "archivo cortado",
+		"problem.objects": "objetos ilegibles",
+		"problem.streams": "contenido comprimido dañado",
+		"problem.missingObjects": "referencias a partes que faltan",
+		"problem.catalog": "faltaba el catálogo del documento",
+		"problem.pageTree": "índice de páginas roto",
 		"note.sanitizeNothing": "El archivo no tenía scripts, adjuntos ni enlaces externos.",
 		"note.extract": "Se extrajeron {count} imágenes.",
 		"note.extract1": "Se extrajo 1 imagen.",
@@ -10335,11 +12348,26 @@ const messages = {
 		"note.toWordScannedWeb": "Las páginas {pages} son escaneos sin texto: salen como imagen. Usa «Reconocer texto y volver a convertir» para poder editarlas.",
 		"note.toWordStillScanned": "En las páginas {pages} no se reconoció texto: siguen saliendo como imagen.",
 		"note.toWordUnreadable": "Las páginas {pages} están dañadas y salen en blanco.",
+		"note.toExcel": "Libro de Excel listo. Hojas: {sheets} · tablas: {tables} · cifras convertidas en números: {numbers}. Revisa las tablas sin bordes y las celdas combinadas: pueden quedar distintas.",
+		"note.toExcelDecimal": "Leí las cifras con «{mark}» como separador decimal, como en {example}.",
+		"note.toExcelNoTables": "No encontré tablas: cada línea de texto va en una fila.",
+		"note.toExcelTablesOnlyEmpty": "No se encontraron tablas. Activa «Incluir el texto fuera de las tablas» para convertir el texto disponible.",
+		"note.toExcelHeaders": "Encabezados repetidos que quité, de tablas que siguen de una página a otra: {count}.",
+		"note.toExcelScanned": "Las páginas {pages} son escaneos sin texto y quedan fuera. Pásalas antes por «Reconocer texto (OCR)».",
+		"note.toExcelScannedWeb": "Las páginas {pages} son escaneos sin texto y quedan fuera. Usa «Reconocer texto y volver a convertir».",
+		"note.toExcelStillScanned": "En las páginas {pages} no se reconoció texto: siguen fuera.",
+		"note.toExcelUnreadable": "Las páginas {pages} están dañadas y quedan fuera.",
 		"note.extractNone": "Este PDF no tiene imágenes que extraer en esas páginas. Si es un escaneo hecho de texto, usa «PDF a imágenes».",
 		FORM_XFA: "El formulario tiene una versión XFA (de Adobe LiveCycle). Se llena la versión estándar y la XFA se quita del resultado.",
 		FORM_REQUIRED_EMPTY: "Campos obligatorios que quedarán vacíos: {fields}.",
 		FORM_MIXED_SCRIPTS: "Cada campo se dibuja con una sola fuente, y ninguna de las incluidas tiene a la vez todos sus caracteres. Faltan: {chars}. Separa los alfabetos en campos distintos.",
 		"step.kdpPrepare": "Preparar el interior para KDP ({book}): tamaño de corte, márgenes, número par de páginas, sin anotaciones, marcadores ni metadatos",
+		"step.kdpColoring": "Armar el interior de un libro para colorear para KDP ({book}) con las imágenes {files}: {sides}, dentro de los márgenes",
+		"step.kdpColoringAll": "Armar el interior de un libro para colorear para KDP ({book}) con todas las imágenes: {sides}, dentro de los márgenes",
+		"kdp.sides.single": "cada dibujo en una página derecha con el reverso en blanco",
+		"kdp.sides.double": "un dibujo en cada página",
+		"note.kdpColoring": "{count} dibujos en {pages} páginas, ajustados a los márgenes de KDP (medianil {inside}\", exteriores {outside}\").",
+		"note.kdpColoring1": "Un dibujo en {pages} páginas, ajustado a los márgenes de KDP (medianil {inside}\", exteriores {outside}\").",
 		"goal.kdp": "Cumple los requisitos de KDP para {book}",
 		"goal.kdpOk": "Cumple los requisitos de KDP para {book}",
 		"kdp.book": "{binding} {trim}\" {bleed}",
@@ -10361,6 +12389,7 @@ const messages = {
 		"kdp.KDP_PAGE_COUNT_LOW": "Tiene {count} páginas y KDP pide al menos {min}. Se pueden completar con páginas en blanco: {pad}.",
 		"kdp.KDP_PAGE_COUNT_HIGH": "Tiene {count} páginas y KDP admite como máximo {max} para este formato.",
 		"kdp.KDP_PAGE_COUNT_ODD": "Tiene {count} páginas: KDP agrega una en blanco al final para que sean pares.",
+		"kdp.KDP_TRAILING_BLANK_PAGES": "El PDF termina con {count} páginas en blanco seguidas; KDP permite hasta {max}. Agrega dibujos o contenido antes de subirlo.",
 		"kdp.KDP_MARGINS": "Páginas {list}: hay contenido fuera de los márgenes (medianil {inside}\", exteriores {outside}\"). Sin sangrado, se ajusta con {fix}.",
 		"kdp.KDP_FONTS_NOT_EMBEDDED": "Páginas {list}: fuentes sin incrustar ({fonts}). Expórtalo de nuevo con las fuentes incrustadas.",
 		"kdp.KDP_FONTS_DECLARED": "Páginas {list}: declaran una fuente sin incrustar ({fonts}) con la que no escriben nada; todo el texto visible usa fuentes incrustadas. Si la revisión de KDP la señala, exporta de nuevo con todas las fuentes incrustadas.",
@@ -10457,6 +12486,7 @@ const messages = {
 		SELF_SIGNED_CERTIFICATE: "The certificate in \"{name}\" is self-signed: the signature is intact, but PDF readers will not recognize it as from a trusted authority.",
 		SIGNATURES_KEPT: "\"{name}\" already has signatures; a new one is added without changing the document, so the earlier ones stay valid and no visible line is written.",
 		MISSING_PAGES: "\"{name}\" is damaged: it declares {count} more page(s) than could be read. The result will have only the readable pages.",
+		DAMAGED_CONTENT: "\"{name}\": pages {pages} are damaged and come out blank. “Repair PDF” says what was lost.",
 		BATCH_NAMED_FILES: "To apply the recipe to each file, step {index} cannot name files: remove \"files\".",
 		BATCH_FROM_IMAGES: "Step {index} builds a PDF from images; that recipe cannot be applied file by file.",
 		"batch.done": "{ok} of {total} files processed.",
@@ -10561,6 +12591,11 @@ const messages = {
 		OCR_ASSETS_UNAVAILABLE: "Connect to the internet to download the chosen language. After that you can use it offline.",
 		WORD_FONTS_UNAVAILABLE: "To convert Word offline, its fonts must be downloaded once first. Connect to the internet: it will try again by itself. After that it works offline.",
 		CROP_HIDES: "Cropping hides what falls outside, but does not delete it from the file. To really delete content, use \"Redact\".",
+		BLANK_PAGES: "Pages {list} will be removed: they are blank.",
+		BLANK_PAGES1: "Page {list} will be removed: it is blank.",
+		BLANK_PAGES_NONE: "There are no blank pages: the document will stay the same.",
+		BLANK_PAGES_UNMEASURED: "Pages {list}: their image could not be read, so they stay.",
+		BLANK_PAGES_LATER: "Blank pages are looked for when this step runs; the result says which ones were removed.",
 		"step.cropAuto": "Trim blank borders on {pages}",
 		"step.cropMargins": "Crop {margins} on {pages}",
 		"side.top": "from the top",
@@ -10579,6 +12614,20 @@ const messages = {
 		"sanitize.links": "{count} external links",
 		"note.crop": "Cropped pages {list}.",
 		"note.cropNothing": "No page changed: there was nothing to crop.",
+		"step.removeBlank": "Remove the blank pages",
+		"step.removeBlankIn": "Remove the blank pages ({pages})",
+		"step.deskew": "Straighten the slanted scanned pages",
+		"step.deskewIn": "Straighten the slanted scanned pages ({pages})",
+		"note.blankRemoved": "Removed blank pages {list}.",
+		"note.blankRemoved1": "Removed blank page {list}.",
+		"note.blankNone": "There were no blank pages.",
+		"note.blankUnmeasured": "Pages {list}: their image could not be read, so they stayed.",
+		"note.deskew": "Straightened {list}.",
+		"note.deskewPage": "page {page} ({degrees}°)",
+		"note.deskewNothing": "No page was slanted.",
+		"note.deskewNoScans": "There were no scanned pages to straighten: only pages that are a scanned image are straightened.",
+		"note.deskewSkipped": "Pages {list}: they are not just a scan (they have text or drawings on top) and were left as they were.",
+		"note.deskewUnmeasured": "Pages {list}: their slant could not be measured and they were left as they were.",
 		"note.cropBlank": "Pages {list}: they are blank and were left as they were.",
 		"note.cropUnmeasured": "Pages {list}: their content could not be measured (they look damaged) and they were left as they were.",
 		"note.flatten": "Flattened {fields} fields and {annotations} annotations: they look the same but can no longer be edited.",
@@ -10589,6 +12638,27 @@ const messages = {
 		"note.flattenKeptNoAppearance": "{count} annotations were left as they were and can still be edited: they carry no appearance of their own, so Hilvana cannot draw them as you see them.",
 		"note.unchanged": "No copy was made, because there was nothing to change.",
 		"note.sanitize": "Removed {what}.",
+		"step.repair": "Repair the damaged PDF and continue with a clean copy",
+		REPAIR_ONE_PDF: "Repairing works on one PDF at a time.",
+		UNREPAIRABLE: "Not a single page of this PDF could be recovered: it is too damaged.",
+		DAMAGED_PDF: "\"{name}\" is damaged and does not open. “Repair PDF” can recover its pages.",
+		"repair.none": "\"{name}\" had nothing to repair: it is used as it is.",
+		"repair.done": "Repaired \"{name}\" ({what}). It has {pages} page(s).",
+		"repair.lost": "\"{name}\": {count} of its {declared} page(s) are missing; they could not be found in the file.",
+		"repair.blank": "\"{name}\": the content of page(s) {pages} was lost; they come out blank.",
+		"repair.partial": "\"{name}\": only part of page(s) {pages} could be recovered; check them.",
+		"repair.added": "\"{name}\": {count} page(s) that were outside the document's page index were added at the end; their order may not be the original one.",
+		"repair.size": "\"{name}\": page(s) {pages} lost their size; they were given the size of the other pages.",
+		"repair.streams": "\"{name}\": {count} image(s), font(s) or other internal parts were damaged; what could be read was kept.",
+		"problem.header": "junk before the start",
+		"problem.xref": "broken cross-reference table",
+		"problem.trailer": "missing end of file",
+		"problem.truncated": "file cut short",
+		"problem.objects": "unreadable objects",
+		"problem.streams": "damaged compressed content",
+		"problem.missingObjects": "references to missing parts",
+		"problem.catalog": "missing document catalog",
+		"problem.pageTree": "broken page index",
 		"note.sanitizeNothing": "The file had no scripts, attachments or external links.",
 		"note.extract": "Extracted {count} images.",
 		"note.extract1": "Extracted 1 image.",
@@ -10600,11 +12670,26 @@ const messages = {
 		"note.toWordScannedWeb": "Pages {pages} are scans with no text: they come out as a picture. Use \"Recognize text and convert again\" to edit them.",
 		"note.toWordStillScanned": "No text was recognized on pages {pages}: they still come out as a picture.",
 		"note.toWordUnreadable": "Pages {pages} are damaged and come out blank.",
+		"note.toExcel": "Excel workbook ready. Sheets: {sheets} · tables: {tables} · figures turned into numbers: {numbers}. Check tables without borders and merged cells: they may come out different.",
+		"note.toExcelDecimal": "Figures were read with \"{mark}\" as the decimal mark, as in {example}.",
+		"note.toExcelNoTables": "No tables were found: each line of text goes in a row.",
+		"note.toExcelTablesOnlyEmpty": "No tables were found. Turn on “Include the text outside tables” to convert any available text.",
+		"note.toExcelHeaders": "Repeated headers left out, of tables that run from one page to the next: {count}.",
+		"note.toExcelScanned": "Pages {pages} are scans with no text and are left out. Run \"Recognize text (OCR)\" first.",
+		"note.toExcelScannedWeb": "Pages {pages} are scans with no text and are left out. Use \"Recognize text and convert again\".",
+		"note.toExcelStillScanned": "No text was recognized on pages {pages}: they are still left out.",
+		"note.toExcelUnreadable": "Pages {pages} are damaged and are left out.",
 		"note.extractNone": "This PDF has no images to extract on those pages. For a page made of text, use \"PDF to images\".",
 		FORM_XFA: "The form has an XFA version (from Adobe LiveCycle). The standard version is filled, and the XFA part is removed from the result.",
 		FORM_REQUIRED_EMPTY: "Required fields that will stay empty: {fields}.",
 		FORM_MIXED_SCRIPTS: "Each field is drawn with one font, and none of the bundled ones has all of its characters. Missing: {chars}. Put each alphabet in its own field.",
 		"step.kdpPrepare": "Prepare the KDP interior ({book}): trim size, margins, even page count, no annotations, bookmarks or metadata",
+		"step.kdpColoring": "Build a KDP coloring book interior ({book}) from the images {files}: {sides}, inside the margins",
+		"step.kdpColoringAll": "Build a KDP coloring book interior ({book}) from every image: {sides}, inside the margins",
+		"kdp.sides.single": "each drawing on a right-hand page with a blank back",
+		"kdp.sides.double": "one drawing on every page",
+		"note.kdpColoring": "{count} drawings on {pages} pages, fitted to KDP's margins (gutter {inside}\", outside {outside}\").",
+		"note.kdpColoring1": "One drawing on {pages} pages, fitted to KDP's margins (gutter {inside}\", outside {outside}\").",
 		"goal.kdp": "Meets KDP requirements for {book}",
 		"goal.kdpOk": "Meets KDP requirements for {book}",
 		"kdp.book": "{trim}\" {binding}, {bleed}",
@@ -10626,6 +12711,7 @@ const messages = {
 		"kdp.KDP_PAGE_COUNT_LOW": "It has {count} pages and KDP needs at least {min}. Blank pages can be added with {pad}.",
 		"kdp.KDP_PAGE_COUNT_HIGH": "It has {count} pages and KDP allows at most {max} for this format.",
 		"kdp.KDP_PAGE_COUNT_ODD": "It has {count} pages: KDP adds a blank one at the end to make them even.",
+		"kdp.KDP_TRAILING_BLANK_PAGES": "The PDF ends with {count} consecutive blank pages; KDP allows up to {max}. Add drawings or content before uploading.",
 		"kdp.KDP_MARGINS": "Pages {list}: content crosses the margins (gutter {inside}\", outside {outside}\"). Without bleed, it is fitted with {fix}.",
 		"kdp.KDP_FONTS_NOT_EMBEDDED": "Pages {list}: fonts not embedded ({fonts}). Export it again with fonts embedded.",
 		"kdp.KDP_FONTS_DECLARED": "Pages {list}: they declare a font that is not embedded ({fonts}) but write nothing with it; all visible text uses embedded fonts. If KDP's review flags it, export again with all fonts embedded.",
@@ -10768,11 +12854,50 @@ function ordinal(n) {
 		3: "rd"
 	}[n % 10] ?? "th"}`;
 }
+/** What repair() recovered and what it lost, in plain language: one line each. */
+function describeRepair(lang, name, report) {
+	if (!report.repaired) return [t(lang, "repair.none", { name })];
+	const list = (xs) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")}${t(lang, "list.and")}${xs.at(-1)}` : xs[0] ?? "";
+	const pages = (ns) => list(ns.map(String));
+	const out = [t(lang, "repair.done", {
+		name,
+		what: list(report.problems.map((p) => t(lang, `problem.${p}`))),
+		pages: report.pages
+	})];
+	if (report.lostPages) out.push(t(lang, "repair.lost", {
+		name,
+		count: report.lostPages,
+		declared: report.declaredPages ?? report.pages + report.lostPages
+	}));
+	if (report.blankPages.length) out.push(t(lang, "repair.blank", {
+		name,
+		pages: pages(report.blankPages)
+	}));
+	if (report.partialPages.length) out.push(t(lang, "repair.partial", {
+		name,
+		pages: pages(report.partialPages)
+	}));
+	if (report.addedPages) out.push(t(lang, "repair.added", {
+		name,
+		count: report.addedPages
+	}));
+	if (report.guessedSize.length) out.push(t(lang, "repair.size", {
+		name,
+		pages: pages(report.guessedSize)
+	}));
+	const other = report.damagedStreams - report.partialPages.length;
+	if (other > 0) out.push(t(lang, "repair.streams", {
+		name,
+		count: other
+	}));
+	return out;
+}
 function describeStep(step, lang) {
 	const pages = (p, fallback) => describePages(p ?? fallback, lang);
 	switch (step.op) {
 		case "merge": return step.files ? t(lang, "step.merge", { files: step.files.join(", ") }) : t(lang, "step.mergeAll");
 		case "unlock": return t(lang, "step.unlock");
+		case "repair": return t(lang, "step.repair");
 		case "fromImages": return step.files ? t(lang, "step.fromImages", { files: step.files.join(", ") }) : t(lang, "step.fromImagesAll");
 		case "select": return t(lang, "step.select", { pages: pages(step.pages, "all") });
 		case "remove": return t(lang, "step.remove", { pages: pages(step.pages, "all") });
@@ -10810,7 +12935,20 @@ function describeStep(step, lang) {
 		case "signDigital": return t(lang, "step.signDigital", { certificate: step.certificate });
 		case "ocr": return t(lang, step.force ? "step.ocrForce" : "step.ocr", { language: t(lang, `lang.${step.language ?? "spa"}`) });
 		case "kdpPrepare": return t(lang, "step.kdpPrepare", { book: kdpBook(step, lang) });
+		case "kdpColoring": {
+			const sides = t(lang, step.singleSided ?? true ? "kdp.sides.single" : "kdp.sides.double");
+			return step.files ? t(lang, "step.kdpColoring", {
+				book: kdpBook(step, lang),
+				files: step.files.join(", "),
+				sides
+			}) : t(lang, "step.kdpColoringAll", {
+				book: kdpBook(step, lang),
+				sides
+			});
+		}
 		case "fillForm": return describeFillForm(step, lang, (name) => name);
+		case "removeBlank": return step.pages ? t(lang, "step.removeBlankIn", { pages: pages(step.pages, "all") }) : t(lang, "step.removeBlank");
+		case "deskew": return step.pages ? t(lang, "step.deskewIn", { pages: pages(step.pages, "all") }) : t(lang, "step.deskew");
 		case "crop": {
 			const where = pages(step.pages, "all");
 			if (step.auto) return t(lang, "step.cropAuto", { pages: where });
@@ -10979,6 +13117,64 @@ async function unlockInputs(files, lang) {
 		protections
 	};
 }
+const repaired = /* @__PURE__ */ new WeakMap();
+function repairOnce(bytes) {
+	let p = repaired.get(bytes);
+	if (!p) repaired.set(bytes, p = repair(bytes));
+	return p;
+}
+/** Inputs that repair() gave back unchanged: there was nothing to repair. */
+const nothingToRepair = /* @__PURE__ */ new WeakSet();
+/**
+* Replaces each (already unlocked) PDF with its repaired copy, for recipes that start with `repair`.
+* Says what was recovered and what was lost.
+*/
+async function repairInputs(files, lang, skip) {
+	const out = [];
+	const warnings = [];
+	const issues = [];
+	const failed = /* @__PURE__ */ new Set();
+	for (const f of files) {
+		if (kindOf(f.bytes) !== "pdf" && !looksLikeDamagedPdf(f.bytes)) {
+			out.push(f);
+			continue;
+		}
+		if (skip.has(f.name)) {
+			out.push(f);
+			continue;
+		}
+		try {
+			const res = await repairOnce(f.bytes);
+			if (!res.report.repaired) nothingToRepair.add(res.bytes);
+			warnings.push(...describeRepair(lang, f.name, res.report));
+			out.push({
+				name: f.name,
+				bytes: res.bytes,
+				password: f.password
+			});
+		} catch (err) {
+			failed.add(f.name);
+			const issue = issueFromError(err, lang);
+			issues.push({
+				...issue,
+				message: `"${f.name}": ${issue.message}`
+			});
+			out.push(f);
+		}
+	}
+	return {
+		files: out,
+		warnings,
+		issues,
+		failed
+	};
+}
+/** A file that may be a PDF with junk before its header (kindOf() only looks at the first bytes). */
+function looksLikeDamagedPdf(bytes) {
+	const head = bytes.subarray(0, 1024);
+	for (let i = 0; i + 4 < head.length; i++) if (head[i] === 37 && head[i + 1] === 80 && head[i + 2] === 68 && head[i + 3] === 70 && head[i + 4] === 45) return true;
+	return false;
+}
 /** What kind of file an input is. Certificates have no magic number, so they are told by their name. */
 function kindOfFile(f) {
 	const kind = kindOf(f.bytes);
@@ -11025,7 +13221,9 @@ function notAnImage(name, bytes, lang, step) {
 const SOURCE_OPS = /* @__PURE__ */ new Set([
 	"merge",
 	"unlock",
-	"fromImages"
+	"repair",
+	"fromImages",
+	"kdpColoring"
 ]);
 function issueFromError(err, lang, step) {
 	if (err instanceof HilvanaError) {
@@ -11054,7 +13252,7 @@ function withSource(steps) {
 * schema, file references, page ranges (by simulating page counts) and destructive steps.
 * Only file names, kinds and page counts are read.
 */
-async function plan(raw, files, langOrOpts = "es") {
+async function plan(raw, files, langOrOpts = "es", internal = {}) {
 	const opts = typeof langOrOpts === "string" ? { lang: langOrOpts } : langOrOpts;
 	const lang = opts.lang ?? "es";
 	const convert = opts.word ?? defaultWord;
@@ -11077,6 +13275,14 @@ async function plan(raw, files, langOrOpts = "es") {
 	const prepared = await unlockInputs(files, lang);
 	files = prepared.files;
 	const issues = [...prepared.issues];
+	const repairWarnings = [];
+	if (recipe.steps[0].op === "repair") {
+		const fixed = await repairInputs(files, lang, prepared.failed);
+		files = fixed.files;
+		issues.push(...fixed.issues);
+		repairWarnings.push(...fixed.warnings);
+		for (const name of fixed.failed) prepared.failed.add(name);
+	}
 	const byName = new Map(files.map((f) => [f.name, f]));
 	const kinds = new Map(files.map((f) => [f.name, kindOfFile(f)]));
 	const docNames = files.filter((f) => ["pdf", "word"].includes(kinds.get(f.name))).map((f) => f.name);
@@ -11085,7 +13291,7 @@ async function plan(raw, files, langOrOpts = "es") {
 	const inPlace = signsInPlace(recipe, docNames, kinds);
 	const pageCounts = /* @__PURE__ */ new Map();
 	const forms = /* @__PURE__ */ new Map();
-	const warnings = [...prepared.warnings];
+	const warnings = [...prepared.warnings, ...repairWarnings];
 	for (const name of docNames) {
 		if (prepared.failed.has(name)) continue;
 		try {
@@ -11102,6 +13308,13 @@ async function plan(raw, files, langOrOpts = "es") {
 					name,
 					count: info.missingPages
 				}));
+				if (recipe.steps[0]?.op !== "repair") {
+					const damaged = await unreadableContentPages(byName.get(name).bytes);
+					if (damaged.length) warnings.push(t(lang, "DAMAGED_CONTENT", {
+						name,
+						pages: formatPages(damaged)
+					}));
+				}
 				const protection = prepared.protections.get(name);
 				if (inPlace && info.signatures > 0 && protection && protection !== "none") {
 					const removed = t(lang, protection === "password" ? "UNLOCKED_PASSWORD" : "UNLOCKED_PERMISSIONS", { name });
@@ -11123,6 +13336,39 @@ async function plan(raw, files, langOrOpts = "es") {
 	const predicted = [];
 	let certificateCheck;
 	let fillFormLabels;
+	let blanks;
+	const blankAt = steps.findIndex((s) => s.op === "removeBlank");
+	if (internal.findBlanks !== false && blankAt === 1 && steps[0].op === "merge" && issues.length === 0) {
+		const step = steps[1];
+		const names = steps[0].files ?? docNames;
+		try {
+			const found = {
+				blank: [],
+				unmeasured: []
+			};
+			let start = 0;
+			for (const name of names) {
+				const f = byName.get(name);
+				const bytes = kinds.get(name) === "word" ? (await convertOnce(convert, f.bytes)).pdf : f.bytes;
+				const r = await findBlankPages(bytes, {
+					maxInk: step.maxInk,
+					wasmUrl: opts.wasmUrl
+				});
+				found.blank.push(...r.blank.map((b) => b.page + start));
+				found.unmeasured.push(...r.unmeasured.map((p) => p + start));
+				start += pageCounts.get(name) ?? 0;
+			}
+			const within = step.pages ? new Set(parsePageRange(step.pages, start)) : void 0;
+			const keep = (p) => !within || within.has(p);
+			blanks = {
+				blank: found.blank.filter(keep),
+				unmeasured: found.unmeasured.filter(keep),
+				pageCount: start
+			};
+		} catch {
+			blanks = void 0;
+		}
+	}
 	steps.forEach((step, i) => {
 		const n = i + 1 - offset;
 		if (i > 0 && SOURCE_OPS.has(step.op)) issues.push({
@@ -11176,6 +13422,16 @@ async function plan(raw, files, langOrOpts = "es") {
 				}
 				break;
 			}
+			case "repair": {
+				const pdfNames = docNames.filter((name) => kinds.get(name) === "pdf");
+				if (docNames.length !== 1 || pdfNames.length !== 1) issues.push({
+					code: "REPAIR_ONE_PDF",
+					message: t(lang, "REPAIR_ONE_PDF"),
+					step: n
+				});
+				else pages = pageCounts.get(pdfNames[0]);
+				break;
+			}
 			case "fromImages": {
 				const names = step.files ?? imageNames;
 				if (names.length === 0) issues.push({
@@ -11190,6 +13446,40 @@ async function plan(raw, files, langOrOpts = "es") {
 				});
 				else if (kinds.get(name) !== "image") issues.push(notAnImage(name, byName.get(name).bytes, lang, n));
 				pages = names.length || void 0;
+				break;
+			}
+			case "kdpColoring": {
+				const names = step.files ?? imageNames;
+				if (names.length === 0) issues.push({
+					code: "NO_INPUTS",
+					message: t(lang, "NO_INPUTS"),
+					step: n
+				});
+				for (const name of names) if (!byName.has(name)) issues.push({
+					code: "UNKNOWN_INPUT",
+					message: t(lang, "UNKNOWN_INPUT", { name }),
+					step: n
+				});
+				else if (kinds.get(name) !== "image") issues.push(notAnImage(name, byName.get(name).bytes, lang, n));
+				let range;
+				try {
+					range = kdpPageRange(step);
+				} catch {
+					range = void 0;
+				}
+				if (!range) issues.push({
+					code: "KDP_UNSUPPORTED",
+					message: t(lang, "KDP_UNSUPPORTED", {
+						binding: t(lang, `kdp.binding.${step.binding}`),
+						trim: step.trim,
+						ink: t(lang, `kdp.ink.${step.ink ?? "black-white"}`)
+					}),
+					step: n
+				});
+				let count = names.length * (step.singleSided ?? true ? 2 : 1);
+				if ((step.padToMinimum ?? true) && range && count < range.min) count = range.min;
+				if (count % 2 === 1) count += 1;
+				pages = count || void 0;
 				break;
 			}
 			case "select": {
@@ -11349,6 +13639,26 @@ async function plan(raw, files, langOrOpts = "es") {
 				}
 				outputCount = step.ranges ? step.ranges.length : pages;
 				break;
+			case "removeBlank":
+				checkRange(step.pages);
+				if (blanks && i === blankAt) {
+					const list = blanks.blank;
+					if (list.length && list.length >= blanks.pageCount) issues.push({
+						code: "WOULD_REMOVE_ALL_PAGES",
+						message: t(lang, "WOULD_REMOVE_ALL_PAGES"),
+						step: n
+					});
+					warnings.push(list.length ? t(lang, list.length === 1 ? "BLANK_PAGES1" : "BLANK_PAGES", { list: formatPages(list) }) : t(lang, "BLANK_PAGES_NONE"));
+					if (blanks.unmeasured.length) warnings.push(t(lang, "BLANK_PAGES_UNMEASURED", { list: formatPages(blanks.unmeasured) }));
+					if (pages !== void 0) pages -= list.length;
+				} else {
+					warnings.push(t(lang, "BLANK_PAGES_LATER"));
+					pages = void 0;
+				}
+				break;
+			case "deskew":
+				checkRange(step.pages);
+				break;
 			case "crop": {
 				const margins = step.margins ? Object.values(step.margins).filter((v) => v !== void 0) : [];
 				if (!!step.auto === !!step.margins || step.margins && !margins.some((v) => v > 0)) issues.push({
@@ -11449,7 +13759,12 @@ async function plan(raw, files, langOrOpts = "es") {
 		destructiveSteps,
 		predictedPages: predicted,
 		outputCount,
-		signer
+		signer,
+		...blanks ? { blankPages: {
+			step: blankAt + 1 - offset,
+			pages: blanks.blank,
+			unmeasured: blanks.unmeasured
+		} } : {}
 	};
 }
 function describeGoals(goals, lang) {
@@ -11485,7 +13800,7 @@ async function run(raw, files, opts = {}) {
 	const p = await plan(raw, files, {
 		lang,
 		word: convert
-	});
+	}, { findBlanks: false });
 	if (!p.ok || !p.recipe) throw new RecipeError(p.issues);
 	if (p.destructiveSteps.length > 0 && !opts.confirmed) throw new RecipeError([{
 		code: "CONFIRMATION_REQUIRED",
@@ -11494,6 +13809,7 @@ async function run(raw, files, opts = {}) {
 	const recipe = p.recipe;
 	const originals = files;
 	files = (await unlockInputs(files, lang)).files;
+	if (recipe.steps[0].op === "repair") files = (await repairInputs(files, lang, /* @__PURE__ */ new Set())).files;
 	const byName = /* @__PURE__ */ new Map();
 	const docs = [];
 	const passwords = new Map(files.map((f) => [f.name, f.password]));
@@ -11537,7 +13853,8 @@ async function run(raw, files, opts = {}) {
 				goals: recipe.goals,
 				fonts: opts.textFonts ?? (() => fallbackTextFonts()),
 				passwords,
-				ocr: opts.ocr
+				ocr: opts.ocr,
+				wasmUrl: opts.wasmUrl
 			});
 		} catch (err) {
 			throw new RecipeError([issueFromError(err, lang, i + 1)]);
@@ -11599,7 +13916,7 @@ async function run(raw, files, opts = {}) {
 			...g,
 			message: `${filename}: ${g.message}`
 		} : g);
-		const kdpSpec = recipe.goals?.kdp ?? [...recipe.steps].reverse().find((s) => s.op === "kdpPrepare");
+		const kdpSpec = recipe.goals?.kdp ?? [...recipe.steps].reverse().find((s) => s.op === "kdpPrepare" || s.op === "kdpColoring");
 		if (kdpSpec) {
 			const spec = {
 				binding: kdpSpec.binding,
@@ -11682,7 +13999,33 @@ async function apply(step, doc, ctx) {
 			return merge(parts, ctx.lost);
 		}
 		case "unlock": return (await removeProtection(ctx.pdfs[0].bytes)).bytes;
+		case "repair": {
+			const bytes = ctx.pdfs[0].bytes;
+			if (nothingToRepair.has(bytes) && ctx.noop) ctx.noop.count++;
+			return bytes;
+		}
 		case "fromImages": return imagesToPdf(step.files ? step.files.map((n) => ctx.byName.get(n)) : ctx.images.map((f) => f.bytes), { pageSize: step.pageSize });
+		case "kdpColoring": {
+			const { lang } = ctx;
+			const images = step.files ? step.files.map((n) => ctx.byName.get(n)) : ctx.images.map((f) => f.bytes);
+			const { bytes, report } = await kdpColoringBook(images, {
+				binding: step.binding,
+				trim: step.trim,
+				bleed: step.bleed,
+				ink: step.ink
+			}, {
+				singleSided: step.singleSided,
+				padToMinimum: step.padToMinimum
+			});
+			ctx.notes.push(t(lang, report.drawings.length === 1 ? "note.kdpColoring1" : "note.kdpColoring", {
+				count: report.drawings.length,
+				pages: report.pageCount,
+				inside: report.margins.inside,
+				outside: report.margins.outside
+			}));
+			if (report.added) ctx.notes.push(t(lang, report.added === 1 ? "note.kdpAdded1" : "note.kdpAdded", { count: report.added }));
+			return bytes;
+		}
 		case "select": return selectPages(need(), step.pages, ctx.lost);
 		case "remove": return removePages(need(), step.pages, ctx.lost);
 		case "rotate": return rotate(need(), step.angle, step.pages);
@@ -11813,6 +14156,44 @@ async function apply(step, doc, ctx) {
 			ctx.notes.push(report.cropped.length ? t(ctx.lang, "note.crop", { list: formatPages(report.cropped) }) : t(ctx.lang, "note.cropNothing"));
 			if (report.blank.length) ctx.notes.push(t(ctx.lang, "note.cropBlank", { list: formatPages(report.blank) }));
 			if (report.unmeasured.length) ctx.notes.push(t(ctx.lang, "note.cropUnmeasured", { list: formatPages(report.unmeasured) }));
+			return bytes;
+		}
+		case "removeBlank": {
+			const { lang } = ctx;
+			const found = await findBlankPages(need(), {
+				pages: step.pages,
+				maxInk: step.maxInk,
+				wasmUrl: ctx.wasmUrl
+			});
+			const list = found.blank.map((b) => b.page);
+			if (found.unmeasured.length) ctx.notes.push(t(lang, "note.blankUnmeasured", { list: formatPages(found.unmeasured) }));
+			if (!list.length) {
+				ctx.notes.push(t(lang, "note.blankNone"));
+				if (ctx.noop) ctx.noop.count++;
+				return need();
+			}
+			ctx.notes.push(t(lang, list.length === 1 ? "note.blankRemoved1" : "note.blankRemoved", { list: formatPages(list) }));
+			return removePages(need(), list.join(","), ctx.lost);
+		}
+		case "deskew": {
+			const { lang } = ctx;
+			const { bytes, report } = await deskew(need(), {
+				pages: step.pages,
+				maxAngle: step.maxAngle,
+				wasmUrl: ctx.wasmUrl
+			});
+			if (report.straightened.length) {
+				const list = report.straightened.map((s) => t(lang, "note.deskewPage", {
+					page: s.page,
+					degrees: Math.abs(s.degrees).toFixed(1)
+				})).join(", ");
+				ctx.notes.push(t(lang, "note.deskew", { list }));
+			} else {
+				ctx.notes.push(t(lang, report.skipped.length && !report.level.length ? "note.deskewNoScans" : "note.deskewNothing"));
+				if (ctx.noop) ctx.noop.count++;
+			}
+			if (report.skipped.length && report.straightened.length + report.level.length) ctx.notes.push(t(lang, "note.deskewSkipped", { list: formatPages(report.skipped) }));
+			if (report.unmeasured.length) ctx.notes.push(t(lang, "note.deskewUnmeasured", { list: formatPages(report.unmeasured) }));
 			return bytes;
 		}
 		case "flatten": {
@@ -11957,7 +14338,7 @@ function batchIssues(raw, lang) {
 			message: t(lang, "BATCH_NAMED_FILES", { index: i + 1 }),
 			step: i + 1
 		});
-		if (s.op === "fromImages") issues.push({
+		if (s.op === "fromImages" || s.op === "kdpColoring") issues.push({
 			code: "BATCH_FROM_IMAGES",
 			message: t(lang, "BATCH_FROM_IMAGES", { index: i + 1 }),
 			step: i + 1
@@ -12226,15 +14607,17 @@ function createServer(guard, defaults = {}) {
 		version: VERSION
 	}, { instructions: [
 		`Hilvana runs PDF workflows locally as recipes: a JSON list of steps (${STEP_OPS.join(", ")}) plus optional goals (maxBytes, pageCount, maxPages, noMetadata). The full schema is the hilvana://recipe-schema resource.`,
-		"Many tasks are a recipe with one step, run with recipe_run: sanitize (remove scripts, attachments and external links) {\"op\":\"sanitize\"}; flatten forms and annotations {\"op\":\"flatten\"}; remove usage restrictions {\"op\":\"unlock\"}; compress {\"op\":\"compress\"}; make a scan searchable {\"op\":\"ocr\"}; remove metadata {\"op\":\"stripMetadata\"}; crop blank borders {\"op\":\"crop\",\"auto\":true}; number pages {\"op\":\"numberPages\"}. Use recipe_plan first to show the person what will happen.",
-		"There is deliberately no tool that returns page text or images: the content would end up in the model's context, and Hilvana's promise is that the agent sees structure, never content. When the person wants to read, edit or copy the text, use pdf_to_word: it writes an editable .docx into their folder without the text passing through the chat. To search or redact text, use a recipe (redact with terms or patterns), which matches on the device.",
+		"Many tasks are a recipe with one step, run with recipe_run: sanitize (remove scripts, attachments and external links) {\"op\":\"sanitize\"}; flatten forms and annotations {\"op\":\"flatten\"}; remove usage restrictions {\"op\":\"unlock\"}; repair a damaged PDF {\"op\":\"repair\"}; compress {\"op\":\"compress\"}; make a scan searchable {\"op\":\"ocr\"}; remove metadata {\"op\":\"stripMetadata\"}; crop blank borders {\"op\":\"crop\",\"auto\":true}; straighten slanted scans {\"op\":\"deskew\"} (before ocr); number pages {\"op\":\"numberPages\"}. Use recipe_plan first to show the person what will happen.",
+		"There is deliberately no tool that returns page text or images: the content would end up in the model's context, and Hilvana's promise is that the agent sees structure, never content. When the person wants to read, edit or copy the text, use pdf_to_word: it writes an editable .docx into their folder without the text passing through the chat. For tables and figures (statements, invoices, reports), use pdf_to_excel: it writes an .xlsx with the tables in cells and the figures as numbers, also without the content passing through the chat. To search or redact text, use a recipe (redact with terms or patterns), which matches on the device.",
 		"Scanned PDFs have no text until OCR: {\"op\":\"ocr\"} (language \"spa\" default, or \"eng\") adds an invisible text layer on this machine, after which pdf text can be searched and redacted by terms. OCR can misread: mention it when figures matter.",
 		"To redact for real use the redact step: {\"op\":\"redact\",\"terms\":[\"123456789\"],\"patterns\":[\"email\",\"number\"]} removes the text, image pixels and shapes under each match from the file (not just covers them) and checks the result; \"areas\" (page, x, y, width, height in points from the bottom-left) covers scanned parts. It is destructive: show the plan and get the user's agreement first.",
+		"To remove blank pages (empty pages, or scans with only dust or the faint show-through of the back) use {\"op\":\"removeBlank\"}. It is destructive: recipe_plan with the file lists the pages it would remove (in warnings and blankPages); show them and get the user's agreement first. Pages whose scan cannot be read always stay.",
 		"To make files smaller use the compress step: {\"op\":\"compress\"} with goals.maxBytes aims for that size automatically; levels are lossless, balanced (150 dpi images, default), strong (110 dpi) and max (72 dpi). Text is never rasterized.",
 		"Word documents (.docx) are accepted anywhere a PDF is: they are converted locally first. Use word_to_pdf for a plain conversion, or include .docx files in a recipe (e.g. merge a .docx with PDFs).",
 		"Recipes can end with protect (allowPrint/allowCopy/allowModify false restricts use). Password protection and signDigital (certificate signatures) need a secret and are refused here: never ask for passwords in the chat; point the person to https://pdf.jorgegrajales.dev or `npx hilvana protect` / `npx hilvana certify`.",
 		"Amazon KDP print books: kdp_check reports what KDP would reject (trim size, page count, margins and gutter, unembedded fonts, images under 300 DPI, annotations, bookmarks, metadata). To fix it, run a recipe with {\"op\":\"kdpPrepare\",\"binding\":\"paperback\",\"trim\":\"8.5x11\"} (binding paperback or hardcover; bleed true when art reaches the page edge; padToMinimum to add blank pages up to KDP's minimum). It is destructive (it scales content into the margins and removes bookmarks and metadata): show the plan and get the user's agreement first. The result is checked against KDP automatically.",
 		"To remove usage restrictions from one PDF and change nothing else, use {\"op\":\"unlock\"} as the only step. Files that need a password to open cannot be unlocked here (see below).",
+		"When a PDF is reported as damaged or not valid (INVALID_PDF), or pdf_inspect says pages could not be read, start the recipe with {\"op\":\"repair\"}: it rebuilds a broken cross-reference table, recovers what is left of a file cut short and rebuilds a broken page tree, locally. The run says which pages were recovered, left blank or lost: tell the person. Later steps work on the clean copy. If not a single page can be recovered it fails with UNREPAIRABLE.",
 		...shelf ? [`The person keeps saved recipes in ${shelf.folder}: call recipe_list to see them, and pass saved="<id>" to recipe_plan and recipe_run instead of writing the recipe again. Prefer a saved recipe when one fits the request.`] : [],
 		`Workflow: 1) pdf_list or pdf_inspect to learn page counts; 2) recipe_plan to validate and show the user the steps; 3) recipe_run. Destructive steps (${[...DESTRUCTIVE_OPS].join(", ")}, and fillForm with flatten) need confirm=true, and you should only set it after the user agrees.`,
 		"Inputs are never modified; results are written to a new file. All processing happens on this computer. Hilvana never uploads files and never returns page text or images, only structure (page count, sizes, metadata presence).",
@@ -12477,7 +14860,7 @@ function createServer(guard, defaults = {}) {
 	});
 	server.registerTool("recipe_run", {
 		title: "Run a recipe",
-		description: "Runs a recipe locally and writes the result to a NEW file (or, when the recipe ends with split, one new file per part in the output folder), then verifies the goals. Single operations are one-step recipes, e.g. {\"version\":1,\"steps\":[{\"op\":\"sanitize\"}]} removes scripts, attachments and external links; {\"op\":\"flatten\"}, {\"op\":\"unlock\"}, {\"op\":\"compress\"} and {\"op\":\"ocr\"} work the same way. Inputs are never modified. If the recipe has destructive steps it returns the plan and asks for confirmation instead of running; set confirm=true only after the user agreed.",
+		description: "Runs a recipe locally and writes the result to a NEW file (or, when the recipe ends with split, one new file per part in the output folder), then verifies the goals. Single operations are one-step recipes, e.g. {\"version\":1,\"steps\":[{\"op\":\"sanitize\"}]} removes scripts, attachments and external links; {\"op\":\"flatten\"}, {\"op\":\"unlock\"}, {\"op\":\"repair\"}, {\"op\":\"compress\"} and {\"op\":\"ocr\"} work the same way. Inputs are never modified. If the recipe has destructive steps it returns the plan and asks for confirmation instead of running; set confirm=true only after the user agreed.",
 		inputSchema: {
 			recipe: recipeInput,
 			saved: savedInput,
@@ -12703,6 +15086,72 @@ function createServer(guard, defaults = {}) {
 				bytes: docx.byteLength,
 				...report,
 				notes: [...report.scannedPages.length ? [t(l, "note.toWordScanned", { pages: report.scannedPages.join(", ") })] : [], ...report.unreadablePages.length ? [t(l, "note.toWordUnreadable", { pages: report.unreadablePages.join(", ") })] : []]
+			});
+		} catch (err) {
+			if (err instanceof HilvanaError) return fail(JSON.stringify({
+				code: err.code,
+				message: t(l, err.code, err.details),
+				...err.code === "PASSWORD_REQUIRED" ? { hint: PASSWORD_HINT[l] } : {}
+			}, null, 2));
+			return fail(String(err.message));
+		}
+	});
+	server.registerTool("pdf_to_excel", {
+		title: "Convert PDF to Excel",
+		description: "Converts the tables of a PDF to a NEW Excel workbook (.xlsx) on this computer: cells, merged cells, and figures as numbers with the decimal mark the document uses. Tables with rules and tables set in columns without rules both count; text outside tables comes along one row per line unless tablesOnly. Returns counts only, never the content. Scanned pages without text are left out (run a recipe with the ocr step first). Never uploads the file.",
+		inputSchema: {
+			path: string().describe("The PDF, inside an allowed folder."),
+			output: string().optional().describe("Path of the new .xlsx. Defaults to the same name with .xlsx."),
+			pages: string().optional().describe("Pages to convert, e.g. \"1-3,7\" or \"all\" (default)."),
+			sheets: _enum(["page", "single"]).optional().describe("\"page\" (default): one sheet per page. \"single\": everything on one sheet, without the header a table repeats on each page."),
+			tablesOnly: boolean().optional().describe("Leave out the text outside tables."),
+			decimal: _enum([
+				"auto",
+				"comma",
+				"dot"
+			]).optional().describe("Decimal mark of the figures: \"comma\" as in 1.234,56, \"dot\" as in 1,234.56, or \"auto\" (default) to work it out from the document."),
+			overwrite: boolean().optional(),
+			lang: langInput
+		},
+		annotations: {
+			readOnlyHint: false,
+			destructiveHint: false,
+			idempotentHint: true,
+			openWorldHint: false
+		}
+	}, async ({ path: p, output, pages, sheets, tablesOnly, decimal, overwrite, lang }) => {
+		const l = lang ?? defaults.lang ?? "es";
+		try {
+			const input = await guard.readable(p);
+			const bytes = new Uint8Array(await promises.readFile(input));
+			if (kindOf(bytes) !== "pdf") return fail(t(l, "INVALID_PDF", { name: path.basename(input) }));
+			const target = await guard.writable(output ?? input.replace(/\.pdf$/i, "") + ".xlsx", {
+				inputs: [input],
+				overwrite,
+				extension: ".xlsx"
+			});
+			const { bytes: xlsx, report } = await pdfToExcel(bytes, {
+				pages,
+				sheets,
+				text: !tablesOnly,
+				decimal: decimal === "comma" ? "," : decimal === "dot" ? "." : "auto",
+				lang: l,
+				title: path.parse(input).name
+			});
+			await safeWrite(target, xlsx, {
+				inputs: [input],
+				overwrite
+			});
+			return text({
+				output: target,
+				bytes: xlsx.byteLength,
+				...report,
+				notes: [
+					...!report.tables && report.rows ? [t(l, "note.toExcelNoTables")] : [],
+					...report.repeatedHeaders ? [t(l, "note.toExcelHeaders", { count: report.repeatedHeaders })] : [],
+					...report.scannedPages.length ? [t(l, "note.toExcelScanned", { pages: report.scannedPages.join(", ") })] : [],
+					...report.unreadablePages.length ? [t(l, "note.toExcelUnreadable", { pages: report.unreadablePages.join(", ") })] : []
+				]
 			});
 		} catch (err) {
 			if (err instanceof HilvanaError) return fail(JSON.stringify({

@@ -1,6 +1,6 @@
 // Hilvana MCP server, bundled for the Claude plugin. Source: https://github.com/gethilvana/hilvana
-// Version 0.29.19. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
-import { n as __esmMin, r as __exportAll } from "./rolldown-runtime-CJWe10dn.mjs";
+// Version 0.30.0. MIT license; bundled libraries are listed in THIRD_PARTY_NOTICES.txt.
+import { n as __esmMin, r as __exportAll } from "./rolldown-runtime-BozFWXSe.mjs";
 
 // node_modules/tslib/tslib.es6.js
 var tslib_es6_exports = /* @__PURE__ */ __exportAll({
