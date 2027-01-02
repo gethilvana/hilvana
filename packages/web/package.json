@@ -24,10 +24,10 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "fast-png": "^8.0.0",
-    "monocart-coverage-reports": "^3.3.1",
+    "monocart-coverage-reports": "^3.3.3",
     "pdf-lib": "^1.17.1",
-    "vite": "^8.4.2"
+    "vite": "^8.4.6"
   }
 }
