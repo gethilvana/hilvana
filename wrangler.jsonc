@@ -25,11 +25,13 @@
   // BUDGET_USD caps free plans per month, and each day may spend what is left over the days left.
   // PAID_BUDGET_USD caps plans paid with a license (no daily cap). Rule (docs/cobro.md):
   // each month, set PAID_BUDGET_USD to last month's net income, never below 10.
+  // January 2027 only: BUDGET_USD is 20 for the Show HN of 5 January (Jorge, 1 January 2027).
+  // Set it back to "10" on 1 February 2027.
   // Licenses: POLAR_ORG_ID is the public id of the Polar organization (empty: licenses are refused).
   // While testing, POLAR_API can point to https://sandbox-api.polar.sh.
   "vars": {
     "AGENT_ENABLED": "true",
-    "BUDGET_USD": "10",
+    "BUDGET_USD": "20",
     "PAID_BUDGET_USD": "10",
     "SWITCH_AT": "0.8",
     "POLAR_ORG_ID": "f6a50d7c-0458-4f31-b803-dcfc4fdf2c0f",
